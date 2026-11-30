@@ -102,15 +102,23 @@ function shape(kind: string, R: any[]): unknown {
   if (kind === 'tmo') return R.map((t) => [t.tmo_nm, t.gnrltelno === '없음' ? '' : (t.gnrltelno || ''), hm(t.wkday_strtm) && hm(t.wkday_endtm) ? `${t.wkday_strtm}~${t.wkday_endtm}` : '', hm(t.wkend_strtm) && hm(t.wkend_endtm) ? `${t.wkend_strtm}~${t.wkend_endtm}` : '', t.pstnexpln || '', t.etc || '']).filter((t) => t[0]);
   if (kind === 'hosp') return R.map((h) => [h.hsptnm, h.hspt_addr, h.hspt_cntadr, +h.ltd, +h.lngt]).filter((h) => h[0]);
   if (kind === 'dc') return R.map((d) => [d.rgn || '', d.instltnnm || '', d.dcntenatvnm || '', String(d.dtlexpln || '').replace(/\s{2,}/g, ' ~ '), d.cntadr || '', d.fnshday || '', d.hmpg || '']).filter((d) => d[1]);
+  // 새로 추가한 항목(휴양시설 · 복지시설 · 체력단련장 · 영외마트 · 기숙사 · 주택)은 칸 이름이 데이터마다 달라서
+  // 빈 칸만 빼고 그대로 저장하고, 앱에서 이름 · 주소 · 전화 · 좌표 칸을 알아서 찾아 보여줘요.
+  if (GEN.includes(kind)) return R.slice(0, 3000).map((r) => { const o: Record<string, string> = {};
+    for (const [k, v] of Object.entries(r)) { if (v == null) continue; const t = String(v).replace(/\s+/g, ' ').trim(); if (t && t !== '-' && t !== '없음' && t.toLowerCase() !== 'null') o[k] = t.slice(0, 400); }
+    return o; }).filter((o) => Object.keys(o).length > 1);
   return null;
 }
+const GEN = ['rest', 'wfac', 'gym', 'mart', 'dorm', 'house'];
 async function syncData() {
   const { data: src } = await admin.from('mnd_sources').select('kind,svc');
   const out: Record<string, string | number> = {};
   for (const s of src ?? []) {
     if (!s.svc) continue;
     try { const v = shape(s.kind, await getAll(s.svc)); const n = Array.isArray(v) ? v.length : Object.keys(v as object).length; if (!n) throw new Error('empty');
-      await admin.from('mnd_cache').upsert({ kind: s.kind, data: v, at: new Date().toISOString() }); out[s.kind] = n;
+      await admin.from('mnd_cache').upsert({ kind: s.kind, data: v, at: new Date().toISOString() });
+      // 새 항목은 칸 이름도 같이 알려줘요 (화면을 다듬을 때 필요해요)
+      out[s.kind] = GEN.includes(s.kind) ? `${n}곳 · 칸: ${Object.keys((v as any[])[0] || {}).join(', ').slice(0, 300)}` : n;
     } catch (e) { out[s.kind] = 'X ' + String((e as Error).message || e).slice(0, 60); }
   }
   return out;
