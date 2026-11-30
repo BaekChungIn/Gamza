@@ -196,9 +196,19 @@ window.mndGen = (k, f, v) => { const st = MB.g[k] || (MB.g[k] = { q: '', lim: 6 
 /* 공공데이터에 없는 메뉴는 국군복지포털로 바로 */
 function portalPage() {
   const W = 'https://m.welfare.mil.kr/main/index.html';
-  const L = [['🏨', '직영 호텔 · 콘도 예약', W], ['🏖', '민영 콘도', W], ['⛳', '체력단련장 · 제휴 민영 골프장', W], ['🛍', '쇼핑타운', W], ['💍', '웨딩 · 연회', W], ['🎁', '제휴시설 할인혜택', W], ['🎓', '나라사랑포털 (청년DREAM 국군드림)', 'https://www.narasarang.or.kr']];
+  /* 깔끔한 선 픽토그램 (이모지 대신) */
+  const G = {
+    hotel: '<path d="M3 21h18M5 21V5a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v16"/><path d="M9 8h1M14 8h1M9 12h1M14 12h1"/><path d="M10 21v-4h4v4"/>',
+    condo: '<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-5h4v5"/>',
+    golf: '<path d="M8 20V4l8 3.5L8 11"/><path d="M4 20c2-1.3 5-2 8-2s6 .7 8 2"/>',
+    shop: '<path d="M5 8h14l-1 12H6L5 8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>',
+    ring: '<circle cx="12" cy="15" r="6"/><path d="M9.5 5.5L12 3l2.5 2.5L12 9z"/>',
+    gift: '<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M5 12v8h14v-8M12 8v12"/><path d="M12 8c-1.5-3-5-3-5-1s3 1 5 1zM12 8c1.5-3 5-3 5-1s-3 1-5 1z"/>',
+    cap: '<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c2 2 10 2 12 0v-5"/><path d="M22 9v5"/>'};
+  const ic = d => `<span style="width:36px;height:36px;border-radius:11px;background:var(--mp-soft,#F2F4F6);color:var(--mp,#4E5B3A);display:inline-flex;align-items:center;justify-content:center;flex-shrink:0"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${d}</svg></span>`;
+  const L = [['hotel', '직영 호텔 · 콘도 예약', W], ['condo', '민영 콘도', W], ['golf', '체력단련장 · 제휴 민영 골프장', W], ['shop', '쇼핑타운', W], ['ring', '웨딩 · 연회', W], ['gift', '제휴시설 할인혜택', W], ['cap', '나라사랑포털 (청년DREAM 국군드림)', 'https://www.narasarang.or.kr']];
   return `<div class="mnd-page"><div class="mnd-h"><span>국군복지포털 바로가기</span></div><div class="mnd-s">예약 · 신청은 복지포털에서 해요 (군 인증 로그인 필요)</div>
-   <div class="mt-2">${L.map(([i, t, u]) => `<a class="mnd-row flex items-center justify-between gap-2" style="display:flex" target="_blank" rel="noopener" href="${u}"><span class="text-[15px] font-extrabold"><span style="margin-right:8px">${i}</span>${E(t)}</span><span class="text-[#B0B8C1] font-bold">›</span></a>`).join('')}</div></div>`;
+   <div class="mt-2">${L.map(([i, t, u]) => `<a class="mnd-row flex items-center justify-between gap-2" style="display:flex" target="_blank" rel="noopener" href="${u}"><span class="flex items-center gap-3 min-w-0">${ic(G[i])}<span class="text-[15px] font-extrabold">${E(t)}</span></span><span class="text-[#B0B8C1] font-bold">›</span></a>`).join('')}</div></div>`;
 }
 
 function dist(a, b) { const R = 6371, r = x => x * Math.PI / 180, dl = r(b[0] - a[0]), dn = r(b[1] - a[1]); const s = Math.sin(dl / 2) ** 2 + Math.cos(r(a[0])) * Math.cos(r(b[0])) * Math.sin(dn / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(s)); }
