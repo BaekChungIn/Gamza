@@ -4,6 +4,7 @@
    - 부대 식단표: 식단표 찾기(오늘 먹은 메뉴로 우리 부대 찾기) · 국방부 식단 자동 불러오기 */
 (function () {
 const D = () => window.MND || { px: {}, tmo: [], hosp: [], dc: [] };
+const GD = k => (window.MND && Array.isArray(window.MND[k])) ? window.MND[k] : [];
 const E = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const $ = id => document.getElementById(id);
 const tel = t => t ? `<a href="tel:${E(t.replace(/[^0-9-]/g, ''))}" class="mnd-tel">${E(t)}</a>` : '';
@@ -24,7 +25,7 @@ const css = `
 .mnd-rk .ch{font-size:11px;font-weight:800;min-width:34px;text-align:right}
 .mnd-row{padding:12px 0;border-top:1px solid #F2F3F5}.mnd-row:first-child{border-top:0}
 .mnd-tel{display:inline-flex;align-items:center;white-space:nowrap;height:28px;padding:0 11px;border-radius:999px;background:#F2F4F6;font-size:12px;font-weight:700;color:#191F28}
-.mnd-tabs{display:flex;gap:6px;margin-top:12px}.mnd-tabs button{flex:1;min-width:0;white-space:nowrap;height:36px;border-radius:10px;background:#F2F4F6;font-size:12.5px;font-weight:800;color:#8B95A1}.mnd-tabs button.on{background:#191F28;color:#fff}
+.mnd-tabs{display:flex;gap:6px;margin-top:12px;overflow-x:auto;scrollbar-width:none;margin-left:-20px;margin-right:-20px;padding:0 20px}.mnd-tabs::-webkit-scrollbar{display:none}.mnd-tabs button{flex:0 0 auto;padding:0 13px;white-space:nowrap;height:36px;border-radius:10px;background:#F2F4F6;font-size:12.5px;font-weight:800;color:#8B95A1}.mnd-tabs button.on{background:#191F28;color:#fff}
 .mnd-pager{display:flex;overflow-x:auto;overflow-y:hidden;transition:height .25s;scroll-snap-type:x mandatory;scrollbar-width:none;align-items:flex-start;margin-top:6px}.mnd-pager::-webkit-scrollbar{display:none}
 .mnd-page{flex:0 0 100%;min-width:0;scroll-snap-align:start;padding:12px 20px 0;box-sizing:border-box}.mnd-pager .mnd-h{font-size:15px}
 .mnd-in{width:100%;height:42px;border-radius:12px;background:#F5F6F8;padding:0 14px;font-size:14px;outline:none;margin-top:10px}
@@ -126,13 +127,14 @@ MB.pg = 0;
 const IC = (d) => `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;margin-top:2px">${d}</svg>`;
 const PIN = IC('<path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/>'), CLK = IC('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>');
 /* 군인 특별 혜택 카드 하나에서 옆으로 넘기면: 혜택 모음 → 할인 제휴처 → TMO → 국군병원 */
-window.mndBenefitsHTML = (first) => { MB.first = first || ''; const T = (MB.first ? ['혜택 모음'] : []).concat(['할인 제휴처', 'TMO', '국군병원']); if (MB.pg >= T.length) MB.pg = 0;
-  return `<div class="toss-card" style="padding-left:0;padding-right:0"><div class="px-5"><h2 class="text-[18px] font-extrabold mb-1">군인 특별 혜택 (2026)</h2><p class="text-[11px] text-[#8B95A1]">옆으로 넘기면 할인 제휴처 · TMO · 국군병원이 나와요</p><div class="mnd-tabs" id="mnd-tabs">${T.map((t, i) => `<button class="${i === MB.pg ? 'on' : ''}" onclick="mndPg(${i})">${t}</button>`).join('')}</div></div><div id="mnd-ben" class="mnd-pager" onscroll="mndPgSync(this)">${pages()}</div></div>`; };
+window.mndBenefitsHTML = (first) => { MB.first = first || ''; const T = (MB.first ? ['혜택 모음'] : []).concat(['할인 제휴처', 'TMO', '국군병원'], GK().map(g => g[1]), ['복지포털']); if (MB.pg >= T.length) MB.pg = 0;
+  return `<div class="toss-card" style="padding-left:0;padding-right:0"><div class="px-5"><h2 class="text-[18px] font-extrabold mb-1">군인 특별 혜택 (2026)</h2><p class="text-[11px] text-[#8B95A1]">옆으로 넘기면 할인 제휴처 · TMO · 국군병원 · 복지시설이 나와요</p><div class="mnd-tabs" id="mnd-tabs">${T.map((t, i) => `<button class="${i === MB.pg ? 'on' : ''}" onclick="mndPg(${i})">${t}</button>`).join('')}</div></div><div id="mnd-ben" class="mnd-pager" onscroll="mndPgSync(this)">${pages()}</div></div>`; };
 const pages = () => (MB.first ? `<div class="mnd-page">${MB.first}</div>` : '') + benInner();
 /* 지금 보는 쪽 높이에 맞춰서 짧은 쪽 아래가 비지 않게 */
 const fitH = () => { const p = $('mnd-ben'); if (!p) return; const pg = p.children[MB.pg]; if (pg) p.style.height = pg.offsetHeight + 'px'; };
-window.mndPg = i => { const p = $('mnd-ben'); if (!p) return; MB.pg = i; document.querySelectorAll('#mnd-tabs button').forEach((b, k) => b.classList.toggle('on', k === i)); fitH(); p.scrollTo({ left: i * p.clientWidth, behavior: 'smooth' }); };
-window.mndPgSync = el => { const i = Math.round(el.scrollLeft / Math.max(1, el.clientWidth)); if (i === MB.pg) return; MB.pg = i; document.querySelectorAll('#mnd-tabs button').forEach((b, k) => b.classList.toggle('on', k === i)); fitH(); };
+window.mndPg = i => { const p = $('mnd-ben'); if (!p) return; MB.pg = i; document.querySelectorAll('#mnd-tabs button').forEach((b, k) => b.classList.toggle('on', k === i)); fitH(); tabVis(i); p.scrollTo({ left: i * p.clientWidth, behavior: 'smooth' }); };
+const tabVis = i => { const b = document.querySelectorAll('#mnd-tabs button')[i]; if (b) try { b.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' }); } catch (e) { } };
+window.mndPgSync = el => { const i = Math.round(el.scrollLeft / Math.max(1, el.clientWidth)); if (i === MB.pg) return; MB.pg = i; document.querySelectorAll('#mnd-tabs button').forEach((b, k) => b.classList.toggle('on', k === i)); fitH(); tabVis(i); };
 window.mndFitH = () => { const p = $('mnd-ben'); if (!p) return; p.scrollLeft = MB.pg * p.clientWidth; fitH(); };
 function benInner() {
   const today = new Date().toISOString().slice(0, 10);
@@ -152,8 +154,53 @@ function benInner() {
   if (MB.near) H.sort((a, b) => a.km - b.km);
   const hp = `<div class="mnd-page"><div class="mnd-h"><span>국군병원</span><button onclick="mndNear()" class="mnd-tel">${MB.near ? '가까운 순 ✓' : PIN + '<span style="margin-left:4px">가까운 순</span>'}</button></div><div class="mnd-s">국방부 공공데이터 · 대표번호로 진료 예약 · 문의</div>
    <div class="mt-2">${H.map(({ h, km }) => `<div class="mnd-row"><div class="flex items-center justify-between gap-2"><div class="text-[15px] font-extrabold">${E(h[0])}${km != null ? ` <span class="text-[12px] font-bold text-[#3DB37D]">${km < 10 ? km.toFixed(1) : Math.round(km)}km</span>` : ''}</div>${tel(h[2])}</div><div class="text-[12.5px] text-[#4E5968] mt-1 flex gap-1.5">${PIN}<span>${E(h[1])}</span></div><a class="text-[12px] font-bold text-[var(--mil-green,#4E5B3A)] mt-1 inline-block" target="_blank" rel="noopener" href="https://map.kakao.com/link/map/${encodeURIComponent(h[0])},${h[3]},${h[4]}">지도에서 보기 ›</a></div>`).join('')}</div></div>`;
-  return dc + tmo + hp;
+  return dc + tmo + hp + GK().map(g => genPage(g)).join('') + portalPage();
 }
+/* ================= 복지시설 · 휴양시설 · 체력단련장 · 영외마트 · 기숙사 · 주택 (국방부 공공데이터) =================
+   데이터마다 칸 이름이 달라서 이름 · 주소 · 전화 · 좌표 · 시간 칸을 이름 모양으로 찾아요 */
+const GEN = [
+  ['rest', '휴양시설', '군 복지 휴양시설', '호텔 · 콘도 · 컨벤션 (예약은 복지포털)', '🏨'],
+  ['wfac', '복지시설', '국군복지단 복지시설', '전군 복지시설 위치 · 연락처', '🏢'],
+  ['gym', '체력단련장', '체력단련장', '군 체력단련장(골프장) 위치 · 연락처', '⛳'],
+  ['mart', '영외마트', '영외마트', '영업시간 · 휴무일은 방문 전 꼭 확인', '🛒'],
+  ['dorm', '기숙사', '기숙사 모집공고', '국방부 기숙사 모집 공고', '🏠'],
+  ['house', '군 주택', '군 특별공급 주택', '군인 특별공급 주택 공고', '🔑']];
+const GK = () => GEN.filter(g => GD(g[0]).length);
+const gk = (o, re, not) => Object.keys(o).find(k => re.test(k) && !(not && not.test(k)));
+function gPick(o) {
+  const nm = gk(o, /(fclt|fclty|mart|bldg|hotel|cndo|gym|plc|instl|hous|dorm|bsns|cmpnm|ann|ntc|pbanc|titl|sj).*(nm|name|sj|titl)$|^(nm|name|titl|title|sj)$|nm$/, /rgn|ctpv|sido|sgg|area|cntadr|telno|addr|charg|picnm|mngr/);
+  const addr = gk(o, /addr|adres|rdnm|lctn|loc|lc$|plc$|address|juso/, /lat|lng|lot|ltd|lngt|tel/);
+  const tel = gk(o, /tel|cntadr|phone|cnct|cntc/);
+  const la = gk(o, /^(lat|ltd|la|lttd|ycrd|y)$|lat$|ltd$/), lo = gk(o, /^(lng|lngt|lon|lot|lo|xcrd|x)$|lng$|lngt$|lon$|lot$/);
+  const cat = gk(o, /(se|gbn|gubun|clsf|knd|type|ctgry|div)(nm)?$/, /^(nm|name)$/);
+  const rg = gk(o, /rgn|ctpv|sido|area|region/);
+  const url = gk(o, /hmpg|url|link|site|homepage/);
+  const used = new Set([nm, addr, tel, la, lo, cat, rg, url, 'rowno', 'rn', 'no', 'sno', 'seq'].filter(Boolean));
+  const etc = Object.keys(o).filter(k => !used.has(k) && !/^(rowno|rn|no|sno|seq|num|idx)$/.test(k) && !/^\d+$/.test(o[k]));
+  const lat = la ? parseFloat(o[la]) : NaN, lng = lo ? parseFloat(o[lo]) : NaN;
+  return { nm: nm ? o[nm] : (o[Object.keys(o).find(k => !/^\d+$/.test(o[k]))] || ''), addr: addr ? o[addr] : '', tel: tel ? o[tel] : '', cat: cat ? o[cat] : '', rg: rg ? o[rg] : '', url: url ? o[url] : '', ll: lat > 32 && lat < 39.5 && lng > 124 && lng < 132.5 ? [lat, lng] : null, etc: etc.map(k => o[k]).filter(v => v && v.length < 160).slice(0, 4) };
+}
+MB.g = {};
+function genPage(g) {
+  const [k, tab, title, sub] = g, st = MB.g[k] || (MB.g[k] = { q: '', lim: 6 });
+  const q = st.q.trim().replace(/\s/g, '');
+  let L = GD(k).map(o => ({ o, p: gPick(o) })).filter(x => x.p.nm && (!q || Object.values(x.o).join('').replace(/\s/g, '').includes(q)));
+  const hasLL = L.some(x => x.p.ll);
+  if (MB.near && hasLL) { L.forEach(x => x.km = x.p.ll ? dist(MB.near, x.p.ll) : 1e9); L.sort((a, b) => a.km - b.km); }
+  return `<div class="mnd-page"><div class="mnd-h"><span>${E(title)}</span>${hasLL ? `<button onclick="mndNear()" class="mnd-tel">${MB.near ? '가까운 순 ✓' : PIN + '<span style="margin-left:4px">가까운 순</span>'}</button>` : `<span class="text-[12px] text-[#8B95A1] font-bold">${L.length}곳</span>`}</div><div class="mnd-s">국방부 공공데이터 · ${E(sub)}</div>
+   <input class="mnd-in" placeholder="이름 · 지역으로 찾기" value="${E(st.q)}" oninput="mndGen('${k}','q',this.value)">
+   <div class="mt-1">${L.slice(0, q ? 60 : st.lim).map(({ p, km }) => `<div class="mnd-row"><div class="flex items-start justify-between gap-2"><div class="min-w-0">${p.cat || p.rg ? `<div class="text-[11px] font-bold text-[#8B95A1]">${E([p.rg, p.cat].filter(Boolean).join(' · '))}</div>` : ''}<div class="text-[15px] font-extrabold leading-snug">${E(p.nm)}${km != null && km < 1e8 ? ` <span class="text-[12px] font-bold text-[#3DB37D]">${km < 10 ? km.toFixed(1) : Math.round(km)}km</span>` : ''}</div></div>${tel(p.tel)}</div>${p.addr ? `<div class="text-[12.5px] text-[#4E5968] mt-1 flex gap-1.5">${PIN}<span>${E(p.addr)}</span></div>` : ''}${p.etc.map(v => `<div class="text-[12px] text-[#8B95A1] mt-0.5 leading-relaxed">${E(v)}</div>`).join('')}<div class="flex gap-3 mt-1">${p.ll || p.addr ? `<a class="text-[12px] font-bold text-[var(--mil-green,#4E5B3A)]" target="_blank" rel="noopener" href="${p.ll ? `https://map.kakao.com/link/map/${encodeURIComponent(p.nm)},${p.ll[0]},${p.ll[1]}` : `https://map.kakao.com/link/search/${encodeURIComponent(p.addr)}`}">지도에서 보기 ›</a>` : ''}${/^https?:\/\//.test(p.url) ? `<a class="text-[12px] font-bold text-[#3182F6]" target="_blank" rel="noopener" href="${E(p.url)}">홈페이지 ›</a>` : ''}</div></div>`).join('') || '<div class="text-center text-[13px] text-[#8B95A1] py-6">찾는 곳이 없어요</div>'}</div>
+   ${!q && L.length > st.lim ? `<button class="mnd-more" onclick="mndGen('${k}','lim',${st.lim + 10})">더보기 (${L.length - st.lim}곳)</button>` : ''}</div>`;
+}
+window.mndGen = (k, f, v) => { const st = MB.g[k] || (MB.g[k] = { q: '', lim: 6 }); st[f] = v; if (f === 'q') st.lim = 6; mndBen('_', 0); };
+/* 공공데이터에 없는 메뉴는 국군복지포털로 바로 */
+function portalPage() {
+  const W = 'https://m.welfare.mil.kr/main/index.html';
+  const L = [['🏨', '직영 호텔 · 콘도 예약', W], ['🏖', '민영 콘도', W], ['⛳', '체력단련장 · 제휴 민영 골프장', W], ['🛍', '쇼핑타운', W], ['💍', '웨딩 · 연회', W], ['🎁', '제휴시설 할인혜택', W], ['🎓', '나라사랑포털 (청년DREAM 국군드림)', 'https://www.narasarang.or.kr']];
+  return `<div class="mnd-page"><div class="mnd-h"><span>국군복지포털 바로가기</span></div><div class="mnd-s">예약 · 신청은 복지포털에서 해요 (군 인증 로그인 필요)</div>
+   <div class="mt-2">${L.map(([i, t, u]) => `<a class="mnd-row flex items-center justify-between gap-2" style="display:flex" target="_blank" rel="noopener" href="${u}"><span class="text-[15px] font-extrabold"><span style="margin-right:8px">${i}</span>${E(t)}</span><span class="text-[#B0B8C1] font-bold">›</span></a>`).join('')}</div></div>`;
+}
+
 function dist(a, b) { const R = 6371, r = x => x * Math.PI / 180, dl = r(b[0] - a[0]), dn = r(b[1] - a[1]); const s = Math.sin(dl / 2) ** 2 + Math.cos(r(a[0])) * Math.cos(r(b[0])) * Math.sin(dn / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(s)); }
 window.mndBen = (k, v) => { MB[k] = v; if (k === 'rg' || k === 'q') MB.lim = 8; const box = $('mnd-ben'); if (!box) return; const sl = box.scrollLeft; const f = document.activeElement, fi = f && f.classList.contains('mnd-in') ? [...box.querySelectorAll('.mnd-in')].indexOf(f) : -1, pos = f && f.selectionStart; box.innerHTML = pages(); box.scrollLeft = sl; fitH(); if (fi >= 0) { const n = box.querySelectorAll('.mnd-in')[fi]; n.focus(); try { n.setSelectionRange(pos, pos); } catch (e) { } } };
 window.mndNear = () => {
