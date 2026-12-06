@@ -554,7 +554,7 @@ svg.sf-icon{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;st
   </div>
  </div>
  <div id="auth-email-view" class="hidden flex-1 flex-col px-6 min-h-0 overflow-y-auto no-scrollbar" style="-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;padding-bottom:40px">
-  <div class="pt-3"><button onclick="authView('home')" class="w-10 h-10 -ml-2 flex items-center justify-center text-[26px] text-[#191F28]">‹</button></div>
+  <div class="pt-3"><button onclick="window._authBack=1;authView('home')" class="w-10 h-10 -ml-2 flex items-center justify-center text-[26px] text-[#191F28]">‹</button></div>
   <div class="mt-6"><h2 class="text-[28px] font-black tracking-tight" id="auth-title">로그인</h2>
   <p class="text-[14px] text-[#8B95A1] mt-2 mb-8" id="auth-subtitle">계정을 연결하고 연인과 데이터를 동기화하세요.</p></div>
   <div class="w-full space-y-3 mb-5">
@@ -1135,16 +1135,19 @@ const tsOpts = () => ({ sitekey: TS_KEY, size: 'flexible', theme: 'light', langu
 function tsShow() { if (!TS_KEY || tsId !== null) return; tsLoad().then(() => { setTimeout(() => { try { if (window.turnstile && tsId === null && q('ts-box')) tsId = turnstile.render('#ts-box', tsOpts()); } catch (e) { tsFail = true; } }, 300); }); }
 /* 아이폰 홈화면 앱에서 Cloudflare 확인 칸이 처음 뜰 때 페이지가 한 번 새로 열리는 경우가 있어요.
    새로 열려도 보던 로그인 · 가입 화면과 적던 이메일로 바로 돌아오고, 확인 칸도 바로 다시 띄워요 */
+/* 사용자가 ‹ 를 누르지 않았는데 이메일 화면이 닫히면 다시 열어요 (Cloudflare 확인 칸이 뜨면서 화면이 바뀌는 폰 대응) */
+(function () { const ev = document.getElementById('auth-email-view'); if (!ev || !window.MutationObserver) return;
+  new MutationObserver(() => { if (ev.style.display === 'none' && !window._authBack && !booted) { const o = (() => { try { return JSON.parse(localStorage.getItem('zt_av') || '{}'); } catch (e) { return {}; } })(); if (o.v === 'email' && Date.now() - o.t < 5 * 60000) setTimeout(() => { if (!booted) { q('auth-home').style.display = 'none'; ev.style.display = 'flex'; } }, 0); } if (ev.style.display !== 'none') window._authBack = 0; }).observe(ev, { attributes: true, attributeFilter: ['style', 'class'] }); })();
 function authRestore() {
   let v = '', su = '', em = '';
-  try { v = sessionStorage.getItem('zt_av') || ''; su = sessionStorage.getItem('zt_su') || ''; em = sessionStorage.getItem('zt_ae') || ''; } catch (e) { }
+  try { const o = JSON.parse(localStorage.getItem('zt_av') || '{}'); if (o.t && Date.now() - o.t < 5 * 60000) { v = o.v; su = o.su ? '1' : ''; } em = localStorage.getItem('zt_ae') || ''; } catch (e) { }
   if (v !== 'email') return;
   introClose(true); if (!!su !== signup) toggleAuthMode(); authView('email');
   const e = q('auth-email'); if (e && em && !e.value) e.value = em;
-  let n = 0; try { n = +(sessionStorage.getItem('zt_tsr') || 0) + 1; sessionStorage.setItem('zt_tsr', n); } catch (x) { }
+  let n = 0; try { const r = JSON.parse(localStorage.getItem('zt_tsr') || '{}'); n = (r.t && Date.now() - r.t < 5 * 60000 ? r.n : 0) + 1; localStorage.setItem('zt_tsr', JSON.stringify({ n, t: Date.now() })); } catch (x) { }
   if (n <= 2) tsShow(); /* 계속 새로 열리면 자동으로 띄우지 않고 칸을 누를 때 띄워요 */
 }
-function tsInit() { const ae = q('auth-email'); if (ae && !ae._sv) { ae._sv = 1; ae.addEventListener('input', () => { try { sessionStorage.setItem('zt_ae', ae.value.trim()); } catch (e) { } }); } if (!TS_KEY) return; tsLoad(); ['auth-email', 'auth-password'].forEach(id => { const el = q(id); if (el && !el._ts) { el._ts = 1; el.addEventListener('focus', tsShow, { once: true }); } }); }
+function tsInit() { const ae = q('auth-email'); if (ae && !ae._sv) { ae._sv = 1; ae.addEventListener('input', () => { try { localStorage.setItem('zt_ae', ae.value.trim()); } catch (e) { } }); } if (!TS_KEY) return; tsLoad(); ['auth-email', 'auth-password'].forEach(id => { const el = q(id); if (el && !el._ts) { el._ts = 1; el.addEventListener('focus', tsShow, { once: true }); } }); }
 function tsDone(t) { tsTok = t || ''; tsUsed = false; if (tsWait) { const w = tsWait; tsWait = null; w(tsTok); } }
 async function tsGet() {
   if (!TS_KEY) return '';
@@ -1167,9 +1170,9 @@ async function tsRun(btn) {
   return t ? { captchaToken: t } : {};
 }
 const isCaptchaErr = e => /captcha/i.test((e && e.message) || '');
-function authView(v) { try { sessionStorage.setItem('zt_av', v); sessionStorage.setItem('zt_su', signup ? '1' : ''); } catch (e) { } if (v === 'email') tsInit(); q('auth-home').style.display = v === 'home' ? '' : 'none'; const e = q('auth-email-view'); e.style.display = v === 'email' ? 'flex' : 'none'; }
+function authView(v) { try { localStorage.setItem('zt_av', JSON.stringify({ v, su: signup ? 1 : 0, t: Date.now() })); } catch (e) { } if (v === 'email') tsInit(); q('auth-home').style.display = v === 'home' ? '' : 'none'; const e = q('auth-email-view'); e.style.display = v === 'email' ? 'flex' : 'none'; }
 function authToggleHTML() { q('auth-toggle-text').innerHTML = signup ? '이미 계정이 있나요? <span class="text-[var(--mil-green)] font-bold cursor-pointer" onclick="toggleAuthMode()">로그인</span>' : '계정이 없나요? <span class="text-[var(--mil-green)] font-bold cursor-pointer" onclick="toggleAuthMode()">새 계정 만들기</span>'; }
-function toggleAuthMode() { signup = !signup; try { sessionStorage.setItem('zt_su', signup ? '1' : ''); } catch (e) { } q('auth-password').placeholder = signup ? '비밀번호 (8자 이상 · 영문+숫자)' : '비밀번호'; q('auth-password').autocomplete = signup ? 'new-password' : 'current-password'; q('auth-forgot').classList.toggle('hidden', signup); if (signup && !q('su-consent').innerHTML) q('su-consent').innerHTML = consentHTML('su'); q('auth-title').innerText = signup ? '회원가입' : '로그인'; q('auth-subtitle').innerText = signup ? '성별을 선택하고 비밀번호를 재확인해주세요.' : '계정을 연결하고 연인과 데이터를 동기화하세요.'; q('auth-signup-fields').classList.toggle('hidden', !signup); q('btn-auth-submit').innerText = signup ? '계정 생성하기' : '이메일로 로그인'; authToggleHTML(); }
+function toggleAuthMode() { signup = !signup; try { const o = JSON.parse(localStorage.getItem('zt_av') || '{}'); o.su = signup ? 1 : 0; o.t = Date.now(); localStorage.setItem('zt_av', JSON.stringify(o)); } catch (e) { } q('auth-password').placeholder = signup ? '비밀번호 (8자 이상 · 영문+숫자)' : '비밀번호'; q('auth-password').autocomplete = signup ? 'new-password' : 'current-password'; q('auth-forgot').classList.toggle('hidden', signup); if (signup && !q('su-consent').innerHTML) q('su-consent').innerHTML = consentHTML('su'); q('auth-title').innerText = signup ? '회원가입' : '로그인'; q('auth-subtitle').innerText = signup ? '성별을 선택하고 비밀번호를 재확인해주세요.' : '계정을 연결하고 연인과 데이터를 동기화하세요.'; q('auth-signup-fields').classList.toggle('hidden', !signup); q('btn-auth-submit').innerText = signup ? '계정 생성하기' : '이메일로 로그인'; authToggleHTML(); }
 function setGender(g) { signupGender = g; [['M', 'var(--mil-green)', 'var(--mil-green-light)'], ['F', 'var(--pink-main)', 'var(--pink-light)'], ['S', '#C9881E', '#FFF6DD']].forEach(([k, c, bg]) => { const b = q('btn-gender-' + k); if (!b) return; b.className = 'flex-1 py-3 rounded-xl border-2 font-bold text-[13px] ' + (g === k ? '' : 'border-[#E5E8EB] bg-[#F5F6F8] text-[#8B95A1]'); b.style.cssText = g === k ? `border-color:${c};background:${bg};color:${c}` : ''; }); }
 const needCfg = () => { if (!configured) { showAlert('설정 필요', 'index.html 맨 아래 스크립트의 SUPABASE_URL / SUPABASE_ANON_KEY 를 본인 Supabase 값으로 바꿔주세요.'); return true; } };
 async function submitAuth() {
@@ -1299,7 +1302,7 @@ function boot() {
   return (bootP = bootRun().then(() => { window._ready = true; clearTimeout(wd); }, e => { clearTimeout(wd); console.error(e); fatal('앱을 여는 중에 오류가 났어요.\n다시 시도해주세요.'); }));
 }
 async function bootRun() {
-  booted = true; try { ['zt_av', 'zt_su', 'zt_ae', 'zt_tsr'].forEach(k => sessionStorage.removeItem(k)); } catch (e) { }
+  booted = true; try { ['zt_av', 'zt_ae', 'zt_tsr'].forEach(k => localStorage.removeItem(k)); } catch (e) { }
   q('auth-modal').classList.add('hidden');
   await loadAll(true);
   if (!me) return;
