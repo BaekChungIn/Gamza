@@ -179,7 +179,7 @@ function zpToast(t) { const d = document.createElement('div'); d.className = 'zp
   const css = `
 .zp-mug{display:inline-flex;width:18px;height:18px;flex-shrink:0}.zp-mug svg{width:100%;height:100%;filter:drop-shadow(0 1px 1.2px rgba(0,0,0,.22))}
 .zp-mug.big{width:120px;height:120px}.zp-mug.md{width:28px;height:28px}
-.zp-pill{display:inline-flex;align-items:center;gap:5px;height:28px;padding:0 11px 0 7px;border-radius:999px;background:#fff;border:1px solid #E5E8EB;font-size:13px;font-weight:800;color:#191F28;box-shadow:0 2px 8px rgba(0,0,0,.04)}
+.zp-pill .zp-pill-shop{display:inline-flex;align-items:center;justify-content:center;margin-left:3px;padding-left:7px;border-left:1px solid #E5E8EB;color:#4E5968}.zp-pill{display:inline-flex;align-items:center;gap:5px;height:28px;padding:0 9px 0 7px;border-radius:999px;background:#fff;border:1px solid #E5E8EB;font-size:13px;font-weight:800;color:#191F28;box-shadow:0 2px 8px rgba(0,0,0,.04)}
 .zp-pill:active{transform:scale(.96)}.zp-pill.bump{animation:zpBump .6s cubic-bezier(.2,1.6,.4,1)}
 @keyframes zpBump{0%{transform:scale(1)}40%{transform:scale(1.18)}100%{transform:scale(1)}}
 .zp-toast{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);background:#191F28;color:#fff;font-size:13px;font-weight:700;padding:11px 18px;border-radius:999px;z-index:300;transition:opacity .4s,transform .4s;white-space:nowrap}.zp-toast.out{opacity:0;transform:translate(-50%,8px)}
@@ -532,7 +532,13 @@ function zpHeader() {
     row = document.createElement('div'); row.id = 'zp-coin-row'; row.className = 'w-full flex justify-end'; row.style.marginTop = '2px'; hd.appendChild(row);
   }
   if (zp.bal === null && !zp.shopOK) { row.innerHTML = ''; return; }
-  row.innerHTML = `<button id="zp-pill" class="zp-pill" onclick="zpOpenShop()" aria-label="무궁화 ${zpFmt(zp.bal)}개 · 상점">${zpMug()}<b id="zp-bal">${zp.bal === null ? '…' : zpFmt(zp.bal)}</b></button>`;
+  row.innerHTML = `<button id="zp-pill" class="zp-pill" onclick="zpOpenShop()" aria-label="무궁화 ${zpFmt(zp.bal)}개 · 상점">${zpMug()}<b id="zp-bal">${zp.bal === null ? '…' : zpFmt(zp.bal)}</b><span class="zp-pill-shop" aria-hidden="true"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg></span></button>`;
+  /* 편지 아이콘 옆 출석 아이콘 · 오늘 아직 안 했으면 빨간 점 */
+  let ab = q('btn-att'); const lt = q('btn-letters');
+  if (!ab && lt) { ab = document.createElement('button'); ab.id = 'btn-att'; ab.className = 'relative w-10 h-10 flex items-center justify-center text-[#191F28] active:scale-95'; ab.setAttribute('aria-label', '출석체크'); ab.onclick = zpAttBtn;
+    ab.innerHTML = '<svg class="w-[26px] h-[26px] sf-icon" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="16.5" rx="2.5"/><path d="M16 2.5v4M8 2.5v4M3 9.5h18"/><path d="m8.5 15 2.3 2.3 4.7-4.7"/></svg><span id="att-dot" class="absolute top-1.5 right-1 w-2.5 h-2.5 bg-red-500 border-2 border-[#F7F8F9] rounded-full" style="display:none"></span>';
+    lt.parentNode.insertBefore(ab, lt); }
+  const dot = q('att-dot'); if (dot) dot.style.display = zp.shopOK && zp.bal !== null && !zp.checked ? 'block' : 'none';
 }
 function zpSetBal(v, bump) { zp.bal = v; const b = q('zp-bal'); if (b) b.textContent = zpFmt(v); if (bump) { const p = q('zp-pill'); if (p) { p.classList.remove('bump'); void p.offsetWidth; p.classList.add('bump'); } } document.querySelectorAll('.zp-bal2').forEach(e => e.textContent = zpFmt(v)); }
 
@@ -548,7 +554,7 @@ async function zpCheckin() {
   if (zpCkBusy) return; zpCkBusy = true;
   const { data, error } = await sb.rpc('daily_checkin'); zpCkBusy = false;
   if (error) { if (/already/.test(error.message)) { zp.checked = true; zpAttCard(); return zpToast('오늘은 이미 출석했어요'); } return showAlert('출석체크', '잠시 후 다시 시도해주세요.'); }
-  zp.checked = true; zp.streak = data.streak; zpAttCard();
+  zp.checked = true; zp.streak = data.streak; zpAttCard(); { const dt = q('att-dot'); if (dt) dt.style.display = 'none'; }
   const ov = document.createElement('div'); ov.className = 'zp-ov zp-cal-ov';
   ov.innerHTML = `<div class="burst">${data.lucky ? '<div class="rays"></div>' : ''}${zpMug('big')}</div><div class="text-[14px] font-bold opacity-80 mt-2">${data.lucky ? '대박! 행운의 무궁화' : '출석 완료'} · ${data.streak}일 연속</div><div class="amt ${data.lucky ? 'lucky' : ''}">+<span id="zp-cnt">0</span></div><div class="text-[13px] opacity-70">무궁화를 받았어요</div><button class="ok" onclick="this.closest('.zp-ov').remove()">확인</button>`;
   document.body.appendChild(ov);
@@ -586,7 +592,8 @@ function zpStyleCard(card, thId, ptId, nt) {
   if (box && box.dataset.sig === sig + (zp.spr.b ? 'i' : '') + (zp.spr.c ? 'c' : '') + ntSig) return;
   if (box) box.remove(); box = document.createElement('div'); box.className = 'zp-patches'; box.dataset.sig = sig + (zp.spr.b ? 'i' : '') + (zp.spr.c ? 'c' : '') + ntSig;
   /* 긴 패치(특급전사 · 특등사수)는 위에서부터 세로로, 방패 · 배지 패치는 그 아래 가로로 (각각 3개까지) */
-  const ph = x => zpIsLong(x) ? 25 : zpPAsp(x, nt) > 1.5 ? 20 : 27, pw = x => Math.round(ph(x) * zpPAsp(x, nt));
+  /* 긴 패치 3개 + 아래 줄까지 있으면 D-day 글자와 겹치지 않게 조금 작게 */
+  const tight = lng.length >= 3 && sml.length > 0, ph = x => zpIsLong(x) ? (tight ? 21 : 25) : zpPAsp(x, nt) > 1.5 ? (tight ? 17 : 20) : (tight ? 23 : 27), pw = x => Math.round(ph(x) * zpPAsp(x, nt));
   const one = x => `<i class="zp-patch" title="${esc(ZP_ITEMS[x].n)}" style="height:${ph(x)}px;width:${pw(x)}px">${zpPatchArt(x, nt)}</i>`;
   box.innerHTML = lng.map(one).join('') + (sml.length ? `<div class="zp-prow">${sml.map(one).join('')}</div>` : '');
   const rowW = sml.reduce((t, x) => t + pw(x), 0) + Math.max(0, sml.length - 1) * 4;
@@ -1358,7 +1365,7 @@ function zpRwBanner() {
   return `<div class="zp-rwb"><div class="min-w-0"><div class="text-[13px] font-extrabold">${zp.cat === 'gomsin' ? '곰신 패치는 출석 보상으로 받아요' : '실제 부대 · 병과 마크는 출석 보상으로만 받아요'}</div>
     <div>${Object.keys(ZP_RK).map(k => `<span class="ch">${ZP_RK[k][0]}<b>${T[k] || 0}</b></span>`).join('')}</div>
     ${nx && zp.att ? `<div class="text-[11.5px] text-[#8B95A1] mt-1">다음 보상: 누적 ${nx.day}일째 · ${nx.kinds.map(k => ZP_RK[k][0]).join(' + ')} 선택권</div>` : !zp.att ? '<div class="text-[11.5px] text-[#8B95A1] mt-1">출석 보상 준비 중이에요 (schema_plus27)</div>' : ''}</div>
-    <button onclick="zpAttCal()">${ZP_RIC.cal}달력</button></div>`;
+    <button onclick="zpAttCal()">${ZP_RIC.cal}출석보기</button></div>`;
 }
 /* 출석 달력 (반투명) · 출석 직후에도 같이 보여줘요 */
 function zpCalHTML(A, Y, M) {
@@ -1514,3 +1521,7 @@ async function zpCpSave() {
   zpApplyEquip(); q('zp-cp').remove(); zpToast('커스텀 패치를 저장했어요'); const el = zpShopEl(); if (el && el.querySelector('.zp-grid')) zpShopRender(el);
 }
 window.zpCpEdit = zpCpEdit; window.zpCpPaint = zpCpPaint; window.zpCpLive = zpCpLive; window.zpCpPick = zpCpPick; window.zpCpSave = zpCpSave; window.zpCpE = zpCpE;
+
+/* 홈 위 출석 아이콘: 오늘 아직이면 출석체크, 했으면 출석 달력 (같은 반투명 창) */
+function zpAttBtn() { if (!zp.shopOK || zp.bal === null) return showAlert('출석체크', '잠시 후 다시 눌러주세요.'); if (!zp.checked) zpCheckin(); else zpAttCal(); }
+window.zpAttBtn = zpAttBtn;
