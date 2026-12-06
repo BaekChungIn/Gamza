@@ -420,9 +420,10 @@ async function zpLoadWallet() {
 }
 async function zpLoadItems() {
   try {
-    const [a, b] = await Promise.all([sb.from('shop_items').select('id,price,active'), sb.from('user_items').select('item_id').eq('user_id', me.id)]);
+    let [a, b] = await Promise.all([sb.from('shop_items').select('id,price,active,reward'), sb.from('user_items').select('item_id').eq('user_id', me.id)]);
+    if (a.error) a = await sb.from('shop_items').select('id,price,active'); // schema_plus27 전
     if (a.error) { zp.shopOK = false; return; }
-    zp.price = {}; (a.data || []).forEach(r => { if (r.active) zp.price[r.id] = r.price; });
+    zp.price = {}; zp.reward = {}; (a.data || []).forEach(r => { if (r.active) { zp.price[r.id] = r.price; if (r.reward) zp.reward[r.id] = r.reward; } });
     zp.owned = new Set((b.data || []).map(r => r.item_id)); zp.owned.add('pc_none');
   } catch (e) { zp.shopOK = false; }
 }
@@ -432,7 +433,7 @@ async function zpLoadPCs() {
 }
 async function zpBoot() {
   if (zp.booted) return; zp.booted = true;
-  await Promise.all([zpLoadWallet(), zpLoadItems(), zpLoadPCs()]);
+  await Promise.all([zpLoadWallet(), zpLoadItems(), zpLoadPCs(), zpAttLoad()]);
   zpRender(); zpPayReturn();
 }
 
@@ -523,7 +524,7 @@ function zpAttCard() {
   let c = q('zp-att'); const show = zp.shopOK && zp.bal !== null && !zp.checked;
   if (!show) { if (c) c.remove(); return; }
   if (!c) { c = document.createElement('button'); c.id = 'zp-att'; c.className = 'zp-att'; c.onclick = zpCheckin; const home = q('tab-home'); home.insertBefore(c, home.firstChild); }
-  c.innerHTML = `${zpMug()}<div class="min-w-0"><div class="text-[15px] font-extrabold">오늘의 출석체크</div><div class="text-[12px] text-[#8B95A1] mt-0.5">무궁화 1~30개, 운 좋으면 <b class="text-[#C9881E]">100개</b>를 한 번에!${zp.streak ? ` · ${zp.streak}일 연속` : ''}</div></div><b class="go">출석하기</b>`;
+  c.innerHTML = `${zpMug()}<div class="min-w-0"><div class="text-[15px] font-extrabold">오늘의 출석체크</div><div class="text-[12px] text-[#8B95A1] mt-0.5">무궁화 1~30개, 운 좋으면 <b class="text-[#C9881E]">100개</b>를 한 번에!${zp.streak ? ` · ${zp.streak}일 연속` : ''}${zp.att && zp.att.next && zp.att.next[0] ? `<br>${zp.att.next[0].day - zp.att.days === 1 ? '<b class="text-[#4E5B3A]">오늘 출석하면</b>' : `${zp.att.next[0].day - zp.att.days}일 뒤`} ${zp.att.next[0].kinds.map(k => ZP_RK[k][0]).join(' + ')} 선택권` : ''}</div></div><b class="go">출석하기</b>`;
 }
 let zpCkBusy = false;
 async function zpCheckin() {
@@ -531,12 +532,19 @@ async function zpCheckin() {
   const { data, error } = await sb.rpc('daily_checkin'); zpCkBusy = false;
   if (error) { if (/already/.test(error.message)) { zp.checked = true; zpAttCard(); return zpToast('오늘은 이미 출석했어요'); } return showAlert('출석체크', '잠시 후 다시 시도해주세요.'); }
   zp.checked = true; zp.streak = data.streak; zpAttCard();
-  const ov = document.createElement('div'); ov.className = 'zp-ov';
+  const ov = document.createElement('div'); ov.className = 'zp-ov zp-cal-ov';
   ov.innerHTML = `<div class="burst">${data.lucky ? '<div class="rays"></div>' : ''}${zpMug('big')}</div><div class="text-[14px] font-bold opacity-80 mt-2">${data.lucky ? '대박! 행운의 무궁화' : '출석 완료'} · ${data.streak}일 연속</div><div class="amt ${data.lucky ? 'lucky' : ''}">+<span id="zp-cnt">0</span></div><div class="text-[13px] opacity-70">무궁화를 받았어요</div><button class="ok" onclick="this.closest('.zp-ov').remove()">확인</button>`;
   document.body.appendChild(ov);
   const burst = ov.querySelector('.burst'); for (let i = 0; i < (data.lucky ? 26 : 14); i++) { const p = document.createElement('i'); p.className = 'petal'; const a = Math.random() * Math.PI * 2, R = 90 + Math.random() * 80; p.style.cssText = `left:95px;top:95px;--x:${Math.cos(a) * R}px;--y:${Math.sin(a) * R}px;--r:${Math.random() * 360}deg;animation-delay:${.2 + Math.random() * .3}s;background:${i % 3 ? '#F6D3DC' : '#E7C77A'}`; burst.appendChild(p); }
   const t0 = performance.now(), dur = data.lucky ? 1400 : 900; (function f(t) { const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3), el = q('zp-cnt'); if (el) el.textContent = Math.round(data.amount * e); if (k < 1) requestAnimationFrame(f); })(t0);
   setTimeout(() => zpSetBal(data.balance, true), 700);
+  // 출석 달력 · 오늘 받은 보상 (반투명 카드로 아래에)
+  const A = await zpAttLoad();
+  if (A && ov.isConnected) {
+    A.today = data.rewards || []; const now = new Date(Date.now() + 9 * 3600e3); zp.calY = now.getUTCFullYear(); zp.calM = now.getUTCMonth(); zp.calA = A;
+    const ok = ov.querySelector('button.ok'), w = document.createElement('div'); w.style.cssText = 'width:100%;display:flex;flex-direction:column;align-items:center';
+    w.innerHTML = zpCalBody(A, data.rewards); ov.insertBefore(w, ok); ok.style.marginBottom = '28px';
+  }
 }
 
 /* ---------- 프로필 꾸미기 (군인·곰신) ---------- */
@@ -636,13 +644,15 @@ async function zpShopRender(el) {
   el.innerHTML = `<div class="zp-card mt-2 flex items-center gap-3" style="background:linear-gradient(135deg,#191F28,#2B3340);color:#fff;border:0">${zpMug('md')}<div><div class="text-[12px] opacity-70">내 무궁화</div><div class="text-[24px] font-black tabular-nums zp-bal2">${zpFmt(zp.bal)}</div></div><div class="ml-auto flex flex-col items-end gap-1.5"><button onclick="zpCharge()" class="zp-chg-btn">+ 충전</button><div class="text-[10.5px] opacity-60">출석하면 매일 1~30개</div></div></div>
    <div class="zp-chips mt-4">${cats.map(([k, n]) => `<button class="${k === zp.cat ? 'on' : ''}" onclick="zp.cat='${k}';zpShopRender(zpShopEl())">${n}${k === 'inv' && cnt ? ` ${cnt}` : ''}</button>`).join('')}</div>
    <p class="text-[12px] text-[#8B95A1] mt-3 mb-3 px-1">${note}</p>
+   ${!inv && list.some(([id]) => zp.reward && zp.reward[id]) ? zpRwBanner() : ''}
    <div class="zp-grid">${list.map(([id, it]) => {
     const own = zp.owned.has(id), onC = !!it.pin && zpCrownOf(eq).includes(id), onP = it.k === 'patch' && zpPatches(eq).includes(id), on = (it.k === 'theme' && eq.theme === id) || onP || onC;
     let btn;
-    if (!inv) btn = own ? `<button disabled class="bg-[#F2F3F5] text-[#8B95A1]">구매 완료</button>` : `<button onclick="zpBuy('${id}')" class="text-white" style="background:#191F28">구매하기</button>`;
+    const rw = zp.reward && zp.reward[id];
+    if (!inv) btn = own ? `<button disabled class="bg-[#F2F3F5] text-[#8B95A1]">${rw ? '받기 완료' : '구매 완료'}</button>` : rw ? (zpCanRedeem(id) ? `<button onclick="zpBuy('${id}')" class="text-white" style="background:var(--mil-green,#4E5B3A)">선택권으로 받기</button>` : `<button onclick="zpAttCal()" class="bg-[#F2F3F5] text-[#4E5968]">출석하면 받아요</button>`) : `<button onclick="zpBuy('${id}')" class="text-white" style="background:#191F28">구매하기</button>`;
     else if (it.pin) { const b = (f, a, t) => `<button onclick="${f}('${id}')" class="${a ? 'bg-[#F2F3F5] text-[#4E5968]' : 'text-white'}" ${a ? '' : 'style="background:var(--mil-green,#4E5B3A)"'}>${t}</button>`; btn = b('zpPinToggle', onC, onC ? '사진 위에서 떼기' : '사진 위에 달기') + (it.k === 'patch' ? b('zpPatchToggle', onP, onP ? '패치 자리에서 떼기' : '패치 자리에 달기') : ''); }
     else btn = it.k === 'patch' ? `<button onclick="zpPatchToggle('${id}')" class="${on ? 'bg-[#F2F3F5] text-[#4E5968]' : 'text-white'}" ${on ? '' : 'style="background:var(--mil-green,#4E5B3A)"'}>${on ? '떼기' : '달기'}</button>` : it.k === 'theme' ? `<button onclick="zpEquip('theme',${on ? 'null' : `'${id}'`})" class="${on ? 'bg-[#F2F3F5] text-[#4E5968]' : 'text-white'}" ${on ? '' : 'style="background:var(--mil-green,#4E5B3A)"'}>${on ? '착용 해제' : '착용하기'}</button>` : it.k === 'frame' ? `<button onclick="zpPCEdit(null,'${id}')" class="text-white" style="background:var(--mil-green,#4E5B3A)">포토카드 만들기</button>` : `<button disabled class="bg-[#F2F3F5] text-[#8B95A1]">꾸미기에서 사용</button>`;
-    const tag = inv ? (on ? `<span class="text-[#3B8A5A]">${onC ? '사진 위에 다는 중' : it.k === 'patch' ? '프로필에 다는 중' : '착용 중'}</span>` : '<span class="text-[#8B95A1]">보관 중</span>') : own ? '<span class="text-[#3B8A5A]">구매 완료</span>' : zpMug() + zpFmt(zp.price[id]);
+    const tag = inv ? (on ? `<span class="text-[#3B8A5A]">${onC ? '사진 위에 다는 중' : it.k === 'patch' ? '프로필에 다는 중' : '착용 중'}</span>` : '<span class="text-[#8B95A1]">보관 중</span>') : own ? `<span class="text-[#3B8A5A]">${rw ? '받기 완료' : '구매 완료'}</span>` : rw ? `<span class="zp-rwtag">${ZP_RIC.gift}출석 보상</span>` : zpMug() + zpFmt(zp.price[id]);
     return `<div class="zp-item"><button class="pv" onclick="zpPreview('${id}')">${zpPV(id, it)}<span class="zp-pvl">미리보기</span></button><div class="nm">${esc(it.n)}</div><div class="pr">${tag}</div>${btn}${it.nt && own ? `<a onclick="zpNtEdit('${id}')" style="display:block;text-align:center;margin-top:8px;font-size:12px;font-weight:700;color:#4E5968;text-decoration:underline;cursor:pointer">이름 바꾸기${zpNtOf(id, eq).ko ? ' · ' + esc(zpNtOf(id, eq).ko) : ''}</a>` : ''}${ZP_VAR[id] ? `<a onclick="zpPreview('${id}')" style="display:block;text-align:center;margin-top:6px;font-size:12px;font-weight:700;color:#4E5968;text-decoration:underline;cursor:pointer">색상 · ${esc(zpVar(id, eq)[1])} ›</a>` : ''}</div>`;
   }).join('') || `<div class="col-span-2 text-center text-[13px] text-[#8B95A1] py-10">${inv ? '아직 산 아이템이 없어요' : '곧 새 상품이 들어와요'}</div>`}</div><div class="h-6"></div>`;
 }
@@ -683,7 +693,7 @@ function zpPreview(id) {
   } else if (it.k === 'frame') stage = `<div style="width:min(62vw,240px)">${zpPCHTML({ frame: id, photo: null, deco: { cap: '미리보기' } })}</div>`;
   else stage = `<div class="flex flex-wrap gap-4 justify-center" style="max-width:280px">${Object.keys(ZP_STK).filter(k => ZP_STK[k].p === id).map(k => `<span style="width:72px;height:72px;display:inline-block">${zpStkSVG(k)}</span>`).join('')}</div>`;
   ov.innerHTML = `<div class="text-[13px] font-bold opacity-70 mb-3">미리보기</div>${stage}<div class="text-[20px] font-extrabold mt-5">${esc(it.n)}</div><div class="flex items-center gap-1.5 mt-1 text-[14px] font-bold opacity-80">${own ? '구매 완료' : zpMug() + zpFmt(zp.price[id])}</div>
-   <div class="flex gap-2 mt-6">${own ? (ZP_VAR[id] ? `<button class="ok zp-vset" style="margin:0;padding:13px 24px" onclick="const o=this.closest('.zp-ov');zpSetVar('${id}',o.dataset.v);o.remove()">이 색상으로 바꾸기</button>` : `<button class="ok" style="margin:0;padding:13px 30px;opacity:.55" disabled>구매 완료</button>`) : `<button class="ok" style="margin:0;padding:13px 30px" onclick="const o=this.closest('.zp-ov'),v=o.dataset.v;o.remove();zpBuy('${id}').then(ok=>{if(ok&&v)zpSetVar('${id}',v,true)})">구매하기</button>`}<button class="ok" style="margin:0;padding:13px 24px;background:rgba(255,255,255,.16);color:#fff" onclick="this.closest('.zp-ov').remove()">닫기</button></div>`;
+   <div class="flex gap-2 mt-6">${own ? (ZP_VAR[id] ? `<button class="ok zp-vset" style="margin:0;padding:13px 24px" onclick="const o=this.closest('.zp-ov');zpSetVar('${id}',o.dataset.v);o.remove()">이 색상으로 바꾸기</button>` : `<button class="ok" style="margin:0;padding:13px 30px;opacity:.55" disabled>${zp.reward && zp.reward[id] ? '받기 완료' : '구매 완료'}</button>`) : `<button class="ok" style="margin:0;padding:13px 30px" onclick="const o=this.closest('.zp-ov'),v=o.dataset.v;o.remove();zpBuy('${id}').then(ok=>{if(ok&&v)zpSetVar('${id}',v,true)})">${zp.reward && zp.reward[id] ? (zpCanRedeem(id) ? '선택권으로 받기' : '출석하면 받아요') : '구매하기'}</button>`}<button class="ok" style="margin:0;padding:13px 24px;background:rgba(255,255,255,.16);color:#fff" onclick="this.closest('.zp-ov').remove()">닫기</button></div>`;
   document.body.appendChild(ov);
 }
 function zpUseTh() { const id = (typeof stSel !== 'undefined' && myRow(stSel)) ? stSel : (myStars[0] && myStars[0].id); if (!id) return zpToast('MY스타를 먼저 등록해주세요'); thSheet(id); }
@@ -712,11 +722,14 @@ async function zpNtEdit(id, afterBuy) {
 }
 async function zpBuy(id, quiet) {
   const it = zpItem(id), p = zp.price[id]; if (!it || p === undefined) return false;
+  if (zp.reward && zp.reward[id]) { if (!(await zpRedeem(id))) return false; }
+  else {
   if ((zp.bal || 0) < p) { showAlert('무궁화가 부족해요', `${esc(it.n)}은(는) 무궁화 <b>${zpFmt(p)}</b>개가 필요해요.<br>지금 ${zpFmt(zp.bal)}개 · 매일 출석체크로 모을 수 있어요.`); return false; }
   if (!(await zConfirm(`${it.n}${hasBat(it.n) ? "을" : "를"} 살까요?\n무궁화 ${p}개가 사용돼요.`, { ok: '구매하기' }))) return false;
   const { data, error } = await sb.rpc('shop_buy', { item: id });
   if (error) { showAlert('구매 실패', /enough/.test(error.message) ? '무궁화가 부족해요.' : /owned/.test(error.message) ? '이미 가지고 있어요.' : '잠시 후 다시 시도해주세요.'); return false; }
   zp.owned.add(id); zpSetBal(data.balance, true); zpToast(`${it.n} 구매 완료!`);
+  }
   if (quiet) return true;
   if (it.k === 'theme') { await zpEquip('theme', id, true); zpToast(`${it.n} 착용! 보관함에서 바꿀 수 있어요`); }
   if (it.pin) { if (zpCrownOf(me.equip).length < 5) { await zpEquip('crown', id, true); zpToast(`${it.n}${hasBat(it.n) ? '을' : '를'} 프로필 사진 위에 달았어요`); } else zpToast('사진 위 배지는 5개까지 · 보관함에서 바꿔 달 수 있어요'); }
@@ -1272,3 +1285,99 @@ async function zpPayReturn() {
 window.zpCharge = zpCharge; window.zpBuyCoin = zpBuyCoin; window.zpChargePaint = zpChargePaint; window.zpChargeHist = zpChargeHist; window.zpPay = zpPay;
 // 로그인 전(예: 카드앱을 거쳐 사파리로 돌아온 경우)에도 결제 승인은 바로 처리해요
 if (/[?&]pay=/.test(location.search)) window.addEventListener('load', () => setTimeout(() => { try { zpPayReturn(); } catch (e) { } }, 1200));
+
+/* ================= 출석 보상 (실제 부대 · 병과 마크는 무궁화로 살 수 없고 출석으로만) ================= */
+const ZP_RK = { patch: ['패치', 'branch'], pin: ['병과 배지', 'pin'], rank: ['계급장', 'rank'], unit: ['부대 배지', 'unitpin'] };
+const ZP_RIC = {
+  gift: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline;vertical-align:-2px;margin-right:3px"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M5 12v8h14v-8M12 8v12"/><path d="M12 8c-1.5-3-5-3-5-1s3 1 5 1zM12 8c1.5-3 5-3 5-1s-3 1-5 1z"/></svg>',
+  cal: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline;vertical-align:-2px;margin-right:4px"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>' };
+(function () {
+  const st = document.createElement('style');
+  st.textContent = `.zp-rwtag{display:inline-flex;align-items:center;font-size:11.5px;font-weight:800;color:#4E5B3A;background:#EEF2E6;border-radius:6px;padding:2px 7px}
+.zp-rwb{background:#F4F6EF;border-radius:16px;padding:12px 14px;margin:0 2px 12px;display:flex;align-items:center;gap:10px}
+.zp-rwb .ch{display:inline-flex;font-size:11.5px;font-weight:800;background:#fff;border-radius:999px;padding:3px 9px;margin:4px 4px 0 0;color:#4E5968}.zp-rwb .ch b{color:#4E5B3A;margin-left:3px}
+.zp-rwb button{margin-left:auto;flex-shrink:0;height:34px;padding:0 12px;border-radius:10px;background:#191F28;color:#fff;font-size:12.5px;font-weight:800}
+.zp-ov.zp-cal-ov{justify-content:flex-start;overflow-y:auto;padding-top:max(36px,env(safe-area-inset-top))}
+.zp-ov.zp-cal-ov .burst{flex-shrink:0}
+.zp-glass{width:100%;max-width:360px;margin-top:18px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.18);border-radius:22px;padding:16px 14px;text-align:left;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.zp-cal-g{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:10px;text-align:center}
+.zp-cal-g .w{font-size:10.5px;font-weight:700;opacity:.55;padding-bottom:2px}
+.zp-cal-g .d{position:relative;height:36px;border-radius:10px;font-size:12.5px;font-weight:700;display:flex;align-items:center;justify-content:center;color:rgba(255,255,255,.55)}
+.zp-cal-g .d.ck{background:rgba(255,255,255,.9);color:#191F28}
+.zp-cal-g .d.td{box-shadow:0 0 0 2px #FFD66B inset}
+.zp-cal-g .d.rw::after{content:'';position:absolute;top:3px;right:3px;width:7px;height:7px;border-radius:50%;background:#FFD66B}
+.zp-cal-g .d.ck.rw::after{background:#E0A526}
+.zp-cal-g .d .m{position:absolute;inset:auto 0 2px 0;margin:auto;width:12px;height:12px;opacity:.9}
+.zp-rwgot{margin-top:12px;background:linear-gradient(90deg,rgba(255,214,107,.28),rgba(255,214,107,.12));border:1px solid rgba(255,214,107,.5);border-radius:14px;padding:10px 12px;font-size:13.5px;font-weight:800;color:#FFE7A8;animation:zpPop .6s cubic-bezier(.2,1.5,.4,1) both}
+.zp-nx{display:flex;justify-content:space-between;font-size:12.5px;padding:7px 0;border-bottom:1px solid rgba(255,255,255,.1)}.zp-nx:last-child{border:0}`;
+  document.head.appendChild(st);
+})();
+async function zpAttLoad(ym) {
+  try { const { data, error } = await sb.rpc('att_status', { ym: ym || '' }); if (!error && data) { if (!ym) zp.att = data; return data; } } catch (e) { }
+  return null;
+}
+/* 이 마크를 지금 받을 수 있는 선택권이 있나요? (같은 종류 · 또는 다 모은 종류의 선택권) */
+function zpCanRedeem(id) {
+  const k = zp.reward && zp.reward[id], T = (zp.att && zp.att.tickets) || {}; if (!k) return false;
+  if ((T[k] || 0) > 0) return true;
+  return Object.keys(T).some(t => T[t] > 0 && !Object.keys(zp.reward).some(x => zp.reward[x] === t && !zp.owned.has(x)));
+}
+async function zpRedeem(id) {
+  const it = zpItem(id), k = zp.reward[id];
+  if (!zpCanRedeem(id)) {
+    const nx = ((zp.att && zp.att.next) || []).find(n => n.kinds.includes(k)), d = zp.att ? zp.att.days : 0;
+    showAlert(`${esc(it.n)}은(는) 출석 보상이에요`, `실제 부대 · 병과 마크는 무궁화로 살 수 없고 <b>출석 보상 선택권</b>으로만 받을 수 있어요.${nx ? `<br><br>누적 출석 <b>${nx.day}일</b>째(앞으로 ${nx.day - d}일)에 <b>${ZP_RK[k][0]} 선택권</b>을 받아요.` : ''}`);
+    return false;
+  }
+  if (!(await zConfirm(`${it.n}${hasBat(it.n) ? '을' : '를'} 받을까요?\n${ZP_RK[k][0]} 선택권 1장을 써요.`, { ok: '받기' }))) return false;
+  const { error } = await sb.rpc('shop_redeem', { item: id });
+  if (error) { showAlert('받지 못했어요', /no ticket/.test(error.message) ? '쓸 수 있는 선택권이 없어요. 출석하면 받을 수 있어요.' : /owned/.test(error.message) ? '이미 가지고 있어요.' : '잠시 후 다시 시도해주세요.'); await zpAttLoad(); return false; }
+  zp.owned.add(id); await zpAttLoad(); zpToast(`${it.n} 받았어요!`); return true;
+}
+function zpRwBanner() {
+  const T = (zp.att && zp.att.tickets) || {}, nx = ((zp.att && zp.att.next) || [])[0];
+  return `<div class="zp-rwb"><div class="min-w-0"><div class="text-[13px] font-extrabold">실제 부대 · 병과 마크는 출석 보상으로만 받아요</div>
+    <div>${Object.keys(ZP_RK).map(k => `<span class="ch">${ZP_RK[k][0]}<b>${T[k] || 0}</b></span>`).join('')}</div>
+    ${nx && zp.att ? `<div class="text-[11.5px] text-[#8B95A1] mt-1">다음 보상: 누적 ${nx.day}일째 · ${nx.kinds.map(k => ZP_RK[k][0]).join(' + ')} 선택권</div>` : !zp.att ? '<div class="text-[11.5px] text-[#8B95A1] mt-1">출석 보상 준비 중이에요 (schema_plus27)</div>' : ''}</div>
+    <button onclick="zpAttCal()">${ZP_RIC.cal}달력</button></div>`;
+}
+/* 출석 달력 (반투명) · 출석 직후에도 같이 보여줘요 */
+function zpCalHTML(A, Y, M) {
+  const now = new Date(Date.now() + 9 * 3600e3), tY = now.getUTCFullYear(), tM = now.getUTCMonth(), tD = now.getUTCDate();
+  const first = new Date(Date.UTC(Y, M, 1)), n = new Date(Date.UTC(Y, M + 1, 0)).getUTCDate(), sd = first.getUTCDay();
+  const ck = new Set((A.dates || []).map(x => +String(x).slice(8, 10)));
+  // 매일 출석한다고 할 때 보상 받는 날 (오늘 출석했으면 내일부터)
+  const doneToday = A.last && String(A.last).slice(0, 10) === `${tY}-${String(tM + 1).padStart(2, '0')}-${String(tD).padStart(2, '0')}`;
+  const rwDay = {}; (A.next || []).forEach(x => { const off = x.day - A.days - (doneToday ? 0 : 1); const dt = new Date(Date.UTC(tY, tM, tD + off + (doneToday ? 0 : 0))); if (dt.getUTCFullYear() === Y && dt.getUTCMonth() === M) rwDay[dt.getUTCDate()] = x; });
+  if (doneToday && A.today && Y === tY && M === tM) rwDay[tD] = { day: A.days, kinds: A.today };
+  let g = ['일', '월', '화', '수', '목', '금', '토'].map(w => `<div class="w">${w}</div>`).join('') + '<div></div>'.repeat(sd);
+  for (let d = 1; d <= n; d++) { const isT = Y === tY && M === tM && d === tD; g += `<div class="d ${ck.has(d) ? 'ck' : ''} ${isT ? 'td' : ''} ${rwDay[d] ? 'rw' : ''}" ${rwDay[d] ? `title="누적 ${rwDay[d].day}일째 보상"` : ''}>${d}${ck.has(d) ? `<span class="m">${MUG_SVG}</span>` : ''}</div>`; }
+  return `<div class="flex items-center justify-between"><button onclick="zpCalMove(-1)" class="w-8 h-8 rounded-full" style="background:rgba(255,255,255,.12)">‹</button><div class="text-[15px] font-extrabold">${Y}년 ${M + 1}월</div><button onclick="zpCalMove(1)" class="w-8 h-8 rounded-full" style="background:rgba(255,255,255,.12)">›</button></div>
+   <div class="zp-cal-g">${g}</div>
+   <div class="flex items-center gap-3 mt-2 text-[10.5px] opacity-70"><span><i style="display:inline-block;width:9px;height:9px;border-radius:3px;background:#fff;margin-right:4px"></i>출석</span><span><i style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#FFD66B;margin-right:4px"></i>보상 받는 날 (매일 출석 기준)</span></div>`;
+}
+function zpCalBody(A, got) {
+  const T = A.tickets || {}, nx = (A.next || []).slice(0, 4);
+  return `${got && got.length ? `<div class="zp-rwgot">${ZP_RIC.gift}보급 선택권 획득! · ${got.map(k => ZP_RK[k][0]).join(' + ')} 선택권</div>` : ''}
+   <div class="zp-glass"><div class="flex items-baseline justify-between"><div class="text-[13px] opacity-75">누적 출석 <b class="text-[20px] opacity-100" style="color:#fff">${A.days}</b>일</div><div class="text-[12px] opacity-70">${A.streak || 0}일 연속</div></div>
+    <div id="zp-cal-m" class="mt-3">${zpCalHTML(A, zp.calY, zp.calM)}</div></div>
+   <div class="zp-glass"><div class="text-[13px] font-extrabold">내 보급 선택권</div>
+    <div class="flex gap-1.5 flex-wrap mt-2">${Object.keys(ZP_RK).map(k => `<button onclick="this.closest('.zp-ov').remove();zpOpenShopCat('${ZP_RK[k][1]}')" class="text-[12px] font-bold px-3 py-1.5 rounded-full" style="background:${T[k] ? 'rgba(255,214,107,.25);color:#FFE7A8' : 'rgba(255,255,255,.1);color:rgba(255,255,255,.6)'}">${ZP_RK[k][0]} ${T[k] || 0}</button>`).join('')}</div>
+    <div class="text-[11.5px] opacity-60 mt-2 leading-relaxed">실제 병과 패치 · 병과 배지 · 계급장 · 부대 배지는 무궁화로 살 수 없어요. 선택권을 눌러 원하는 마크를 골라 받아요.</div>
+    ${nx.length ? `<div class="text-[13px] font-extrabold mt-3">다음 보상</div><div class="mt-1">${nx.map(x => `<div class="zp-nx"><span>누적 ${x.day}일째 <span class="opacity-60">· ${x.day - A.days}일 남음</span></span><b style="color:#FFE7A8">${x.kinds.map(k => ZP_RK[k][0]).join(' + ')}</b></div>`).join('')}</div>` : ''}</div>`;
+}
+async function zpAttCal() {
+  const A = await zpAttLoad(); if (!A) return showAlert('출석 달력', '출석 보상을 준비하고 있어요. 잠시 후 다시 열어주세요.');
+  const now = new Date(Date.now() + 9 * 3600e3); zp.calY = now.getUTCFullYear(); zp.calM = now.getUTCMonth(); zp.calA = A;
+  const ov = document.createElement('div'); ov.className = 'zp-ov zp-cal-ov'; ov.onclick = e => { if (e.target === ov) ov.remove(); };
+  ov.innerHTML = `<div class="text-[18px] font-black mt-2">출석 달력</div>${zpCalBody(A)}<button class="ok" style="margin-bottom:24px" onclick="this.closest('.zp-ov').remove()">닫기</button>`;
+  document.body.appendChild(ov);
+}
+async function zpCalMove(dm) {
+  let M = zp.calM + dm, Y = zp.calY; if (M < 0) { M = 11; Y--; } if (M > 11) { M = 0; Y++; }
+  zp.calY = Y; zp.calM = M; const ym = `${Y}-${String(M + 1).padStart(2, '0')}`, cur = zp.calA || zp.att;
+  const A = await zpAttLoad(ym), box = q('zp-cal-m'); if (!box) return;
+  box.innerHTML = zpCalHTML(Object.assign({}, cur, { dates: A ? A.dates : [] }), Y, M);
+}
+function zpOpenShopCat(cat) { zp.cat = cat; zpOpenShop(); }
+window.zpAttCal = zpAttCal; window.zpCalMove = zpCalMove; window.zpOpenShopCat = zpOpenShopCat;
