@@ -23,7 +23,7 @@ const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: 
 // ── 무궁화 묶음 (바꾸고 싶으면 여기만 고치면 돼요) ──
 const PKG: Record<string, { qty: number; amount: number; tag?: string }> = {
   p100: { qty: 100, amount: 1000 },
-  p500: { qty: 500, amount: 4000, tag: '20% 할인' },
+  p500: { qty: 500, amount: 5000 },
   p1000: { qty: 1000, amount: 9000, tag: '10% 할인' },
 };
 const test = () => CK.startsWith('test_') || SK.startsWith('test_');
