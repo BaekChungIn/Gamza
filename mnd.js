@@ -312,9 +312,33 @@ function mfPaint() {
    <div class="mf-grid" id="mf-grid">${P.map(x => x === '__none' ? `<button class="mf-chip" onclick="mfPick(null)">해당 메뉴 없음</button>` : `<button class="mf-chip" data-x="${E(x)}">${E(x)}</button>`).join('')}</div>`, Math.min(92, 10 + MF.si * 14));
   MF.el.querySelectorAll('#mf-grid [data-x]').forEach(b => b.onclick = () => mfPick(b.dataset.x));
   if (pages > 1) { const d = document.createElement('div'); d.className = 'mf-dots'; d.innerHTML = Array.from({ length: pages }, (_, i) => `<i class="${i === MF.pg ? 'on' : ''}" onclick="mfPg(${i})"></i>`).join(''); MF.el.appendChild(d);
-    let sx = null; const g = MF.el.querySelector('.mf-body'); g.onpointerdown = e => sx = e.clientX; g.onpointerup = e => { if (sx != null && Math.abs(e.clientX - sx) > 50) mfPg(Math.max(0, Math.min(pages - 1, MF.pg + (e.clientX < sx ? 1 : -1)))); sx = null; }; }
+    mfSwipe(); }
+  if (MF.dir) { const g = MF.el.querySelector('#mf-grid'); if (g) { g.style.transition = 'none'; g.style.transform = `translateX(${MF.dir * 40}px)`; g.style.opacity = '0'; requestAnimationFrame(() => requestAnimationFrame(() => { g.style.transition = 'transform .22s ease, opacity .22s ease'; g.style.transform = ''; g.style.opacity = '1'; })); } MF.dir = 0; }
 }
-window.mfPg = i => { MF.pg = i; mfPaint(); };
+/* 손가락으로 옆으로 밀어서 쪽 넘기기 (왼쪽으로 밀면 다음, 오른쪽으로 밀면 이전) */
+function mfSwipe() {
+  const b = MF.el.querySelector('.mf-body'); if (!b || b._sw) return; b._sw = 1; b.style.touchAction = 'pan-y';
+  let x0 = null, y0 = 0, dx = 0, hz = false, moved = false;
+  const pages = () => Math.ceil(((MF.L || []).length + 1) / 14), grid = () => MF.el.querySelector('#mf-grid');
+  const start = (x, y) => { if (!grid() || pages() < 2) return; x0 = x; y0 = y; dx = 0; hz = false; moved = false; };
+  const move = (x, y, e) => { if (x0 == null) return; dx = x - x0; const dy = y - y0;
+    if (!hz && Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy) * 1.2) hz = true;
+    if (hz) { moved = true; if (e && e.cancelable) e.preventDefault(); const g = grid(), edge = (MF.pg === 0 && dx > 0) || (MF.pg >= pages() - 1 && dx < 0);
+      if (g) { g.style.transition = 'none'; g.style.transform = `translateX(${edge ? dx * 0.25 : dx}px)`; } } };
+  const end = () => { if (x0 == null) return; const g = grid(), n = pages(); x0 = null;
+    if (hz && Math.abs(dx) > 45) { const to = MF.pg + (dx < 0 ? 1 : -1); if (to >= 0 && to < n) { MF.dir = dx < 0 ? 1 : -1; mfPg(to); return; } }
+    if (g) { g.style.transition = 'transform .2s ease'; g.style.transform = ''; } };
+  b.addEventListener('touchstart', e => start(e.touches[0].clientX, e.touches[0].clientY), { passive: true });
+  b.addEventListener('touchmove', e => move(e.touches[0].clientX, e.touches[0].clientY, e), { passive: false });
+  b.addEventListener('touchend', end); b.addEventListener('touchcancel', end);
+  // 컴퓨터 마우스로 끌어도 돼요
+  b.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse') start(e.clientX, e.clientY); });
+  b.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') move(e.clientX, e.clientY, e); });
+  b.addEventListener('pointerup', e => { if (e.pointerType === 'mouse') end(); });
+  // 밀다가 손을 뗀 곳의 메뉴가 눌리지 않게
+  b.addEventListener('click', e => { if (moved) { e.stopPropagation(); e.preventDefault(); moved = false; } }, true);
+}
+window.mfPg = i => { if (i !== MF.pg && !MF.dir) MF.dir = i > MF.pg ? 1 : -1; MF.pg = i; mfPaint(); };
 window.mfPick = x => { const s = MF.steps[MF.si]; if (x) MF.C = MF.C.filter(u => ((((MF.data[u] || {})[s.d] || {})[s.m]) || []).includes(x)); MF.si++; mfStep(); };
 async function mfFound(u) {
   const t = ymdK(new Date()), r = (MF.data[u] || {})[t];
