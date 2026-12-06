@@ -211,7 +211,7 @@ function zpToast(t) { const d = document.createElement('div'); d.className = 'zp
 .zp-lt .text-white{color:inherit!important}.zp-lt [class*="text-white/"]{color:inherit!important;opacity:.75}.zp-th .pbar{background:var(--ztrk)!important}.zp-th .pbar>div:first-child{background:var(--zbar)!important}
 .zp-th [class~="bg-white/10"]{background:var(--ztrk)!important}.zp-th [class~="bg-white/25"]{background:var(--zbar)!important;opacity:.85}
 .zp-pvs .pcard{text-align:left}
-.zp-embart{position:absolute;right:14px;bottom:10px;z-index:2;pointer-events:none;display:block;filter:drop-shadow(0 2px 3px rgba(0,0,0,.3))}#gf-profile-card .zp-embart{bottom:12px}
+.zp-embart.big{right:8px;bottom:4px;z-index:2}.zp-embart{position:absolute;right:14px;bottom:10px;z-index:2;pointer-events:none;display:block;filter:drop-shadow(0 2px 3px rgba(0,0,0,.3))}#gf-profile-card .zp-embart{bottom:12px}
 .zp-patches{position:absolute;top:16px;right:16px;display:flex;flex-direction:column;align-items:flex-end;gap:5px;z-index:3;pointer-events:none}.zp-prow{display:flex;align-items:center;gap:4px}.zp-vnav{display:flex;align-items:center;gap:14px;margin-top:14px}.zp-vnav>button{width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.16);color:#fff;font-size:22px;font-weight:800}.zp-vnav>div{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:150px}.zp-vnav b{font-size:15px}.zp-vnav span{display:flex;gap:5px}.zp-vnav i{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.35)}.zp-vnav i.on{background:#fff;width:16px;border-radius:3px}.zp-patches.h{flex-direction:row;align-items:center;top:12px;gap:4px;max-width:calc(100% - 32px);flex-wrap:nowrap}.zp-patches.h .zp-prow{display:contents}.pcard.zp-hrow>div:first-child{margin-top:20px}.pcard.zp-hrow.zp-hasp>div:first-child .flex-1{padding-right:0}
 .pcard.zp-hasp>div:first-child .flex-1{padding-right:var(--pw,0)}
 .zp-patch svg{width:100%;height:100%;display:block}
@@ -398,7 +398,7 @@ Object.keys(ZP_PIN_N.u).forEach(id => { ZP_ITEMS[id] = { n: ZP_PIN_N.u[id], k: '
 /* 무기 배지 (골드) */
 [['wp_k2tank', 'K2 전차'], ['wp_kf21', 'KF-21'], ['wp_ltv', '소형전술차량'], ['wp_k511', 'K511A1'], ['wp_k2rifle', 'K2 소총'], ['wp_sub', '장보고급 잠수함'], ['wp_lah', 'LAH-1 미르온'], ['wp_k5mask', 'K-5 방독면'], ['wp_p96k', 'P-96K'], ['wp_k413', 'K413 세열수류탄']].forEach(([id, n]) => { ZP_ITEMS[id] = { n, k: 'patch', aud: 'mil', pin: 'u', spr2: 1, cat: 'weapon' }; });
 /* 자수 장비 테마: 사진을 실 자수로 바꾼 그림 + 고를 수 있는 바탕색 */
-ZP_SPR.e = { src: 'shop_emb.webp', v: 1, W: 1300, H: 568, m: {"em_k2tank":[6,6,368,180],"em_k9":[382,6,210,180],"em_k239":[600,6,183,180],"em_k511":[791,6,322,180],"em_ltv":[6,194,354,180],"em_lah":[368,194,359,180],"em_kf21":[735,194,420,121],"em_k2rifle":[6,382,420,121],"em_mask":[434,382,151,180]} };
+ZP_SPR.e = { src: 'shop_emb.webp', v: 3, W: 1300, H: 1444, m: {"em_k2tank":[6,6,368,180],"em_k9":[382,6,210,180],"em_k239":[600,6,183,180],"em_k511":[791,6,322,180],"em_ltv":[6,194,354,180],"em_lah":[368,194,359,180],"em_kf21":[735,194,420,121],"em_k2rifle":[6,382,420,121],"em_mask":[434,382,151,180],"ix_k2tank":[6,574,450,210],"ix_k9":[464,574,445,210],"ix_k239":[917,574,355,210],"ix_k511":[6,792,520,204],"ix_ltv":[534,792,423,210],"ix_lah":[6,1010,481,210],"ix_kf21":[495,1010,520,161],"ix_k2rifle":[6,1228,520,141],"ix_mask":[534,1228,178,210]} };
 const ZP_EMB = [['em_k2tank', 'K2 흑표'], ['em_k9', 'K9 자주포'], ['em_k239', 'K239 천무'], ['em_k511', 'K511A1'], ['em_ltv', '소형전술차량'], ['em_lah', 'LAH-1 미르온'], ['em_kf21', 'KF-21 보라매'], ['em_k2rifle', 'K2 소총'], ['em_mask', 'K-5 방독면']];
 /* 바탕색: [키, 이름, 바탕, 글자색, 진행바, 진행바 바탕] */
 const ZP_EMBG = [['olive', '올리브', 'linear-gradient(155deg,#5A6842 0%,#454F33 60%,#353D27 100%)', '#FFFFFF', 'linear-gradient(90deg,#C9D2A8,#F1F4E2)', 'rgba(0,0,0,.25)'],
@@ -410,6 +410,9 @@ const ZP_EMBG = [['olive', '올리브', 'linear-gradient(155deg,#5A6842 0%,#454F
   ['white', '화이트', 'linear-gradient(155deg,#FFFFFF 0%,#F4F3EF 60%,#E9E7E0 100%)', '#191F28', 'linear-gradient(90deg,#4E5B3A,#7D8C5C)', 'rgba(0,0,0,.08)'],
   ['sky', '스카이', 'linear-gradient(155deg,#BFD8F2 0%,#A6C6EA 60%,#8EB3DF 100%)', '#14213D', 'linear-gradient(90deg,#2C4A85,#5B7FC4)', 'rgba(255,255,255,.35)']];
 ZP_EMB.forEach(([id, n]) => { ZP_ITEMS[id] = { n: n + ' 자수', k: 'theme', aud: 'mil', emb: 1, cat: 'emb' }; });
+/* 일러스트: 올린 그림 그대로 · 더 크게 */
+const ZP_EMB2 = [['ix_k2tank', 'K2 흑표'], ['ix_k9', 'K9 자주포'], ['ix_k239', 'K239 천무'], ['ix_k511', 'K511A1'], ['ix_ltv', '소형전술차량'], ['ix_lah', 'LAH-1 미르온'], ['ix_kf21', 'KF-21 보라매'], ['ix_k2rifle', 'K2 소총'], ['ix_mask', 'K-5 방독면']];
+ZP_EMB2.forEach(([id, n]) => { ZP_ITEMS[id] = { n: n + ' 일러스트', k: 'theme', aud: 'mil', emb: 2, cat: 'emb' }; });
 /* 상점 그림(이미지) — 올라와 있으면 이미지로, 없으면 코드로 그린 그림으로 */
 zp.spr = {};
 ['c', 'b', 't', 'g', 'u', 'e'].forEach(k => { const im = new Image(); im.onload = () => { zp.spr[k] = true; try { zpApplyEquip(); const el = zpShopEl(); if (el && el.querySelector('.zp-grid')) zpShopRender(el); } catch (e) { } }; im.src = ZP_SPR[k].src + '?v=' + (ZP_SPR[k].v || 2); });
@@ -425,7 +428,7 @@ const ZP_VAR = {
   pt_elite: [['base', '기본']].concat(ZP_TABV), pt_shooter: [['base', '기본']].concat(ZP_TABV), rk_1: ZP_TABV, rk_2: ZP_TABV, rk_3: ZP_TABV, rk_4: ZP_TABV,
   gs_rank: [['r1', '이병'], ['r2', '일병'], ['r3', '상병'], ['r4', '병장']]
 };
-ZP_EMB.forEach(([id]) => { ZP_VAR[id] = ZP_EMBG.map(g => [g[0], g[1]]); });
+ZP_EMB.concat(ZP_EMB2).forEach(([id]) => { ZP_VAR[id] = ZP_EMBG.map(g => [g[0], g[1]]); });
 const ZP_BRV = { army: 'army', airforce: 'af', navy: 'navy', marine: 'mc' };
 const zpVar = (id, eq) => { const L = ZP_VAR[id]; if (!L) return null; const v = (eq && eq.pv && eq.pv[id]) || (/^rk_/.test(id) || id === 'nt_army') && ZP_BRV[(eq && eq._br) || (me && me.gender === 'M' && me.branch)]; return L.find(x => x[0] === v) || (id === 'gs_rank' && L[3]) || L[0]; };
 /* 그림 키: 군별 색상이 있으면 'pt_elite@navy' 같은 키 */
@@ -625,8 +628,8 @@ function zpStyleCard(card, thId, ptId, nt) {
   else if (it && it.bg) { card.style.background = it.bg; card.style.color = card.dataset.c0 || ''; const B = ZP_THBAR[thId]; if (B) { card.classList.add('zp-th'); card.style.setProperty('--zbar', B[0]); card.style.setProperty('--ztrk', B[1]); } }
   else { card.style.background = card.dataset.bg0; card.style.color = card.dataset.c0 || ''; }
   { let ea = card.querySelector(':scope > .zp-embart'); const ei = it && it.emb && ZP_SPR.e.m[thId];
-    if (!ei) { if (ea) ea.remove(); card.classList.remove('zp-hasemb'); }
-    else { if (!ea || ea.dataset.k !== thId + zp.spr.e) { if (ea) ea.remove(); ea = document.createElement('i'); ea.className = 'zp-embart'; ea.dataset.k = thId + zp.spr.e; const a = ei[2] / ei[3]; ea.style.width = Math.round(Math.min(118, 46 * a)) + 'px'; ea.innerHTML = zpSpr('e', thId, 'width:100%'); card.appendChild(ea); } card.classList.add('zp-hasemb'); } }
+    if (!ei) { if (ea) ea.remove(); card.classList.remove('zp-hasemb', 'zp-embbig'); }
+    else { if (!ea || ea.dataset.k !== thId + zp.spr.e) { if (ea) ea.remove(); ea = document.createElement('i'); ea.className = 'zp-embart' + (it.emb === 2 ? ' big' : ''); ea.dataset.k = thId + zp.spr.e; const a = ei[2] / ei[3]; ea.style.width = it.emb === 2 ? Math.round(Math.min(190, 74 * a)) + 'px' : Math.round(Math.min(124, (a < 1.7 ? 68 : 46) * a)) + 'px'; ea.innerHTML = zpSpr('e', thId, 'width:100%'); card.appendChild(ea); } card.classList.add('zp-hasemb'); card.classList.toggle('zp-embbig', it.emb === 2); } }
   zpCrown(card, crown);
   const all = (Array.isArray(ptId) ? ptId : ptId ? [ptId] : []).filter(x => ZP_ITEMS[x]), lng = all.filter(zpIsLong).slice(0, 3), sml = all.filter(x => !zpIsLong(x)).slice(0, 3), list = lng.concat(sml), sig = list.join(',');
   let box = card.querySelector('.zp-patches');
@@ -712,7 +715,7 @@ async function zpShopRender(el) {
   const inv = zp.cat === 'inv', eq = (me && me.equip) || {};
   const list = Object.entries(ZP_ITEMS).filter(([id, it]) => it.aud === zpAud() && zp.price[id] !== undefined && (inv ? zp.owned.has(id) : (it.cat || it.k) === zp.cat));
   const cnt = Object.keys(ZP_ITEMS).filter(id => ZP_ITEMS[id].aud === zpAud() && !ZP_ITEMS[id].free && zp.owned.has(id)).length;
-  const note = inv ? '산 아이템은 모두 여기 있어요. 테마와 패치는 여기서 바꿔 끼울 수 있어요' : zp.cat === 'frame' ? '틀을 사면 홈에서 원하는 사진으로 포토카드를 만들 수 있어요' : zp.cat === 'sticker' ? '포토카드를 꾸밀 때 쓸 수 있는 스티커예요' : zp.cat === 'rank' ? '계급장은 육군 · 공군 · 해군 · 해병대 · 특수부대 색상이 있어요 · 미리보기에서 넘겨서 골라요' : (zp.cat === 'theme' || zp.cat === 'gtheme') ? '홈 프로필 카드의 색이 바뀌어요. 연인에게도 보여요 · 눌러서 미리보기' : zp.cat === 'emb' ? '장비를 실로 수놓은 프로필 테마예요 · 미리보기에서 옆으로 넘겨 바탕색을 골라요 (산 뒤에도 바꿀 수 있어요)' : zp.cat === 'weapon' ? '골드 무기 배지는 프로필 사진 위나 패치 자리에 달 수 있어요 · 사진 위에는 가운데 → 왼쪽 → 오른쪽 순서로 5개까지' : zp.cat === 'fun' ? '짬타이거 · 꽃냥이 · 곰신베어 재미 패치와, 사진 · 문구를 직접 넣는 커스텀 패치예요 · 패치 자리에 달아요' : zp.cat === 'pin' ? '병과 골드 배지는 프로필 사진 위나 패치 자리에 달 수 있어요 · 사진 위에는 가운데 → 왼쪽 → 오른쪽 순서로 5개까지' : zp.cat === 'unitpin' ? '부대 배지는 프로필 사진 위나 패치 자리에 달 수 있어요 · 사진 위에는 가운데 → 왼쪽 → 오른쪽 순서로 5개까지' : '프로필 카드 오른쪽 위에 붙어요. 연인에게도 보여요 · 눌러서 미리보기';
+  const note = inv ? '산 아이템은 모두 여기 있어요. 테마와 패치는 여기서 바꿔 끼울 수 있어요' : zp.cat === 'frame' ? '틀을 사면 홈에서 원하는 사진으로 포토카드를 만들 수 있어요' : zp.cat === 'sticker' ? '포토카드를 꾸밀 때 쓸 수 있는 스티커예요' : zp.cat === 'rank' ? '계급장은 육군 · 공군 · 해군 · 해병대 · 특수부대 색상이 있어요 · 미리보기에서 넘겨서 골라요' : (zp.cat === 'theme' || zp.cat === 'gtheme') ? '홈 프로필 카드의 색이 바뀌어요. 연인에게도 보여요 · 눌러서 미리보기' : zp.cat === 'emb' ? '장비 자수 · 일러스트 프로필 테마예요 · 미리보기에서 옆으로 넘겨 바탕색을 골라요 (산 뒤에도 바꿀 수 있어요)' : zp.cat === 'weapon' ? '골드 무기 배지는 프로필 사진 위나 패치 자리에 달 수 있어요 · 사진 위에는 가운데 → 왼쪽 → 오른쪽 순서로 5개까지' : zp.cat === 'fun' ? '짬타이거 · 꽃냥이 · 곰신베어 재미 패치와, 사진 · 문구를 직접 넣는 커스텀 패치예요 · 패치 자리에 달아요' : zp.cat === 'pin' ? '병과 골드 배지는 프로필 사진 위나 패치 자리에 달 수 있어요 · 사진 위에는 가운데 → 왼쪽 → 오른쪽 순서로 5개까지' : zp.cat === 'unitpin' ? '부대 배지는 프로필 사진 위나 패치 자리에 달 수 있어요 · 사진 위에는 가운데 → 왼쪽 → 오른쪽 순서로 5개까지' : '프로필 카드 오른쪽 위에 붙어요. 연인에게도 보여요 · 눌러서 미리보기';
   el.innerHTML = `<div class="zp-card mt-2 flex items-center gap-3" style="background:linear-gradient(135deg,#191F28,#2B3340);color:#fff;border:0">${zpMug('md')}<div><div class="text-[12px] opacity-70">내 무궁화</div><div class="text-[24px] font-black tabular-nums zp-bal2">${zpFmt(zp.bal)}</div></div><div class="ml-auto flex flex-col items-end gap-1.5"><button onclick="zpCharge()" class="zp-chg-btn">+ 충전</button><div class="text-[10.5px] opacity-60">출석하면 매일 1~30개</div></div></div>
    <div class="zp-chips mt-4">${cats.map(([k, n]) => `<button class="${k === zp.cat ? 'on' : ''}" onclick="zp.cat='${k}';zpShopRender(zpShopEl())">${n}${k === 'inv' && cnt ? ` ${cnt}` : ''}</button>`).join('')}</div>
    <p class="text-[12px] text-[#8B95A1] mt-3 mb-3 px-1">${note}</p>
