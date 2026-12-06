@@ -2407,7 +2407,7 @@ function adEdit(i) {
     <div class="grid grid-cols-4 gap-1.5 mt-3">${[-100, -10, 10, 100].map(d => `<button class="ad-btn" onclick="adCoin(${d})">${d > 0 ? '+' : ''}${d}</button>`).join('')}</div>
     <div class="flex gap-2 mt-2"><input id="ae-coin-v" type="number" min="0" max="1000000" class="ad-in flex-1" placeholder="정확한 개수로 바꾸기"><button class="ad-btn dark" onclick="adCoin(null)">적용</button></div>
     <input id="ae-coin-r" maxlength="40" class="ad-in mt-2" placeholder="사유 (선택) 예) 이벤트 보상"></div>`;
-  adCoinLoad();
+  adCoinLoad(); if (typeof zpAdGift === 'function') zpAdGift();
 }
 async function adCoinLoad() { const { data, error } = await sb.from('coin_wallet').select('balance').eq('user_id', adSel.id).maybeSingle(); const e = q('ae-coin'); if (e) e.textContent = error ? '-' : (data ? data.balance : 0).toLocaleString(); }
 async function adCoin(d) {

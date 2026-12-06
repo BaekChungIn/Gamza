@@ -1381,3 +1381,63 @@ async function zpCalMove(dm) {
 }
 function zpOpenShopCat(cat) { zp.cat = cat; zpOpenShop(); }
 window.zpAttCal = zpAttCal; window.zpCalMove = zpCalMove; window.zpOpenShopCat = zpOpenShopCat;
+
+/* ================= 관리자: 회원에게 출석 보상 마크 주기 (관리자 › 회원 › 회원 눌렀을 때) ================= */
+const ZP_AG = { cat: 'patch', sel: new Set(), q: '', data: null };
+function zpAgItems(k) { return Object.keys(ZP_ITEMS).filter(id => zp.reward && zp.reward[id] === k); }
+async function zpAdGift() {
+  const body = q('ad-body'); if (!body || typeof adSel === 'undefined' || !adSel) return;
+  if (!zp.reward || !Object.keys(zp.reward).length) await zpLoadItems();
+  let c = q('zp-ag'); if (!c) { c = document.createElement('div'); c.id = 'zp-ag'; c.className = 'ad-card mt-3'; body.appendChild(c); }
+  ZP_AG.sel = new Set(); ZP_AG.q = ''; c.innerHTML = '<div class="text-[13px] text-[#8B95A1]">출석 보상 마크 불러오는 중…</div>';
+  const { data, error } = await sb.rpc('admin_user_rewards', { uid: adSel.id });
+  ZP_AG.data = error ? null : data; ZP_AG.err = error ? error.message : ''; zpAgPaint();
+}
+function zpAgPaint() {
+  const c = q('zp-ag'); if (!c) return;
+  if (!ZP_AG.data) { c.innerHTML = `<div class="text-[15px] font-extrabold">출석 보상 마크 주기</div><p class="text-[12px] text-[#E5484D] mt-2">불러오지 못했어요 (schema_plus27 · schema_plus28 실행 확인)<br>${esc(ZP_AG.err || '')}</p>`; return; }
+  const own = new Set(ZP_AG.data.owned || []), T = ZP_AG.data.tickets || {}, k = ZP_AG.cat, Q = ZP_AG.q.trim();
+  const L = zpAgItems(k).filter(id => !Q || ZP_ITEMS[id].n.includes(Q));
+  const set = (kk, label) => { const ids = zpAgItems(kk), left = ids.filter(id => !own.has(id)).length; return `<button class="ad-btn" ${left ? '' : 'disabled style="opacity:.45"'} onclick="zpAgGive(${kk ? `'${kk}'` : 'null'})">${label}<br><span class="text-[11px] text-[#8B95A1]">${left ? `${left}개 새로 줌` : '다 가짐'}</span></button>`; };
+  c.innerHTML = `<div class="flex items-center justify-between"><div class="text-[15px] font-extrabold">출석 보상 마크 주기</div><span class="text-[11.5px] text-[#8B95A1]">누적 출석 ${ZP_AG.data.days || 0}일</span></div>
+   ${adSel.gender === 'S' ? '<p class="text-[12px] text-[#E5484D] mt-1">팬(MY스타) 회원은 군인 마크를 쓸 수 없어요</p>' : ''}
+   <div class="grid grid-cols-4 gap-1.5 mt-3 text-center">${Object.keys(ZP_RK).map(kk => `<div class="rounded-xl bg-[#F5F6F8] py-2"><div class="text-[11px] text-[#8B95A1] font-bold">${ZP_RK[kk][0]}</div><div class="text-[14px] font-black">${zpAgItems(kk).filter(id => own.has(id)).length}<span class="text-[11px] text-[#8B95A1]">/${zpAgItems(kk).length}</span></div><div class="text-[10.5px] text-[#4E5B3A] font-bold">선택권 ${T[kk] || 0}</div></div>`).join('')}</div>
+   <label class="ad-lb">세트로 한 번에 주기</label>
+   <div class="grid grid-cols-2 gap-1.5">${set('patch', '병과 패치 전체')}${set('pin', '병과 배지 전체')}${set('rank', '계급장 전체')}${set('unit', '부대 배지 전체')}</div>
+   <button class="ad-btn dark w-full mt-1.5" onclick="zpAgGive(null)">출석 보상 마크 전부 주기</button>
+   <label class="ad-lb">선택권 주기 (회원이 직접 골라 받음)</label>
+   <div class="grid grid-cols-4 gap-1.5">${Object.keys(ZP_RK).map(kk => `<button class="ad-btn" style="padding:8px 2px;font-size:12px;white-space:nowrap" onclick="zpAgTicket('${kk}')">${ZP_RK[kk][0]}<br><b>+1장</b></button>`).join('')}</div>
+   <label class="ad-lb">하나씩 골라 주기 · 회수</label>
+   <div class="flex gap-1.5 flex-wrap">${Object.keys(ZP_RK).map(kk => `<button class="ad-btn ${kk === k ? 'dark' : ''}" style="padding:6px 10px" onclick="ZP_AG.cat='${kk}';ZP_AG.sel=new Set();zpAgPaint()">${ZP_RK[kk][0]}</button>`).join('')}</div>
+   <input class="ad-in mt-2" placeholder="이름으로 찾기 (예: 포병, 5사단)" value="${esc(ZP_AG.q)}" oninput="ZP_AG.q=this.value;clearTimeout(ZP_AG.t);ZP_AG.t=setTimeout(()=>{zpAgPaint();const i=q('zp-ag').querySelector('input');i.focus();i.setSelectionRange(i.value.length,i.value.length)},250)">
+   <div class="grid grid-cols-3 gap-1.5 mt-2" style="max-height:300px;overflow-y:auto">${L.map(id => { const it = ZP_ITEMS[id], o = own.has(id), on = ZP_AG.sel.has(id); return `<button onclick="zpAgTog('${id}')" class="rounded-xl p-2 text-left" style="border:1.5px solid ${on ? '#191F28' : '#E5E8EB'};background:${on ? '#F2F4F6' : '#fff'}"><div style="height:34px;display:flex;align-items:center;justify-content:center">${zpAgThumb(id, it)}</div><div class="text-[11px] font-bold mt-1 leading-tight" style="word-break:keep-all">${esc(it.n)}</div><div class="text-[10px] ${o ? 'text-[#3B8A5A]' : 'text-[#B0B8C1]'} font-bold">${o ? '가지고 있음' : '없음'}</div></button>`; }).join('') || '<div class="col-span-3 text-center text-[12px] text-[#8B95A1] py-3">없어요</div>'}</div>
+   <div class="flex gap-1.5 mt-2"><button class="ad-btn dark flex-1" ${ZP_AG.sel.size ? '' : 'disabled style="opacity:.45"'} onclick="zpAgGive('sel')">고른 ${ZP_AG.sel.size}개 주기</button><button class="ad-btn" ${ZP_AG.sel.size ? '' : 'disabled style="opacity:.45"'} onclick="zpAgTake()">회수</button></div>
+   <input id="zp-ag-why" maxlength="40" class="ad-in mt-2" placeholder="사유 (선택) 예) 이벤트 당첨">`;
+}
+function zpAgThumb(id, it) {
+  try { if (it.pin && zp.spr[it.pin] && ZP_SPR[it.pin].m[id]) { const r = ZP_SPR[it.pin].m[id]; return `<span style="display:block;height:32px;width:${Math.round(32 * r[2] / r[3])}px">${zpSpr(it.pin, id, 'width:100%;height:100%')}</span>`; }
+    if (it.k === 'patch') { const a = zpPAsp(id), h = a > 1.5 ? 20 : 32; return `<span style="display:block;height:${h}px;width:${Math.round(h * a)}px">${zpPatchArt(id)}</span>`; } } catch (e) { }
+  return '';
+}
+function zpAgTog(id) { ZP_AG.sel.has(id) ? ZP_AG.sel.delete(id) : ZP_AG.sel.add(id); zpAgPaint(); }
+async function zpAgGive(k) {
+  const ids = k === 'sel' ? [...ZP_AG.sel] : k ? zpAgItems(k) : Object.keys(zp.reward || {}).filter(id => ZP_ITEMS[id]);
+  if (!ids.length) return;
+  const label = k === 'sel' ? `고른 ${ids.length}개` : k ? `${ZP_RK[k][0]} 전체` : '출석 보상 마크 전부';
+  if (!(await zConfirm(`${adSel.nickname || '이 회원'}에게 ${label}를 줄까요?\n(이미 가진 건 건너뛰어요)`, { ok: '주기' }))) return;
+  const why = ((q('zp-ag-why') || {}).value || '').trim();
+  const { data, error } = await sb.rpc('admin_gift_items', { uid: adSel.id, items: ids, why });
+  if (error) return showAlert('실패', esc(error.message));
+  zpToast(data ? `${data}개를 줬어요` : '이미 다 가지고 있어요'); zpAdGift();
+}
+async function zpAgTake() {
+  const ids = [...ZP_AG.sel]; if (!ids.length) return;
+  if (!(await zConfirm(`고른 ${ids.length}개를 회수할까요?`, { ok: '회수' }))) return;
+  const { data, error } = await sb.rpc('admin_take_items', { uid: adSel.id, items: ids });
+  if (error) return showAlert('실패', esc(error.message)); zpToast(`${data}개를 회수했어요`); zpAdGift();
+}
+async function zpAgTicket(k) {
+  const { error } = await sb.rpc('admin_gift_tickets', { uid: adSel.id, k, cnt: 1 });
+  if (error) return showAlert('실패', esc(error.message)); zpToast(`${ZP_RK[k][0]} 선택권 1장을 줬어요`); zpAdGift();
+}
+window.zpAdGift = zpAdGift; window.zpAgPaint = zpAgPaint; window.zpAgTog = zpAgTog; window.zpAgGive = zpAgGive; window.zpAgTake = zpAgTake; window.zpAgTicket = zpAgTicket; window.ZP_AG = ZP_AG;
