@@ -575,13 +575,19 @@ function zpCrown(card, ids) {
   ids = zpCrownOf({ crown: ids }); const row = card.querySelector(':scope > div:first-child'); let box = card.querySelector('.zp-crown');
   const sig = ids.join(',') + (zp.spr.g ? 'g' : '') + (zp.spr.u ? 'u' : '');
   if (!ids.length || !row) { if (box) box.remove(); card.classList.remove('zp-hasc'); return; }
-  card.classList.add('zp-hasc'); if (box && box.dataset.sig === sig) return; if (box) box.remove();
-  const av = row.querySelector('.rounded-full'), H = 15, STEP = 18, pos = [0, -1, 1, -2, 2];
+  card.classList.add('zp-hasc');
+  // 프로필 사진 가운데 위. 사진이 없는 카드(상점 미리보기 등)는 첫 번째 칸(이름 쪽) 가운데 위
+  const av = [...row.querySelectorAll('.rounded-full')].find(e => !e.closest('.zp-crown')) || row.firstElementChild;
+  // 화면이 숨겨진 채(다른 탭에서 배지를 단 경우) 그려지면 크기가 0이라 왼쪽 끝에 붙었어요 → 크기가 생길 때마다 다시 맞춰요
+  const place = () => { if (!av || !box.isConnected) return; const a = av.getBoundingClientRect(), b = row.getBoundingClientRect(); if (!a.width) return;
+    box.style.left = (a.left - b.left + a.width / 2) + 'px'; box.style.top = (a.top - b.top) + 'px'; };
+  if (box && box.dataset.sig === sig) { place(); return; } if (box) { if (box._ro) box._ro.disconnect(); box.remove(); }
+  const H = 15, STEP = 18, pos = [0, -1, 1, -2, 2];
   box = document.createElement('div'); box.className = 'zp-crown'; box.dataset.sig = sig;
   box.innerHTML = ids.map((x, i) => { const r = ZP_SPR[ZP_ITEMS[x].pin].m[x] || [0, 0, 1, 1]; return `<i class="zp-pin" title="${esc(ZP_ITEMS[x].n)}" style="left:${pos[i] * STEP}px;height:${H}px;width:${Math.round(H * r[2] / r[3])}px;z-index:${3 - Math.abs(pos[i])};animation-delay:${i * .06}s">${zpPinArt(x)}</i>`; }).join('');
   row.style.position = 'relative'; row.appendChild(box);
-  const place = () => { if (!av) return; box.style.left = (av.offsetLeft + av.offsetWidth / 2) + 'px'; box.style.top = av.offsetTop + 'px'; };
   place(); requestAnimationFrame(place);
+  if (window.ResizeObserver && av) { box._ro = new ResizeObserver(place); box._ro.observe(av); box._ro.observe(row); }
 }
 const zpPatches = eq => { eq = eq || {}; return Array.isArray(eq.patches) ? eq.patches.slice(0, 6) : eq.patch ? [eq.patch] : []; };
 /* 자세히 보기(복무 현황 · 기다림 현황) 카드에도 같은 테마 · 패치 */
@@ -650,7 +656,8 @@ function zpPreview(id) {
     stage = `<div class="zp-pvs" style="width:min(86vw,340px)"></div>`;
     setTimeout(() => {
       const box = ov.querySelector('.zp-pvs'); if (!box) return; let card;
-      if (src && src.offsetParent !== null) { card = src.cloneNode(true); card.querySelectorAll('[id]').forEach(e => e.removeAttribute('id')); card.querySelectorAll('button,input').forEach(e => { e.disabled = true; e.style.pointerEvents = 'none'; }); delete card.dataset.bg0; delete card.dataset.c0; card.style.background = src.dataset.bg0 !== undefined ? src.dataset.bg0 : src.style.background; card.style.color = src.dataset.c0 || ''; }
+      /* 홈 탭이 가려져 있어도 내 프로필 카드를 그대로 복사해서 보여줘요 (사진 위 배지 위치까지 똑같이) */
+      if (src) { card = src.cloneNode(true); card.querySelectorAll('.zp-crown').forEach(e => e.remove()); card.querySelectorAll('[id]').forEach(e => e.removeAttribute('id')); card.querySelectorAll('button,input').forEach(e => { e.disabled = true; e.style.pointerEvents = 'none'; }); delete card.dataset.bg0; delete card.dataset.c0; card.style.background = src.dataset.bg0 !== undefined ? src.dataset.bg0 : src.style.background; card.style.color = src.dataset.c0 || ''; }
       else { card = document.createElement('div'); card.className = 'pcard'; card.style.background = 'linear-gradient(155deg,var(--mil-dark,#3B4630) 0%,var(--mil-dark2,#2C3424) 100%)'; card.innerHTML = `<div class="text-[11px] font-semibold" style="opacity:.7">대한민국 육군</div><div class="text-[25px] font-extrabold mt-1">${esc(me.nickname || '이름')}</div><div class="pbar mt-4"><div style="position:absolute;inset:0 40% 0 0;background:var(--mil-green,#6B7B5C)"></div><div class="relative px-3.5 h-full flex items-center text-[17px] font-black">60%</div></div>`; }
       card.style.height = 'auto'; card.style.minHeight = '200px'; box.appendChild(card);
       let eq = (me && me.equip) || {}; const pl = zpPatches(eq).filter(x => x !== id), cr = zpCrownOf(eq).filter(x => x !== id); if (it.pin) { if (cr.length >= 5) cr.pop(); cr.push(id); eq = Object.assign({}, eq, { crown: cr }); } else if (it.k === 'patch') { const L = zpIsLong(id), same = pl.filter(x => zpIsLong(x) === L); if (same.length >= 3) pl.splice(pl.indexOf(same[same.length - 1]), 1); pl.push(id); }
