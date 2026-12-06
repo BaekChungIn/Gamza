@@ -1201,8 +1201,21 @@ function csAll(p, v) { CONS.forEach(([k]) => { q(p + '-' + k).checked = v; }); }
 function csSync(p) { q(p + '-all').checked = CONS.every(([k]) => q(p + '-' + k).checked); }
 function csGet(p) { const o = {}; CONS.forEach(([k]) => { const el = q(p + '-' + k); o[k] = !!(el && el.checked); }); o.ok = CONS.every(([k, , r]) => !r || o[k]); return o; }
 const csMeta = c => ({ agree_at: new Date().toISOString(), agree_ver: '2026-11-22', agree_loc: !!c.loc });
-const csDone = () => !!(session && session.user && session.user.user_metadata && session.user.user_metadata.agree_at);
-async function csWrite(c) { const { data, error } = await sb.auth.updateUser({ data: csMeta(c) }); if (!error && data && data.user) session.user = data.user; return !error; }
+const csDone = () => !!((session && session.user && session.user.user_metadata && session.user.user_metadata.agree_at) || (typeof me !== 'undefined' && me && me.agree_at));
+/* 동의 저장: ① 내 프로필(DB)에 저장 ② 로그인 정보에도 저장 · 둘 중 하나만 돼도 통과 (삼성폰 · 구글 로그인에서 로그인 정보 저장이 실패하는 경우가 있었어요) */
+async function csWrite(c) {
+  const m = csMeta(c); let ok = false;
+  try { const { error } = await sb.rpc('save_consent', { at: m.agree_at, ver: m.agree_ver, loc: m.agree_loc }); if (!error) { ok = true; if (typeof me !== 'undefined' && me) me.agree_at = m.agree_at; } else console.warn('save_consent', error); } catch (e) { console.warn(e); }
+  for (let t = 0; t < 2; t++) {
+    try {
+      if (t) { try { await sb.auth.refreshSession(); } catch (e) { } }
+      const { data, error } = await sb.auth.updateUser({ data: m });
+      if (!error) { if (data && data.user && session) session.user = data.user; ok = true; break; }
+      console.warn('updateUser', error);
+    } catch (e) { console.warn(e); }
+  }
+  return ok;
+}
 function consentAsk() { if (csDone()) return; q('mc-box').innerHTML = consentHTML('mc'); openM('modal-consent'); }
 async function consentSave() { const c = csGet('mc'); if (!c.ok) return showAlert('알림', '[필수] 항목에 모두 동의해주세요.'); const b = q('mc-ok'); b.disabled = true; const ok = await csWrite(c); b.disabled = false; if (!ok) return showAlert('오류', '저장하지 못했어요. 다시 시도해주세요.'); closeModal('modal-consent'); }
 /* 비밀번호 찾기 · 바꾸기 */
