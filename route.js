@@ -370,7 +370,7 @@ function rtRefit() { if (!RT.map) return; try { if (RT.kind === 'k' && RT.bd) { 
 .rt-od{pointer-events:auto;flex:1;min-width:0;height:42px;border-radius:15px;background:#fff;box-shadow:0 4px 14px rgba(0,0,0,.14);display:flex;align-items:center;gap:6px;padding:0 13px;font-size:13.5px}
 .rt-od b{font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;flex:0 1 auto}.rt-od i{font-style:normal;color:#B0B8C1;font-weight:800}
 .rt-od .o,.rt-od .d{width:9px;height:9px;border-radius:50%;flex-shrink:0;background:#191F28}.rt-od .d{background:var(--te)}
-.rt-sheet{position:absolute;left:0;right:0;bottom:0;z-index:9;height:58vh;background:#fff;border-radius:26px 26px 0 0;box-shadow:0 -8px 30px rgba(0,0,0,.14);display:flex;flex-direction:column}
+.rt-sheet{position:absolute;left:0;right:0;bottom:0;z-index:9;height:58vh;height:58dvh;background:#fff;border-radius:26px 26px 0 0;box-shadow:0 -8px 30px rgba(0,0,0,.14);display:flex;flex-direction:column}
 .rt-shead{flex-shrink:0;touch-action:none;border-bottom:1px solid #F2F3F5}
 .rt-grab{height:22px;display:flex;align-items:center;justify-content:center;cursor:grab}.rt-grab i{width:44px;height:5px;border-radius:3px;background:#D1D6DB}
 .rt-hrow{display:flex;align-items:center;gap:10px;padding:0 16px 10px}

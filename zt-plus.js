@@ -1284,7 +1284,7 @@ function zpTab(t) {
   const st = document.createElement('style');
   st.textContent = `.zp-chg-btn{height:32px;padding:0 14px;border-radius:999px;background:#fff;color:#191F28;font-size:13px;font-weight:800}
 .zp-chg{position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center;animation:zpFade .2s}
-.zp-chg .sh{width:100%;max-width:480px;background:#fff;border-radius:22px 22px 0 0;padding:22px 20px max(22px,env(safe-area-inset-bottom));max-height:88vh;overflow-y:auto;animation:zpUp .25s cubic-bezier(.2,.9,.3,1)}
+.zp-chg .sh{width:100%;max-width:480px;background:#fff;border-radius:22px 22px 0 0;padding:22px 20px max(22px,env(safe-area-inset-bottom));max-height:88vh;max-height:88dvh;overflow-y:auto;animation:zpUp .25s cubic-bezier(.2,.9,.3,1)}
 @keyframes zpUp{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}@keyframes zpFade{from{opacity:0}to{opacity:1}}
 .zp-pk{width:100%;display:flex;align-items:center;gap:12px;padding:15px 16px;border-radius:16px;border:1.5px solid #E5E8EB;margin-top:10px;text-align:left;background:#fff}
 .zp-pk.on{border-color:#191F28;background:#F9FAFB}.zp-pk .q{font-size:17px;font-weight:900}.zp-pk .a{margin-left:auto;font-size:16px;font-weight:800}
