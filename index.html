@@ -1131,7 +1131,9 @@ function tsLoad() {
 }
 const tsOpts = () => ({ sitekey: TS_KEY, size: 'flexible', theme: 'light', language: 'ko', appearance: 'always', callback: tsDone, 'expired-callback': () => { tsTok = ''; }, 'error-callback': () => { tsFail = true; tsDone(''); } });
 /* 이메일 로그인 · 가입 화면을 열면 '사람인지 확인' 칸을 바로 보여줘요 */
-function tsInit() { if (!TS_KEY) return; tsLoad().then(() => { try { if (window.turnstile && tsId === null && q('ts-box')) tsId = turnstile.render('#ts-box', tsOpts()); } catch (e) { tsFail = true; } }); }
+/* 화면을 열자마자 그리면 일부 폰에서 화면이 튕겨서, 이메일 · 비밀번호 칸을 처음 누를 때 '사람인지 확인' 칸을 그려요 */
+function tsShow() { if (!TS_KEY || tsId !== null) return; tsLoad().then(() => { setTimeout(() => { try { if (window.turnstile && tsId === null && q('ts-box')) tsId = turnstile.render('#ts-box', tsOpts()); } catch (e) { tsFail = true; } }, 300); }); }
+function tsInit() { if (!TS_KEY) return; tsLoad(); ['auth-email', 'auth-password'].forEach(id => { const el = q(id); if (el && !el._ts) { el._ts = 1; el.addEventListener('focus', tsShow, { once: true }); } }); }
 function tsDone(t) { tsTok = t || ''; tsUsed = false; if (tsWait) { const w = tsWait; tsWait = null; w(tsTok); } }
 async function tsGet() {
   if (!TS_KEY) return '';
