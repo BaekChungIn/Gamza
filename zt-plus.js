@@ -1227,7 +1227,7 @@ function zpChargePaint(hist) {
    ${!P.length ? '<div class="text-center text-[13px] text-[#8B95A1] py-8">충전 상품을 불러오지 못했어요.<br>pay 함수가 배포됐는지 확인해 주세요.</div>' : P.map(p => `<button class="zp-pk ${p.id === zpPay.sel ? 'on' : ''}" onclick="zpPay.sel='${p.id}';zpChargePaint()">${zpMug()}<span class="q tabular-nums">${zpFmt(p.qty)}개</span>${p.tag ? `<span class="tg">${esc(p.tag)}</span>` : ''}<span class="a tabular-nums">${zpFmt(p.amount)}원</span></button>`).join('')}
    ${!zpPay.ready ? '<p class="text-[12px] text-[#F04452] mt-3">결제 키가 아직 등록되지 않았어요 (Supabase Secrets 의 TOSS_CLIENT_KEY · TOSS_SECRET_KEY)</p>' : ''}
    <button class="zp-paybtn" ${sel && zpPay.ready ? '' : 'disabled'} onclick="zpBuyCoin()">${sel ? `${zpFmt(sel.amount)}원 결제하기` : '결제하기'}</button>
-   <p class="text-[11.5px] text-[#8B95A1] mt-3 leading-relaxed">· 무궁화는 짬타이거 안에서만 쓸 수 있고 현금으로 바꾸거나 다른 사람에게 보낼 수 없어요.<br>· 결제 후 7일 이내, 쓰지 않은 무궁화는 환불을 요청할 수 있어요 (설정 › 문의).<br>· 미성년자는 보호자 동의를 받고 결제해 주세요.</p>
+   <p class="text-[11.5px] text-[#8B95A1] mt-3 leading-relaxed">· 무궁화는 짬타이거 안에서만 쓸 수 있고 현금으로 바꾸거나 다른 사람에게 보낼 수 없어요.<br>· 결제 후 7일 이내, 쓰지 않은 무궁화는 환불을 요청할 수 있어요 (<a href="#" onclick="q('zp-chg').remove();askOpen('refund');return false" style="text-decoration:underline">설정 › 문의하기</a>).<br>· 미성년자는 보호자 동의를 받고 결제해 주세요.</p>
    <button class="text-[12.5px] font-bold text-[#4E5968] mt-3" onclick="zpChargeHist()">충전 내역 보기 ›</button><div id="zp-chg-h">${hist || ''}</div></div>`;
 }
 async function zpChargeHist() {
