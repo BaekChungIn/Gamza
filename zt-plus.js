@@ -547,7 +547,7 @@ function zpAttCard() {
   let c = q('zp-att'); const show = zp.shopOK && zp.bal !== null && !zp.checked;
   if (!show) { if (c) c.remove(); return; }
   if (!c) { c = document.createElement('button'); c.id = 'zp-att'; c.className = 'zp-att'; c.onclick = zpCheckin; const home = q('tab-home'); home.insertBefore(c, home.firstChild); }
-  c.innerHTML = `${zpMug()}<div class="min-w-0"><div class="text-[15px] font-extrabold">오늘의 출석체크</div><div class="text-[12px] text-[#8B95A1] mt-0.5">무궁화 1~30개, 운 좋으면 <b class="text-[#C9881E]">100개</b>를 한 번에!${zp.streak ? ` · ${zp.streak}일 연속` : ''}${zp.att && zp.att.next && zp.att.next[0] ? `<br>${zp.att.next[0].day - zp.att.days === 1 ? '<b class="text-[#4E5B3A]">오늘 출석하면</b>' : `${zp.att.next[0].day - zp.att.days}일 뒤`} ${zp.att.next[0].kinds.map(k => ZP_RK[k][0]).join(' + ')} 선택권` : ''}</div></div><b class="go">출석하기</b>`;
+  c.innerHTML = `${zpMug()}<div class="min-w-0"><div class="text-[15px] font-extrabold">오늘의 출석체크</div><div class="text-[12px] text-[#8B95A1] mt-0.5">무궁화 1~30개, 운 좋으면 <b class="text-[#C9881E]">100개</b>를 한 번에!${zp.streak ? ` · ${zp.streak}일 연속` : ''}${zp.att && zp.att.next && zp.att.next[0] ? `<br>${zp.att.next[0].day - zp.att.days === 1 ? '<b class="text-[#4E5B3A]">오늘 출석하면</b>' : `${zp.att.next[0].day - zp.att.days}일 뒤`} ${zpRwNames(zp.att.next[0])}` : ''}</div></div><b class="go">출석하기</b>`;
 }
 let zpCkBusy = false;
 async function zpCheckin() {
@@ -564,9 +564,9 @@ async function zpCheckin() {
   // 출석 달력 · 오늘 받은 보상 (반투명 카드로 아래에)
   const A = await zpAttLoad();
   if (A && ov.isConnected) {
-    A.today = data.rewards || []; const now = new Date(Date.now() + 9 * 3600e3); zp.calY = now.getUTCFullYear(); zp.calM = now.getUTCMonth(); zp.calA = A;
+    const now = new Date(Date.now() + 9 * 3600e3); zp.calY = now.getUTCFullYear(); zp.calM = now.getUTCMonth(); zp.calA = A; zp.calV = null; zp.calSel = null;
     const ok = ov.querySelector('button.ok'), w = document.createElement('div'); w.style.cssText = 'width:100%;display:flex;flex-direction:column;align-items:center';
-    w.innerHTML = zpCalBody(A, data.rewards); ov.insertBefore(w, ok); ok.style.marginBottom = '28px';
+    w.innerHTML = zpCalBody(A, data.got || []); zpLoadItems(); ov.insertBefore(w, ok); ok.style.marginBottom = '28px';
   }
 }
 
@@ -1326,14 +1326,22 @@ const ZP_RIC = {
 .zp-ov.zp-cal-ov{justify-content:flex-start;overflow-y:auto;padding-top:max(36px,env(safe-area-inset-top))}
 .zp-ov.zp-cal-ov .burst{flex-shrink:0}
 .zp-glass{width:100%;max-width:360px;margin-top:18px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.18);border-radius:22px;padding:16px 14px;text-align:left;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
-.zp-cal-g{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:10px;text-align:center}
-.zp-cal-g .w{font-size:10.5px;font-weight:700;opacity:.55;padding-bottom:2px}
-.zp-cal-g .d{position:relative;height:36px;border-radius:10px;font-size:12.5px;font-weight:700;display:flex;align-items:center;justify-content:center;color:rgba(255,255,255,.55)}
-.zp-cal-g .d.ck{background:rgba(255,255,255,.9);color:#191F28}
+.zp-cal-g{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin-top:12px;text-align:center}
+.zp-cal-g .w{font-size:10.5px;font-weight:700;opacity:.5;padding-bottom:2px}
+.zp-cal-g .d{position:relative;height:48px;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding-top:4px;color:rgba(255,255,255,.5);background:rgba(255,255,255,.04)}
+.zp-cal-g .d .n{font-size:11.5px;font-weight:700;line-height:1}
+.zp-cal-g .d .a{flex:1;display:flex;align-items:center;justify-content:center}
+.zp-cal-g .d .ok{font-size:12px;font-weight:900;color:#9BE3B4;margin-top:6px}
+.zp-cal-g .d.ck{background:rgba(255,255,255,.16);color:#fff}
+.zp-cal-g .d.rw{background:rgba(255,214,107,.12);color:#fff}
+.zp-cal-g .d.ck.rw{background:rgba(155,227,180,.18)}
+.zp-cal-g .d.fut .a{opacity:.8}
 .zp-cal-g .d.td{box-shadow:0 0 0 2px #FFD66B inset}
-.zp-cal-g .d.rw::after{content:'';position:absolute;top:3px;right:3px;width:7px;height:7px;border-radius:50%;background:#FFD66B}
-.zp-cal-g .d.ck.rw::after{background:#E0A526}
-.zp-cal-g .d .m{position:absolute;inset:auto 0 2px 0;margin:auto;width:12px;height:12px;opacity:.9}
+.zp-cal-g .d.sel{box-shadow:0 0 0 2px #fff inset;background:rgba(255,255,255,.24)}
+.zp-cnav{width:32px;height:32px;border-radius:999px;background:rgba(255,255,255,.12);color:#fff}
+.zp-tk{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:8px;background:rgba(255,214,107,.3);color:#FFE7A8}.zp-tk.big{width:64px;height:64px;border-radius:18px}
+.zp-dart{width:84px;height:84px;flex-shrink:0;border-radius:20px;background:rgba(255,255,255,.1);display:flex;align-items:center;justify-content:center}
+.zp-nxa{width:40px;display:inline-flex;justify-content:center}
 .zp-rwgot{margin-top:12px;background:linear-gradient(90deg,rgba(255,214,107,.28),rgba(255,214,107,.12));border:1px solid rgba(255,214,107,.5);border-radius:14px;padding:10px 12px;font-size:13.5px;font-weight:800;color:#FFE7A8;animation:zpPop .6s cubic-bezier(.2,1.5,.4,1) both}
 .zp-nx{display:flex;justify-content:space-between;font-size:12.5px;padding:7px 0;border-bottom:1px solid rgba(255,255,255,.1)}.zp-nx:last-child{border:0}`;
   document.head.appendChild(st);
@@ -1351,8 +1359,8 @@ function zpCanRedeem(id) {
 async function zpRedeem(id) {
   const it = zpItem(id), k = zp.reward[id];
   if (!zpCanRedeem(id)) {
-    const nx = ((zp.att && zp.att.next) || []).find(n => n.kinds.includes(k)), d = zp.att ? zp.att.days : 0;
-    showAlert(`${esc(it.n)}은(는) 출석 보상이에요`, `실제 부대 · 병과 마크는 무궁화로 살 수 없고 <b>출석 보상 선택권</b>으로만 받을 수 있어요.${nx ? `<br><br>누적 출석 <b>${nx.day}일</b>째(앞으로 ${nx.day - d}일)에 <b>${ZP_RK[k][0]} 선택권</b>을 받아요.` : ''}`);
+    const nx = ((zp.att && zp.att.next) || []).find(n => (n.r || []).some(r => r.t === 'ticket')), d = zp.att ? zp.att.days : 0;
+    showAlert(`${esc(it.n)}은(는) 출석 보상이에요`, `실제 부대 · 병과 마크는 무궁화로 살 수 없고 <b>출석 보상 선택권</b>으로만 받을 수 있어요.${nx ? `<br><br>누적 출석 <b>${nx.day}일</b>째(앞으로 ${nx.day - d}일)에 <b>${zpRwNames(nx)}</b>을 받아요.` : ''}`);
     return false;
   }
   if (!(await zConfirm(`${it.n}${hasBat(it.n) ? '을' : '를'} 받을까요?\n${ZP_RK[k][0]} 선택권 1장을 써요.`, { ok: '받기' }))) return false;
@@ -1364,47 +1372,71 @@ function zpRwBanner() {
   const T = (zp.att && zp.att.tickets) || {}, nx = ((zp.att && zp.att.next) || [])[0];
   return `<div class="zp-rwb"><div class="min-w-0"><div class="text-[13px] font-extrabold">${zp.cat === 'gomsin' ? '곰신 패치는 출석 보상으로 받아요' : '실제 부대 · 병과 마크는 출석 보상으로만 받아요'}</div>
     <div>${Object.keys(ZP_RK).map(k => `<span class="ch">${ZP_RK[k][0]}<b>${T[k] || 0}</b></span>`).join('')}</div>
-    ${nx && zp.att ? `<div class="text-[11.5px] text-[#8B95A1] mt-1">다음 보상: 누적 ${nx.day}일째 · ${nx.kinds.map(k => ZP_RK[k][0]).join(' + ')} 선택권</div>` : !zp.att ? '<div class="text-[11.5px] text-[#8B95A1] mt-1">출석 보상 준비 중이에요 (schema_plus27)</div>' : ''}</div>
+    ${nx && zp.att ? `<div class="text-[11.5px] text-[#8B95A1] mt-1">다음 보상: 누적 ${nx.day}일째 · ${zpRwNames(nx)}</div>` : !zp.att ? '<div class="text-[11.5px] text-[#8B95A1] mt-1">출석 보상 준비 중이에요 (schema_plus27)</div>' : ''}</div>
     <button onclick="zpAttCal()">${ZP_RIC.cal}출석보기</button></div>`;
 }
-/* 출석 달력 (반투명) · 출석 직후에도 같이 보여줘요 */
-function zpCalHTML(A, Y, M) {
+/* 출석 달력 (반투명) · 날짜마다 받는 보상 그림 · 누르면 아래에 자세히 */
+const zpRwName = r => r.t === 'ticket' ? `${ZP_RK[r.k] ? ZP_RK[r.k][0] : ''} 보급 선택권` : (ZP_ITEMS[r.id] ? ZP_ITEMS[r.id].n : r.id);
+const zpRwNames = x => ((x && x.r) || []).map(zpRwName).join(' + ');
+function zpRwArt(r, big) {
+  if (r.t === 'ticket') return `<span class="zp-tk ${big ? 'big' : ''}">${ZP_RIC.gift.replace(/width="13" height="13"/, big ? 'width="34" height="34"' : 'width="15" height="15"').replace('margin-right:3px', 'margin:0')}</span>`;
+  const it = ZP_ITEMS[r.id]; if (!it) return '';
+  const H = big ? 64 : 26, MW = big ? 84 : 40, a = (it.pin && ZP_SPR[it.pin] && ZP_SPR[it.pin].m[r.id]) ? ZP_SPR[it.pin].m[r.id][2] / ZP_SPR[it.pin].m[r.id][3] : zpPAsp(r.id); let h = H, w = Math.round(h * a); if (w > MW) { w = MW; h = Math.round(MW / a); }
+  return `<span style="display:block;height:${h}px;width:${w}px;filter:drop-shadow(0 1px 2px rgba(0,0,0,.35))">${it.pin && zp.spr[it.pin] ? zpSpr(it.pin, r.id, 'width:100%;height:100%') : zpPatchArt(r.id, {})}</span>`;
+}
+/* 이 달의 날짜별 보상: 지난 날은 실제로 받은 것, 앞으로는 매일 출석했을 때 계획 */
+function zpCalMap(A, Y, M) {
   const now = new Date(Date.now() + 9 * 3600e3), tY = now.getUTCFullYear(), tM = now.getUTCMonth(), tD = now.getUTCDate();
-  const first = new Date(Date.UTC(Y, M, 1)), n = new Date(Date.UTC(Y, M + 1, 0)).getUTCDate(), sd = first.getUTCDay();
-  const ck = new Set((A.dates || []).map(x => +String(x).slice(8, 10)));
-  // 매일 출석한다고 할 때 보상 받는 날 (오늘 출석했으면 내일부터)
-  const doneToday = A.last && String(A.last).slice(0, 10) === `${tY}-${String(tM + 1).padStart(2, '0')}-${String(tD).padStart(2, '0')}`;
-  const rwDay = {}; (A.next || []).forEach(x => { const off = x.day - A.days - (doneToday ? 0 : 1); const dt = new Date(Date.UTC(tY, tM, tD + off + (doneToday ? 0 : 0))); if (dt.getUTCFullYear() === Y && dt.getUTCMonth() === M) rwDay[dt.getUTCDate()] = x; });
-  if (doneToday && A.today && Y === tY && M === tM) rwDay[tD] = { day: A.days, kinds: A.today };
+  const today = `${tY}-${String(tM + 1).padStart(2, '0')}-${String(tD).padStart(2, '0')}`, done = A.last && String(A.last).slice(0, 10) === today, map = {};
+  (A.got || []).forEach(g => { const d = +String(g.date).slice(8, 10), p = String(g.r).split(':'), r = p[0] === 'att_ticket' ? { t: 'ticket', k: p[1] } : { t: 'item', id: p[1], dup: p[0] === 'att_dup' };
+    (map[d] = map[d] || { day: +p[2], r: [], got: true }).r.push(r); });
+  (A.next || []).forEach(x => { const off = x.day - A.days - (done ? 0 : 1), dt = new Date(Date.UTC(tY, tM, tD + off)); if (dt.getUTCFullYear() === Y && dt.getUTCMonth() === M && !map[dt.getUTCDate()]) map[dt.getUTCDate()] = { day: x.day, r: x.r, left: off }; });
+  return { map, tY, tM, tD };
+}
+function zpCalHTML(A, Y, M) {
+  const { map, tY, tM, tD } = zpCalMap(A, Y, M); zp.calMap = map;
+  const n = new Date(Date.UTC(Y, M + 1, 0)).getUTCDate(), sd = new Date(Date.UTC(Y, M, 1)).getUTCDay(), ck = new Set((A.dates || []).map(x => +String(x).slice(8, 10)));
   let g = ['일', '월', '화', '수', '목', '금', '토'].map(w => `<div class="w">${w}</div>`).join('') + '<div></div>'.repeat(sd);
-  for (let d = 1; d <= n; d++) { const isT = Y === tY && M === tM && d === tD; g += `<div class="d ${ck.has(d) ? 'ck' : ''} ${isT ? 'td' : ''} ${rwDay[d] ? 'rw' : ''}" ${rwDay[d] ? `title="누적 ${rwDay[d].day}일째 보상"` : ''}>${d}${ck.has(d) ? `<span class="m">${MUG_SVG}</span>` : ''}</div>`; }
-  return `<div class="flex items-center justify-between"><button onclick="zpCalMove(-1)" class="w-8 h-8 rounded-full" style="background:rgba(255,255,255,.12)">‹</button><div class="text-[15px] font-extrabold">${Y}년 ${M + 1}월</div><button onclick="zpCalMove(1)" class="w-8 h-8 rounded-full" style="background:rgba(255,255,255,.12)">›</button></div>
-   <div class="zp-cal-g">${g}</div>
-   <div class="flex items-center gap-3 mt-2 text-[10.5px] opacity-70"><span><i style="display:inline-block;width:9px;height:9px;border-radius:3px;background:#fff;margin-right:4px"></i>출석</span><span><i style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#FFD66B;margin-right:4px"></i>보상 받는 날 (매일 출석 기준)</span></div>`;
+  for (let d = 1; d <= n; d++) {
+    const isT = Y === tY && M === tM && d === tD, rw = map[d], sel = zp.calSel === d;
+    g += `<button class="d ${ck.has(d) ? 'ck' : ''} ${isT ? 'td' : ''} ${rw ? 'rw' : ''} ${rw && !rw.got ? 'fut' : ''} ${sel ? 'sel' : ''}" ${rw ? `onclick="zpCalPick(${d})"` : 'disabled'}><span class="n">${d}</span>${rw ? `<span class="a">${zpRwArt(rw.r[0])}</span>` : ck.has(d) ? '<span class="ok">✓</span>' : ''}</button>`;
+  }
+  return `<div class="flex items-center justify-between"><button onclick="zpCalMove(-1)" class="zp-cnav">‹</button><div class="text-[15px] font-extrabold">${Y}년 ${M + 1}월</div><button onclick="zpCalMove(1)" class="zp-cnav">›</button></div>
+   <div class="zp-cal-g">${g}</div>`;
+}
+function zpCalDetail(A) {
+  const map = zp.calMap || {}, d = zp.calSel, x = d && map[d];
+  const nx = (A.next || []).slice(0, 4);
+  const head = x ? `<div class="flex items-center gap-4"><div class="zp-dart">${zpRwArt(x.r[0], true)}</div><div class="min-w-0"><div class="text-[12px] opacity-60">${zp.calM + 1}월 ${d}일 · 누적 ${x.day}일째</div><div class="text-[17px] font-black mt-0.5 leading-snug">${esc(zpRwNames(x))}</div>
+      <div class="text-[12px] mt-1" style="color:${x.got ? '#9BE3B4' : '#FFE7A8'}">${x.got ? (x.r.some(r => r.dup) ? '이미 있어서 무궁화 30개로 받았어요' : '받았어요 · 보관함에서 달 수 있어요') : x.left === 0 ? '오늘 출석하면 받아요' : `${x.left}일 더 출석하면 받아요`}</div>${x.r[0].t === 'ticket' ? '<div class="text-[11.5px] opacity-60 mt-1">선택권으로 원하는 마크를 직접 골라 받아요</div>' : ''}</div></div>`
+    : `<div class="text-[13px] opacity-70">그림이 있는 날짜를 누르면 그날 받는 보상을 볼 수 있어요</div>`;
+  return `${head}${nx.length ? `<div class="text-[13px] font-extrabold mt-4 mb-1">다음 보급</div>${nx.map(r => `<div class="zp-nx"><span class="flex items-center gap-2"><span class="zp-nxa">${zpRwArt(r.r[0])}</span><span>${esc(zpRwNames(r))}</span></span><span class="opacity-60 text-[12px] whitespace-nowrap">${r.day - A.days}일 뒤</span></div>`).join('')}` : ''}`;
 }
 function zpCalBody(A, got) {
-  const T = A.tickets || {}, nx = (A.next || []).slice(0, 4);
-  return `${got && got.length ? `<div class="zp-rwgot">${ZP_RIC.gift}보급 선택권 획득! · ${got.map(k => ZP_RK[k][0]).join(' + ')} 선택권</div>` : ''}
-   <div class="zp-glass"><div class="flex items-baseline justify-between"><div class="text-[13px] opacity-75">누적 출석 <b class="text-[20px] opacity-100" style="color:#fff">${A.days}</b>일</div><div class="text-[12px] opacity-70">${A.streak || 0}일 연속</div></div>
-    <div id="zp-cal-m" class="mt-3">${zpCalHTML(A, zp.calY, zp.calM)}</div></div>
-   <div class="zp-glass"><div class="text-[13px] font-extrabold">내 보급 선택권</div>
-    <div class="flex gap-1.5 flex-wrap mt-2">${Object.keys(ZP_RK).map(k => `<button onclick="this.closest('.zp-ov').remove();zpOpenShopCat('${ZP_RK[k][1]}')" class="text-[12px] font-bold px-3 py-1.5 rounded-full" style="background:${T[k] ? 'rgba(255,214,107,.25);color:#FFE7A8' : 'rgba(255,255,255,.1);color:rgba(255,255,255,.6)'}">${ZP_RK[k][0]} ${T[k] || 0}</button>`).join('')}</div>
-    <div class="text-[11.5px] opacity-60 mt-2 leading-relaxed">병과 패치 · 병과 배지 · 계급장 · 부대 배지 · 곰신 패치는 무궁화로 살 수 없어요. 선택권을 눌러 원하는 걸 골라 받아요.</div>
-    ${nx.length ? `<div class="text-[13px] font-extrabold mt-3">다음 보상</div><div class="mt-1">${nx.map(x => `<div class="zp-nx"><span>누적 ${x.day}일째 <span class="opacity-60">· ${x.day - A.days}일 남음</span></span><b style="color:#FFE7A8">${x.kinds.map(k => ZP_RK[k][0]).join(' + ')}</b></div>`).join('')}</div>` : ''}</div>`;
+  if (zp.calSel == null) { const now = new Date(Date.now() + 9 * 3600e3); zp.calSel = got && got.length ? now.getUTCDate() : null; }
+  const cal = zpCalHTML(A, zp.calY, zp.calM);
+  if (zp.calSel == null) { const ds = Object.keys(zp.calMap || {}).map(Number).sort((a, b) => a - b), now = new Date(Date.now() + 9 * 3600e3); zp.calSel = ds.find(d => d >= now.getUTCDate() && !zp.calMap[d].got) || ds[0] || null; }
+  return `${got && got.length ? `<div class="zp-rwgot">${ZP_RIC.gift}오늘의 보급 · ${esc(got.map(r => r.dup ? `${zpRwName(r)} (이미 있어서 무궁화 30개)` : zpRwName(r)).join(' + '))}</div>` : ''}
+   <div class="zp-glass"><div class="flex items-baseline justify-between mb-2"><div class="text-[13px] opacity-75">누적 출석 <b class="text-[20px]" style="color:#fff">${A.days}</b>일</div><div class="text-[12px] opacity-70">${A.streak || 0}일 연속</div></div>
+    <div id="zp-cal-m">${zpCalHTML(A, zp.calY, zp.calM)}</div></div>
+   <div class="zp-glass" id="zp-cal-d">${zpCalDetail(A)}</div>`;
 }
+function zpCalPick(d) { zp.calSel = d; const A = (zp.calV && zp.calV.__m === zp.calM) ? zp.calV : (zp.calA || zp.att), m = q('zp-cal-m'), b = q('zp-cal-d'); if (m) m.innerHTML = zpCalHTML(A, zp.calY, zp.calM); if (b) b.innerHTML = zpCalDetail(A); }
 async function zpAttCal() {
   const A = await zpAttLoad(); if (!A) return showAlert('출석 달력', '출석 보상을 준비하고 있어요. 잠시 후 다시 열어주세요.');
-  const now = new Date(Date.now() + 9 * 3600e3); zp.calY = now.getUTCFullYear(); zp.calM = now.getUTCMonth(); zp.calA = A;
+  const now = new Date(Date.now() + 9 * 3600e3); zp.calY = now.getUTCFullYear(); zp.calM = now.getUTCMonth(); zp.calA = A; zp.calSel = null;
   const ov = document.createElement('div'); ov.className = 'zp-ov zp-cal-ov'; ov.onclick = e => { if (e.target === ov) ov.remove(); };
   ov.innerHTML = `<div class="text-[18px] font-black mt-2">출석 달력</div>${zpCalBody(A)}<button class="ok" style="margin-bottom:24px" onclick="this.closest('.zp-ov').remove()">닫기</button>`;
   document.body.appendChild(ov);
 }
 async function zpCalMove(dm) {
   let M = zp.calM + dm, Y = zp.calY; if (M < 0) { M = 11; Y--; } if (M > 11) { M = 0; Y++; }
-  zp.calY = Y; zp.calM = M; const ym = `${Y}-${String(M + 1).padStart(2, '0')}`, cur = zp.calA || zp.att;
+  zp.calY = Y; zp.calM = M; zp.calSel = null; const ym = `${Y}-${String(M + 1).padStart(2, '0')}`, cur = zp.calA || zp.att;
   const A = await zpAttLoad(ym), box = q('zp-cal-m'); if (!box) return;
-  box.innerHTML = zpCalHTML(Object.assign({}, cur, { dates: A ? A.dates : [] }), Y, M);
+  const V = Object.assign({}, cur, { dates: A ? A.dates : [], got: A ? A.got : [], __m: M }); zp.calV = V;
+  box.innerHTML = zpCalHTML(V, Y, M); const b = q('zp-cal-d'); if (b) b.innerHTML = zpCalDetail(V);
 }
+window.zpCalPick = zpCalPick;
 function zpOpenShopCat(cat) { zp.cat = cat; zpOpenShop(); }
 window.zpAttCal = zpAttCal; window.zpCalMove = zpCalMove; window.zpOpenShopCat = zpOpenShopCat;
 
