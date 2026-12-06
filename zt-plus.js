@@ -433,7 +433,7 @@ async function zpLoadPCs() {
 async function zpBoot() {
   if (zp.booted) return; zp.booted = true;
   await Promise.all([zpLoadWallet(), zpLoadItems(), zpLoadPCs()]);
-  zpRender();
+  zpRender(); zpPayReturn();
 }
 
 /* ---------- 화면 훅 (index.html 에서 불러요) ---------- */
@@ -633,7 +633,7 @@ async function zpShopRender(el) {
   const list = Object.entries(ZP_ITEMS).filter(([id, it]) => it.aud === zpAud() && zp.price[id] !== undefined && (inv ? zp.owned.has(id) : (it.cat || it.k) === zp.cat));
   const cnt = Object.keys(ZP_ITEMS).filter(id => ZP_ITEMS[id].aud === zpAud() && !ZP_ITEMS[id].free && zp.owned.has(id)).length;
   const note = inv ? '산 아이템은 모두 여기 있어요. 테마와 패치는 여기서 바꿔 끼울 수 있어요' : zp.cat === 'frame' ? '틀을 사면 홈에서 원하는 사진으로 포토카드를 만들 수 있어요' : zp.cat === 'sticker' ? '포토카드를 꾸밀 때 쓸 수 있는 스티커예요' : zp.cat === 'rank' ? '계급장은 육군 · 공군 · 해군 · 해병대 · 특수부대 색상이 있어요 · 미리보기에서 넘겨서 골라요' : (zp.cat === 'theme' || zp.cat === 'gtheme') ? '홈 프로필 카드의 색이 바뀌어요. 연인에게도 보여요 · 눌러서 미리보기' : zp.cat === 'pin' ? '병과 골드 배지는 프로필 사진 위나 패치 자리에 달 수 있어요 · 사진 위에는 가운데 → 왼쪽 → 오른쪽 순서로 5개까지' : zp.cat === 'unitpin' ? '부대 배지는 프로필 사진 위나 패치 자리에 달 수 있어요 · 사진 위에는 가운데 → 왼쪽 → 오른쪽 순서로 5개까지' : '프로필 카드 오른쪽 위에 붙어요. 연인에게도 보여요 · 눌러서 미리보기';
-  el.innerHTML = `<div class="zp-card mt-2 flex items-center gap-3" style="background:linear-gradient(135deg,#191F28,#2B3340);color:#fff;border:0">${zpMug('md')}<div><div class="text-[12px] opacity-70">내 무궁화</div><div class="text-[24px] font-black tabular-nums zp-bal2">${zpFmt(zp.bal)}</div></div><div class="ml-auto text-right text-[11px] opacity-70 leading-relaxed">매일 출석하면<br>1~30개 · 행운 100개</div></div>
+  el.innerHTML = `<div class="zp-card mt-2 flex items-center gap-3" style="background:linear-gradient(135deg,#191F28,#2B3340);color:#fff;border:0">${zpMug('md')}<div><div class="text-[12px] opacity-70">내 무궁화</div><div class="text-[24px] font-black tabular-nums zp-bal2">${zpFmt(zp.bal)}</div></div><div class="ml-auto flex flex-col items-end gap-1.5"><button onclick="zpCharge()" class="zp-chg-btn">+ 충전</button><div class="text-[10.5px] opacity-60">출석하면 매일 1~30개</div></div></div>
    <div class="zp-chips mt-4">${cats.map(([k, n]) => `<button class="${k === zp.cat ? 'on' : ''}" onclick="zp.cat='${k}';zpShopRender(zpShopEl())">${n}${k === 'inv' && cnt ? ` ${cnt}` : ''}</button>`).join('')}</div>
    <p class="text-[12px] text-[#8B95A1] mt-3 mb-3 px-1">${note}</p>
    <div class="zp-grid">${list.map(([id, it]) => {
@@ -1189,3 +1189,86 @@ function zpTab(t) {
   if (t === 'drops') zpDrops(); if (t === 'shop') zpShopTab(); if (t === 'weather') zpWxTab();
   if (t === 'home') { if (zpFan()) zpWxHome(); else zpMilWx(); } else zpWxAnim(null);
 }
+
+/* ================= 무궁화 충전 (토스페이먼츠) =================
+   가격 · 결제 승인 · 지급은 전부 서버(pay 함수)에서 해요. 앱은 고르고 결제창만 열어요. */
+(function () {
+  const st = document.createElement('style');
+  st.textContent = `.zp-chg-btn{height:32px;padding:0 14px;border-radius:999px;background:#fff;color:#191F28;font-size:13px;font-weight:800}
+.zp-chg{position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center;animation:zpFade .2s}
+.zp-chg .sh{width:100%;max-width:480px;background:#fff;border-radius:22px 22px 0 0;padding:22px 20px max(22px,env(safe-area-inset-bottom));max-height:88vh;overflow-y:auto;animation:zpUp .25s cubic-bezier(.2,.9,.3,1)}
+@keyframes zpUp{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}@keyframes zpFade{from{opacity:0}to{opacity:1}}
+.zp-pk{width:100%;display:flex;align-items:center;gap:12px;padding:15px 16px;border-radius:16px;border:1.5px solid #E5E8EB;margin-top:10px;text-align:left;background:#fff}
+.zp-pk.on{border-color:#191F28;background:#F9FAFB}.zp-pk .q{font-size:17px;font-weight:900}.zp-pk .a{margin-left:auto;font-size:16px;font-weight:800}
+.zp-pk .tg{font-size:11px;font-weight:800;color:#F04452;background:#FFF0F1;border-radius:6px;padding:2px 6px;margin-left:6px}
+.zp-paybtn{width:100%;height:54px;border-radius:16px;background:#3182F6;color:#fff;font-size:16px;font-weight:800;margin-top:16px}.zp-paybtn:disabled{opacity:.5}
+.zp-testbd{display:inline-block;font-size:11px;font-weight:800;color:#B25E00;background:#FFF4E0;border-radius:6px;padding:3px 7px}`;
+  document.head.appendChild(st);
+})();
+const zpPay = { pkgs: null, sel: 'p500', test: true, ready: true };
+async function zpPayCall(body) {
+  const r = await sb.functions.invoke('pay', { body });
+  if (r.error) { let m = ''; try { m = (await r.error.context.json()).msg; } catch (e) { } return { ok: false, msg: m || '결제 서버에 연결하지 못했어요 (pay 함수 배포 확인)' }; }
+  return r.data || { ok: false };
+}
+async function zpCharge() {
+  let ov = q('zp-chg'); if (ov) ov.remove();
+  ov = document.createElement('div'); ov.id = 'zp-chg'; ov.className = 'zp-chg'; ov.onclick = e => { if (e.target === ov) ov.remove(); };
+  ov.innerHTML = `<div class="sh"><div class="text-center text-[#8B95A1] text-[13px] py-10">불러오는 중…</div></div>`; document.body.appendChild(ov);
+  if (!zpPay.pkgs) { const r = await zpPayCall({ action: 'products' }); if (r.ok) { zpPay.pkgs = r.pkgs; zpPay.test = r.test; zpPay.ready = r.ready; } }
+  zpChargePaint();
+}
+function zpChargePaint(hist) {
+  const ov = q('zp-chg'); if (!ov) return; const P = zpPay.pkgs || [];
+  if (!P.some(p => p.id === zpPay.sel) && P.length) zpPay.sel = P[Math.min(1, P.length - 1)].id;
+  const sel = P.find(p => p.id === zpPay.sel);
+  ov.querySelector('.sh').innerHTML = `<div class="flex items-center justify-between"><div class="text-[20px] font-black">무궁화 충전</div><button onclick="q('zp-chg').remove()" class="text-[22px] text-[#B0B8C1] w-8 h-8" aria-label="닫기">×</button></div>
+   <div class="flex items-center gap-2 mt-1 text-[13px] text-[#4E5968]">${zpMug()} 지금 <b class="tabular-nums">${zpFmt(zp.bal)}</b>개 ${zpPay.test ? '<span class="zp-testbd">테스트 결제 · 실제 돈이 나가지 않아요</span>' : ''}</div>
+   ${!P.length ? '<div class="text-center text-[13px] text-[#8B95A1] py-8">충전 상품을 불러오지 못했어요.<br>pay 함수가 배포됐는지 확인해 주세요.</div>' : P.map(p => `<button class="zp-pk ${p.id === zpPay.sel ? 'on' : ''}" onclick="zpPay.sel='${p.id}';zpChargePaint()">${zpMug()}<span class="q tabular-nums">${zpFmt(p.qty)}개</span>${p.tag ? `<span class="tg">${esc(p.tag)}</span>` : ''}<span class="a tabular-nums">${zpFmt(p.amount)}원</span></button>`).join('')}
+   ${!zpPay.ready ? '<p class="text-[12px] text-[#F04452] mt-3">결제 키가 아직 등록되지 않았어요 (Supabase Secrets 의 TOSS_CLIENT_KEY · TOSS_SECRET_KEY)</p>' : ''}
+   <button class="zp-paybtn" ${sel && zpPay.ready ? '' : 'disabled'} onclick="zpBuyCoin()">${sel ? `${zpFmt(sel.amount)}원 결제하기` : '결제하기'}</button>
+   <p class="text-[11.5px] text-[#8B95A1] mt-3 leading-relaxed">· 무궁화는 짬타이거 안에서만 쓸 수 있고 현금으로 바꾸거나 다른 사람에게 보낼 수 없어요.<br>· 결제 후 7일 이내, 쓰지 않은 무궁화는 환불을 요청할 수 있어요 (설정 › 문의).<br>· 미성년자는 보호자 동의를 받고 결제해 주세요.</p>
+   <button class="text-[12.5px] font-bold text-[#4E5968] mt-3" onclick="zpChargeHist()">충전 내역 보기 ›</button><div id="zp-chg-h">${hist || ''}</div></div>`;
+}
+async function zpChargeHist() {
+  const { data, error } = await sb.rpc('my_coin_orders'); const L = data || [];
+  const S = { done: '완료', fail: '실패', cancel: '환불됨' };
+  const h = error ? '<p class="text-[12px] text-[#8B95A1] mt-2">내역을 불러오지 못했어요</p>' : !L.length ? '<p class="text-[12px] text-[#8B95A1] mt-2">아직 충전 내역이 없어요</p>' :
+    L.map(o => `<div class="flex items-center justify-between py-2.5 border-b border-[#F2F4F6] text-[13px]"><div><b>무궁화 ${zpFmt(o.qty)}개</b>${o.test ? ' <span class="zp-testbd">테스트</span>' : ''}<div class="text-[11.5px] text-[#8B95A1]">${new Date(o.created_at).toLocaleString('ko-KR', { dateStyle: 'short', timeStyle: 'short' })}${o.method ? ' · ' + esc(o.method) : ''}</div></div><div class="text-right"><div class="font-bold tabular-nums">${zpFmt(o.amount)}원</div><div class="text-[11.5px] ${o.status === 'done' ? 'text-[#3182F6]' : 'text-[#8B95A1]'}">${S[o.status] || o.status}</div></div></div>`).join('');
+  const b = q('zp-chg-h'); if (b) b.innerHTML = h;
+}
+function zpTossSDK() {
+  if (window.TossPayments) return Promise.resolve();
+  return new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = 'https://js.tosspayments.com/v2/standard'; sc.onload = ok; sc.onerror = () => no(new Error('결제창을 불러오지 못했어요')); document.head.appendChild(sc); });
+}
+async function zpBuyCoin() {
+  const btn = document.querySelector('#zp-chg .zp-paybtn'); if (btn) { btn.disabled = true; btn.textContent = '결제창 여는 중…'; }
+  try {
+    const r = await zpPayCall({ action: 'ready', pkg: zpPay.sel }); if (!r.ok) throw new Error(r.msg || '주문을 만들지 못했어요');
+    await zpTossSDK();
+    const base = location.origin + location.pathname;
+    const payment = window.TossPayments(r.clientKey).payment({ customerKey: r.customerKey });
+    await payment.requestPayment({ method: 'CARD', amount: { currency: 'KRW', value: r.amount }, orderId: r.orderId, orderName: r.orderName,
+      successUrl: base + '?pay=ok', failUrl: base + '?pay=fail', customerName: (me && me.nickname) || undefined, card: { flowMode: 'DEFAULT', useEscrow: false } });
+  } catch (e) {
+    // 결제창에서 그냥 닫은 경우는 조용히
+    if (!/USER_CANCEL|취소/.test(String(e && (e.code || e.message)))) showAlert('결제를 시작하지 못했어요', esc(String((e && e.message) || e)));
+    if (btn) { btn.disabled = false; zpChargePaint(); }
+  }
+}
+/* 결제창에서 돌아왔을 때 (주소에 ?pay=ok&paymentKey=…&orderId=…&amount=…) */
+let zpPayDone = false;
+async function zpPayReturn() {
+  if (zpPayDone) return; const u = new URL(location.href), k = u.searchParams.get('pay'); if (!k) return; zpPayDone = true;
+  const P = Object.fromEntries(u.searchParams.entries());
+  history.replaceState(null, '', location.pathname); // 새로고침해도 다시 처리하지 않게 주소 정리
+  if (k === 'fail') { zpPayCall({ action: 'fail', orderId: P.orderId, code: P.code, message: P.message }); if (P.code !== 'PAY_PROCESS_CANCELED' && P.code !== 'USER_CANCEL') showAlert('결제가 되지 않았어요', esc(P.message || '다시 시도해 주세요')); else zpToast('결제를 취소했어요'); return; }
+  zpToast('결제를 확인하고 있어요…');
+  const r = await zpPayCall({ action: 'confirm', paymentKey: P.paymentKey, orderId: P.orderId, amount: Number(P.amount) });
+  if (!r.ok) return showAlert('결제 확인 실패', esc(r.msg || '잠시 후 충전 내역을 확인해 주세요'));
+  if (typeof r.balance === 'number') zpSetBal(r.balance, true); else await zpLoadWallet();
+  showAlert(`무궁화 ${zpFmt(r.qty)}개 충전 완료`, `지금 무궁화 ${zpFmt(zp.bal)}개${r.test ? '<br><span style="color:#B25E00">테스트 결제라 실제 돈은 나가지 않았어요</span>' : ''}`);
+}
+window.zpCharge = zpCharge; window.zpBuyCoin = zpBuyCoin; window.zpChargePaint = zpChargePaint; window.zpChargeHist = zpChargeHist; window.zpPay = zpPay;
+// 로그인 전(예: 카드앱을 거쳐 사파리로 돌아온 경우)에도 결제 승인은 바로 처리해요
+if (/[?&]pay=/.test(location.search)) window.addEventListener('load', () => setTimeout(() => { try { zpPayReturn(); } catch (e) { } }, 1200));

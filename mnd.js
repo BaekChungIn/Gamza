@@ -25,8 +25,8 @@ const css = `
 .mnd-rk .ch{font-size:11px;font-weight:800;min-width:34px;text-align:right}
 .mnd-row{padding:12px 0;border-top:1px solid #F2F3F5}.mnd-row:first-child{border-top:0}
 .mnd-tel{display:inline-flex;align-items:center;white-space:nowrap;height:28px;padding:0 11px;border-radius:999px;background:#F2F4F6;font-size:12px;font-weight:700;color:#191F28}
-.mnd-tabs{display:flex;gap:6px;margin-top:12px;overflow-x:auto;scrollbar-width:none;margin-left:-20px;margin-right:-20px;padding:0 20px}.mnd-tabs::-webkit-scrollbar{display:none}.mnd-tabs button{flex:0 0 auto;padding:0 13px;white-space:nowrap;height:36px;border-radius:10px;background:#F2F4F6;font-size:12.5px;font-weight:800;color:#8B95A1}.mnd-tabs button.on{background:#191F28;color:#fff}
-.mnd-pager{display:flex;overflow-x:auto;overflow-y:hidden;transition:height .25s;scroll-snap-type:x mandatory;scrollbar-width:none;align-items:flex-start;margin-top:6px}.mnd-pager::-webkit-scrollbar{display:none}
+.mnd-tabs{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}.mnd-tabs::-webkit-scrollbar{display:none}.mnd-tabs button{flex:0 0 auto;padding:0 12px;white-space:nowrap;height:34px;border-radius:10px;background:#F2F4F6;font-size:12.5px;font-weight:800;color:#8B95A1}.mnd-tabs button.on{background:#191F28;color:#fff}
+.mnd-pager{display:flex;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;transition:height .25s;scroll-snap-type:x mandatory;scrollbar-width:none;align-items:flex-start;margin-top:6px}.mnd-pager::-webkit-scrollbar{display:none}
 .mnd-page{flex:0 0 100%;min-width:0;scroll-snap-align:start;padding:12px 20px 0;box-sizing:border-box}.mnd-pager .mnd-h{font-size:15px}
 .mnd-in{width:100%;height:42px;border-radius:12px;background:#F5F6F8;padding:0 14px;font-size:14px;outline:none;margin-top:10px}
 .mnd-more{width:100%;height:42px;border-radius:12px;background:#F5F6F8;font-size:13px;font-weight:700;color:#4E5968;margin-top:8px}
@@ -133,7 +133,7 @@ const pages = () => (MB.first ? `<div class="mnd-page">${MB.first}</div>` : '') 
 /* 지금 보는 쪽 높이에 맞춰서 짧은 쪽 아래가 비지 않게 */
 const fitH = () => { const p = $('mnd-ben'); if (!p) return; const pg = p.children[MB.pg]; if (pg) p.style.height = pg.offsetHeight + 'px'; };
 window.mndPg = i => { const p = $('mnd-ben'); if (!p) return; MB.pg = i; document.querySelectorAll('#mnd-tabs button').forEach((b, k) => b.classList.toggle('on', k === i)); fitH(); tabVis(i); p.scrollTo({ left: i * p.clientWidth, behavior: 'smooth' }); };
-const tabVis = i => { const b = document.querySelectorAll('#mnd-tabs button')[i]; if (b) try { b.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' }); } catch (e) { } };
+const tabVis = () => { }; // 탭은 이제 여러 줄로 고정돼서 따로 스크롤할 필요가 없어요
 window.mndPgSync = el => { const i = Math.round(el.scrollLeft / Math.max(1, el.clientWidth)); if (i === MB.pg) return; MB.pg = i; document.querySelectorAll('#mnd-tabs button').forEach((b, k) => b.classList.toggle('on', k === i)); fitH(); tabVis(i); };
 window.mndFitH = () => { const p = $('mnd-ben'); if (!p) return; p.scrollLeft = MB.pg * p.clientWidth; fitH(); };
 function benInner() {
