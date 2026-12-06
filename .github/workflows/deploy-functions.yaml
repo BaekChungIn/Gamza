@@ -27,5 +27,10 @@ jobs:
         run: supabase functions deploy transit-live --project-ref $PROJECT_REF --no-verify-jwt --use-api --yes
       # mnd-meal: Verify JWT 켬 (지금 설정 그대로)
       - name: mnd-meal
+        continue-on-error: true
         if: hashFiles('supabase/functions/mnd-meal/index.ts') != ''
         run: supabase functions deploy mnd-meal --project-ref $PROJECT_REF --use-api --yes
+      # pay: 무궁화 충전 · 로그인 확인을 코드 안에서 해요 → Verify JWT 끔
+      - name: pay
+        if: hashFiles('supabase/functions/pay/index.ts') != ''
+        run: supabase functions deploy pay --project-ref $PROJECT_REF --no-verify-jwt --use-api --yes
