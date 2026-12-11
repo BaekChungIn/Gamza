@@ -372,7 +372,7 @@ window.mealSave = async function (u) {
   const { error } = await sb.from('profiles').update({ meal_unit: u }).eq('id', me.id);
   if (error) return showAlert('오류', '저장하지 못했어요. 잠시 후 다시 시도해주세요.');
   me.meal_unit = u; const S = typeof S_ === 'function' ? S_() : null; if (S && S.id === me.id) S.meal_unit = u;
-  try { mealClose(); } catch (e) { } if (typeof zpToast === 'function') zpToast(u ? '우리 부대 식단표를 연결했어요' : '부대 연결을 끊었어요'); if (q('modal-menu').classList.contains('flex')) renderMenu(); else openMenu();
+  try { mealClose(); } catch (e) { } if (typeof zpToast === 'function') zpToast(u ? '우리 부대 식단표를 연결했어요' : '부대 연결을 끊었어요'); if (q('modal-menu').classList.contains('flex')) renderMenu(); else openMenu(); try { mealTray(); } catch (e) { }
 };
 
 /* ---------- 관리자: 내려받은 공공데이터 식단 파일(CSV) 한꺼번에 올리기 ---------- */
@@ -400,6 +400,72 @@ window.mealAdminImport = async function (inp) {
   }
   ML.days = {}; ML.units = {}; showAlert('식단 파일 올리기', `${ok}개 부대 식단을 올렸어요.${bad.length ? '<br><br>못 읽은 파일: ' + bad.map(E).join(', ') : ''}`);
 };
+/* ================= 홈 · 오늘의 급식판 (식판 칸마다 메뉴 이름) ================= */
+(function () {
+  const st = document.createElement('style');
+  st.textContent = `#meal-tray{width:100%}
+.mt-wrap{background:#fff;border-radius:24px;padding:14px 14px 12px;box-shadow:0 1px 3px rgba(0,0,0,.04)}
+.mt-hd{display:flex;align-items:center;gap:6px;margin-bottom:8px}
+.mt-hd b{font-size:15px;font-weight:800;color:#191F28}.mt-hd small{font-size:11.5px;color:#8B95A1;font-weight:600}
+.mt-tabs{margin-left:auto;display:flex;gap:4px}.mt-tabs button{border:0;height:28px;padding:0 10px;border-radius:999px;font-size:12px;font-weight:800;color:#6B7684;background:#F2F4F6}
+.mt-tabs button.on{background:#191F28;color:#fff}
+.mt-tray{position:relative;width:100%;aspect-ratio:1920/1260;background:url(meal_tray.webp?v=1) center/100% 100% no-repeat;filter:drop-shadow(0 6px 10px rgba(0,0,0,.12))}
+.mt-c{position:absolute;display:flex;align-items:center;justify-content:center;text-align:center;padding:2px;overflow:hidden}
+.mt-c span{font-weight:900;color:#1A1F27;line-height:1.18;word-break:keep-all;overflow-wrap:anywhere;letter-spacing:-.3px;
+  text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 6px rgba(255,255,255,.9);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+.mt-c.dim span{color:#6B7684;font-weight:700}
+.mt-ft{display:flex;align-items:center;justify-content:space-between;margin-top:6px;font-size:11.5px;color:#8B95A1;font-weight:600}
+.mt-ft button{border:0;background:none;font-weight:800;color:#4E5968}`;
+  document.head.appendChild(st);
+})();
+/* 식판 칸 위치 (사진 기준 %) : 반찬 4칸 · 작은 원(김치) · 긴 칸(후식) · 밥 · 국 */
+const MT_POS = {
+  s1: [8, 6.5, 17.5, 31.5], s2: [27.5, 6.5, 15.4, 30.5], s3: [44.9, 6.5, 15.4, 30.5], s4: [62, 6.5, 17.6, 31.5],
+  k: [81.4, 6.8, 9.4, 12.6], d: [82, 22.5, 10.8, 71.5], r: [6.4, 42.5, 40.4, 52], g: [50.6, 45.5, 31.2, 47] };
+const MT_RE = { r: /(밥|죽|볶음밥|비빔밥|덮밥|국수|면|라면|우동|짜장|짬뽕|파스타|스파게티|버거|샌드위치|토스트|빵|떡국|만두국|김밥|카레라이스|오므라이스)$/, g: /(국|탕|찌개|스프|수프|전골|국밥|미역|육개장|곰탕)$/, k: /(김치|깍두기|겉절이|단무지|피클|섞박지|무생채)$/, d: /(우유|요구르트|요거트|주스|쥬스|음료|과일|사과|배|귤|오렌지|바나나|포도|딸기|수박|참외|키위|아이스크림|케이크|빵|쿠키|떡|푸딩|젤리|에이드|두유|식혜|감|파인애플|토마토)$/ };
+let mtMeal = null, mtDate = null;
+function mtPick(list) {
+  const v = [...new Set((list || []).map(x => String(x).replace(/\([^)]*\)/g, '').trim()).filter(Boolean))], o = { r: [], g: [], k: [], d: [], c: [], s: [] };
+  v.forEach(x => { const t = x.replace(/\s/g, '');
+    if (!o.r.length && MT_RE.r.test(t) && !/빵$/.test(t)) o.r.push(x); else if (!o.g.length && MT_RE.g.test(t)) o.g.push(x);
+    else if (MT_RE.k.test(t)) o.k.push(x); else if (/(소스|케찹|케첩|잼|드레싱|초장|쌈장|양념장|간장|마요네즈)$/.test(t)) o.c.push(x); else if (MT_RE.d.test(t)) o.d.push(x); else o.s.push(x); });
+  if (!o.r.length && o.d.some(x => /빵|떡$/.test(x))) o.r.push(o.d.splice(o.d.findIndex(x => /빵|떡$/.test(x)), 1)[0]);
+  /* 반찬 4칸 → 남으면 김치도 반찬 칸에 · 작은 원은 소스(없으면 남은 김치) */
+  const side = o.s.slice(); while (side.length < 4 && o.k.length) side.push(o.k.shift());
+  if (side.length > 4) side.splice(3, side.length, side.slice(3).join(' · '));
+  const circ = o.c.concat(o.k);
+  return { r: o.r[0] || '', g: o.g[0] || '', k: circ.join(' · '), d: o.d.join(' · '), s1: side[0] || '', s2: side[1] || '', s3: side[2] || '', s4: side[3] || '' };
+}
+/* 칸 크기에 맞춰 글자 크기 · 줄 수를 골라요 (가장 크게 보이는 쪽) */
+function mtFit(txt, W, H, max, vert) {
+  const n = Math.max(1, [...txt.replace(/\s/g, '')].length); let best = { fs: 8, L: 3 };
+  if (vert) [W, H] = [H, W];
+  for (let L = 1; L <= 3; L++) { const fs = Math.min(max, (W * 0.9) / Math.ceil(n / L) / 1.02, (H * 0.86) / (L * 1.2)); if (fs > best.fs + 0.5) best = { fs, L }; }
+  return best;
+}
+function mtCell(key, txt, TW) {
+  const p = MT_POS[key], W = TW * p[2] / 100, H = TW * (1260 / 1920) * p[3] / 100, big = key === 'r' || key === 'g', vert = key === 'd' && [...txt].length <= 9;
+  const f = mtFit(txt || '', W, H, big ? 22 : 15, vert);
+  /* 띄어쓰기 없는 긴 이름은 줄마다 글자 수를 고르게 나눠요 (계란후라/이 → 계란후/라이) */
+  let html = E(txt); if (txt && f.L > 1 && !/\s/.test(txt)) { const c = [...txt], per = Math.ceil(c.length / f.L), out = []; for (let i = 0; i < c.length; i += per) out.push(E(c.slice(i, i + per).join(''))); html = out.join('<br>'); }
+  return `<div class="mt-c${txt ? '' : ' dim'}" style="left:${p[0]}%;top:${p[1]}%;width:${p[2]}%;height:${p[3]}%"><span style="font-size:${f.fs.toFixed(1)}px;-webkit-line-clamp:${f.L}${vert ? ';writing-mode:vertical-rl;letter-spacing:1px' : ''}">${html}</span></div>`;
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) try { mealTray(); } catch (e) { } });
+window.mtSet = (m) => { mtMeal = m; mealTray(); };
+window.mealTray = async function () {
+  const box = document.getElementById('meal-tray'); if (!box) return;
+  const now = new Date(), h = now.getHours(); let date = ymdK(now), auto = h < 9 ? 'b' : h < 14 ? 'l' : h < 20 ? 'n' : 'b';
+  if (h >= 20) { const t = new Date(now); t.setDate(t.getDate() + 1); date = ymdK(t); }
+  const m = mtMeal || auto, u = mealUnit(), TW = Math.max(240, (box.clientWidth || 340) - 28);
+  const head = r => `<div class="mt-hd"><div><b>${date === ymdK(now) ? '오늘' : '내일'}의 급식</b><br><small>${u && ML.units[u] ? E(ML.units[u]) : u ? E(u) + '부대' : '부대 식단'}</small></div><div class="mt-tabs">${[['b', '아침'], ['l', '점심'], ['n', '저녁']].map(([k, t]) => `<button class="${m === k ? 'on' : ''}" onclick="event.stopPropagation();mtSet('${k}')">${t}</button>`).join('')}</div></div>`;
+  if (!u) { box.innerHTML = `<div class="mt-wrap" onclick="openMenu()">${head()}<div class="mt-tray">${mtCell('r', '부대 고르기', TW)}</div><div class="mt-ft"><span>식단표에서 부대를 고르면 매일 메뉴가 들어와요</span><button>식단표 ›</button></div></div>`; return; }
+  if (!box.firstElementChild || !box.firstElementChild.classList.contains('mt-wrap')) box.innerHTML = `<div class="mt-wrap">${head()}<div class="mt-tray"></div></div>`;
+  try { await units(); } catch (e) { }
+  let r = {}; try { const M = await loadUnit(u, date); r = M[date] || {}; } catch (e) { }
+  const P = mtPick(r[m]), has = (r[m] || []).length;
+  box.innerHTML = `<div class="mt-wrap" onclick="openMenu()">${head()}<div class="mt-tray">${has ? ['s1', 's2', 's3', 's4', 'k', 'd', 'r', 'g'].map(k => mtCell(k, P[k], TW)).join('') : mtCell('r', '아직 식단이 없어요', TW)}</div><div class="mt-ft"><span>${has ? '누르면 하루 전체 식단을 볼 수 있어요' : '식단이 올라오면 칸마다 메뉴가 들어가요'}</span><button>식단표 ›</button></div></div>`;
+};
+
 })();
 
 /* ================= 국방부 공공데이터 자동 최신화 ================= */
@@ -425,3 +491,4 @@ window.mndAdminSrc = async function () {
   const r = await sb.functions.invoke('mnd-meal', { body: { action: 'data', force: true } });
   const d = r && r.data && r.data.data; showAlert('불러오기 결과', d ? Object.entries(d).map(([k, v]) => `${E(k)} : ${E(String(v))}`).join('<br>') || '서비스 이름을 먼저 적어주세요' : '함수를 부르지 못했어요. mnd-meal 함수를 다시 배포했는지 확인해주세요.');
 };
+
