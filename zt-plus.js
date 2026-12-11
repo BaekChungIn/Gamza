@@ -531,7 +531,7 @@ function zpMilLine(S, w, mine) {
 async function zpMilWx() {
   let box = q('zp-mil-wx'); const S = (typeof S_ === 'function') ? S_() : null;
   if (!zpWxOn() || zpFan() || !S) { if (box) box.remove(); zpWxAnim(null); return; }
-  if (!box) { box = document.createElement('div'); box.id = 'zp-mil-wx'; const ref = q('pager-dots') || q('profile-container'); ref.parentNode.insertBefore(box, ref.nextSibling); }
+  if (!box) { box = document.createElement('div'); box.id = 'zp-mil-wx'; const ref = q('menu-btn-row') || q('pager-dots') || q('profile-container'); ref.parentNode.insertBefore(box, ref.nextSibling); }
   const mine = S.id === me.id;
   /* 주소만 있고 좌표가 없으면 한 번 찾아서 채워요 (예전에 목록에서 안 고르고 저장한 경우) */
   if ((!S.unit_lat || !S.unit_lng) && S.unit_addr && typeof searchPlaces === 'function' && !zp.geoTried) {

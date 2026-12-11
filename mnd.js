@@ -403,7 +403,7 @@ window.mealAdminImport = async function (inp) {
 /* ================= 홈 · 오늘의 급식판 (식판 칸마다 메뉴 이름) ================= */
 (function () {
   const st = document.createElement('style');
-  st.textContent = `#menu-btn-row{display:flex;justify-content:flex-end}#menu-btn-row.hidden{display:none}#meal-tray{width:min(35%,150px);flex:none;contain:layout;margin:-2px 4px -4px 0;cursor:pointer}
+  st.textContent = `#menu-btn-row{display:flex;justify-content:flex-end}#menu-btn-row.hidden{display:none}#meal-tray{width:min(35%,150px);flex:none;contain:layout;margin:-4px 4px -8px 0;cursor:pointer}
 .mt-wrap{background:#fff;border-radius:24px;padding:14px 14px 12px;box-shadow:0 1px 3px rgba(0,0,0,.04)}
 .mt-hd{display:flex;align-items:center;gap:6px;margin-bottom:8px}
 .mt-hd b{font-size:15px;font-weight:800;color:#191F28}.mt-hd small{font-size:11.5px;color:#8B95A1;font-weight:600}
