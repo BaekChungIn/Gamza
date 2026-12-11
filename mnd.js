@@ -403,13 +403,13 @@ window.mealAdminImport = async function (inp) {
 /* ================= 홈 · 오늘의 급식판 (식판 칸마다 메뉴 이름) ================= */
 (function () {
   const st = document.createElement('style');
-  st.textContent = `#menu-btn-row{display:flex;justify-content:flex-end}#menu-btn-row.hidden{display:none}#meal-tray{width:min(35%,150px);margin:-2px 4px -4px 0;cursor:pointer}
+  st.textContent = `#menu-btn-row{display:flex;justify-content:flex-end}#menu-btn-row.hidden{display:none}#meal-tray{width:min(35%,150px);flex:none;contain:layout;margin:-2px 4px -4px 0;cursor:pointer}
 .mt-wrap{background:#fff;border-radius:24px;padding:14px 14px 12px;box-shadow:0 1px 3px rgba(0,0,0,.04)}
 .mt-hd{display:flex;align-items:center;gap:6px;margin-bottom:8px}
 .mt-hd b{font-size:15px;font-weight:800;color:#191F28}.mt-hd small{font-size:11.5px;color:#8B95A1;font-weight:600}
 .mt-tabs{margin-left:auto;display:flex;gap:4px}.mt-tabs button{border:0;height:28px;padding:0 10px;border-radius:999px;font-size:12px;font-weight:800;color:#6B7684;background:#F2F4F6}
 .mt-tabs button.on{background:#191F28;color:#fff}
-.mt-tray{position:relative;width:100%;aspect-ratio:1920/1260;background:url(meal_tray.webp?v=1) center/100% 100% no-repeat;filter:drop-shadow(0 6px 10px rgba(0,0,0,.12))}
+.mt-tray{position:relative;width:100%;aspect-ratio:1920/1260;transform:translateZ(0);contain:layout paint;isolation:isolate}.mt-tray>img{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;-webkit-user-drag:none;user-select:none}
 .mt-c{position:absolute;display:flex;align-items:center;justify-content:center;text-align:center;padding:0;overflow:visible}
 .mt-c span{font-weight:900;font-family:inherit;color:#1A1F27;line-height:1.08;word-break:keep-all;overflow-wrap:anywhere;letter-spacing:-.6px;
   text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 6px rgba(255,255,255,.9);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
@@ -461,7 +461,8 @@ window.mealTray = async function () {
   const m = mtMeal || auto, u = mealUnit();
   const TW = box.getBoundingClientRect().width || Math.min(150, (box.parentElement && box.parentElement.clientWidth || 360) * 0.35);
   box.onclick = () => openMenu();
-  const draw = (cells) => { box.innerHTML = `<div class="mt-tray">${cells}</div>`; };
+  /* 내용이 같으면 다시 그리지 않아요 (깜빡임 방지) */
+  const draw = (cells) => { const sig = Math.round(TW) + '|' + cells; if (box._sig === sig) return; box._sig = sig; box.innerHTML = `<div class="mt-tray"><img src="meal_tray.webp?v=2" alt="" decoding="async">${cells}</div>`; };
   if (!u) return draw(mtCell('r', '부대 고르기', TW));
   try { await units(); } catch (e) { }
   let r = {}; try { const M = await loadUnit(u, date); r = M[date] || {}; } catch (e) { }
