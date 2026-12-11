@@ -403,7 +403,7 @@ window.mealAdminImport = async function (inp) {
 /* ================= 홈 · 오늘의 급식판 (식판 칸마다 메뉴 이름) ================= */
 (function () {
   const st = document.createElement('style');
-  st.textContent = `#menu-btn-row{display:flex;justify-content:flex-end}#menu-btn-row.hidden{display:none}#meal-tray{width:min(56%,220px);margin:-4px 2px -6px 0;cursor:pointer}
+  st.textContent = `#menu-btn-row{display:flex;justify-content:flex-end}#menu-btn-row.hidden{display:none}#meal-tray{width:min(28%,110px);margin:-2px 4px -4px 0;cursor:pointer}
 .mt-wrap{background:#fff;border-radius:24px;padding:14px 14px 12px;box-shadow:0 1px 3px rgba(0,0,0,.04)}
 .mt-hd{display:flex;align-items:center;gap:6px;margin-bottom:8px}
 .mt-hd b{font-size:15px;font-weight:800;color:#191F28}.mt-hd small{font-size:11.5px;color:#8B95A1;font-weight:600}
@@ -459,7 +459,7 @@ window.mealTray = async function () {
   const now = new Date(), h = now.getHours(); let date = ymdK(now), auto = h < 9 ? 'b' : h < 14 ? 'l' : h < 20 ? 'n' : 'b';
   if (h >= 20) { const t = new Date(now); t.setDate(t.getDate() + 1); date = ymdK(t); }
   const m = mtMeal || auto, u = mealUnit();
-  const TW = box.getBoundingClientRect().width || Math.min(220, (box.parentElement && box.parentElement.clientWidth || 360) * 0.56);
+  const TW = box.getBoundingClientRect().width || Math.min(110, (box.parentElement && box.parentElement.clientWidth || 360) * 0.28);
   box.onclick = () => openMenu();
   const draw = (cells) => { box.innerHTML = `<div class="mt-tray">${cells}</div>`; };
   if (!u) return draw(mtCell('r', '부대 고르기', TW));
@@ -467,7 +467,7 @@ window.mealTray = async function () {
   let r = {}; try { const M = await loadUnit(u, date); r = M[date] || {}; } catch (e) { }
   const P = mtPick(r[m]), has = (r[m] || []).length;
   /* 반찬 4칸은 글자 크기를 똑같이 맞춰요 */
-  const sk = ['s1', 's2', 's3', 's4'], fx = Math.max(6.5, Math.min(...sk.filter(k => P[k]).map(k => { const p = MT_POS[k]; return mtFit(P[k], TW * p[2] / 100, TW * (1260 / 1920) * p[3] / 100, 15, false, 2).fs; }), 15));
+  const sk = ['s1', 's2', 's3', 's4'], fx = Math.max(5, Math.min(...sk.filter(k => P[k]).map(k => { const p = MT_POS[k]; return mtFit(P[k], TW * p[2] / 100, TW * (1260 / 1920) * p[3] / 100, 15, false, 2).fs; }), 15));
   draw(has ? sk.map(k => mtCell(k, P[k], TW, fx)).join('') + ['k', 'd', 'r', 'g'].map(k => mtCell(k, P[k], TW)).join('') : mtCell('r', '식단 없음', TW));
 };
 
