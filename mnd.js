@@ -403,15 +403,15 @@ window.mealAdminImport = async function (inp) {
 /* ================= 홈 · 오늘의 급식판 (식판 칸마다 메뉴 이름) ================= */
 (function () {
   const st = document.createElement('style');
-  st.textContent = `#menu-btn-row{display:flex;justify-content:flex-end}#menu-btn-row.hidden{display:none}#meal-tray{width:min(28%,110px);margin:-2px 4px -4px 0;cursor:pointer}
+  st.textContent = `#menu-btn-row{display:flex;justify-content:flex-end}#menu-btn-row.hidden{display:none}#meal-tray{width:min(35%,150px);margin:-2px 4px -4px 0;cursor:pointer}
 .mt-wrap{background:#fff;border-radius:24px;padding:14px 14px 12px;box-shadow:0 1px 3px rgba(0,0,0,.04)}
 .mt-hd{display:flex;align-items:center;gap:6px;margin-bottom:8px}
 .mt-hd b{font-size:15px;font-weight:800;color:#191F28}.mt-hd small{font-size:11.5px;color:#8B95A1;font-weight:600}
 .mt-tabs{margin-left:auto;display:flex;gap:4px}.mt-tabs button{border:0;height:28px;padding:0 10px;border-radius:999px;font-size:12px;font-weight:800;color:#6B7684;background:#F2F4F6}
 .mt-tabs button.on{background:#191F28;color:#fff}
 .mt-tray{position:relative;width:100%;aspect-ratio:1920/1260;background:url(meal_tray.webp?v=1) center/100% 100% no-repeat;filter:drop-shadow(0 6px 10px rgba(0,0,0,.12))}
-.mt-c{position:absolute;display:flex;align-items:center;justify-content:center;text-align:center;padding:2px;overflow:hidden}
-.mt-c span{font-weight:900;font-family:inherit;color:#1A1F27;line-height:1.18;word-break:keep-all;overflow-wrap:anywhere;letter-spacing:-.3px;
+.mt-c{position:absolute;display:flex;align-items:center;justify-content:center;text-align:center;padding:0;overflow:visible}
+.mt-c span{font-weight:900;font-family:inherit;color:#1A1F27;line-height:1.08;word-break:keep-all;overflow-wrap:anywhere;letter-spacing:-.6px;
   text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 6px rgba(255,255,255,.9);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
 .mt-c.dim span{color:#6B7684;font-weight:700}
 .mt-ft{display:flex;align-items:center;justify-content:space-between;margin-top:6px;font-size:11.5px;color:#8B95A1;font-weight:600}
@@ -441,16 +441,16 @@ function mtFit(txt, W, H, max, vert, maxL = 3) {
   const n = Math.max(1, [...txt.replace(/\s/g, '')].length); let best = { fs: 0, L: 1 };
   if (vert) [W, H] = [H, W];
   for (let L = 1; L <= maxL; L++) { const per = Math.ceil(n / L), last = n - per * (L - 1); if (L > 1 && (last < 2 || last < per - 1)) continue;
-    const fs = Math.min(max, (W * 0.9) / per / 1.02, (H * 0.86) / (L * 1.2)); if (L === 1 || fs > best.fs * 1.15) best = { fs, L }; }
+    const fs = Math.min(max, (W * 1.04) / per, (H * 0.98) / (L * 1.08)); if (L === 1 || fs > best.fs * 1.15) best = { fs, L }; }
   return best;
 }
 function mtCell(key, txt, TW, fix) {
   const p = MT_POS[key], W = TW * p[2] / 100, H = TW * (1260 / 1920) * p[3] / 100, big = key === 'r' || key === 'g', vert = key === 'd' && [...txt].length <= 9;
   let f = mtFit(txt || '', W, H, big ? 22 : 15, vert);
-  if (fix) { const n = Math.max(1, [...(txt || '').replace(/\s/g, '')].length); let L = 1; while (L < 2 && Math.ceil(n / L) * fix * 1.02 > W * 0.9) L++; f = { fs: fix, L }; }
+  if (fix) { const n = Math.max(1, [...(txt || '').replace(/\s/g, '')].length); let L = 1; while (L < 2 && Math.ceil(n / L) * fix > W * 1.22 * 1.04) L++; f = { fs: fix, L }; }
   /* 띄어쓰기 없는 긴 이름은 줄마다 글자 수를 고르게 나눠요 (계란후라/이 → 계란후/라이) */
-  let html = E(txt); if (txt && f.L > 1 && !/\s/.test(txt)) { const c = [...txt], per = Math.ceil(c.length / f.L), out = []; for (let i = 0; i < c.length; i += per) out.push(E(c.slice(i, i + per).join(''))); html = out.join('<br>'); }
-  return `<div class="mt-c${txt ? '' : ' dim'}" style="left:${p[0]}%;top:${p[1]}%;width:${p[2]}%;height:${p[3]}%"><span style="font-size:${f.fs.toFixed(1)}px;-webkit-line-clamp:${f.L}${vert ? ';writing-mode:vertical-rl;letter-spacing:1px' : ''}">${html}</span></div>`;
+  let html = E(txt); if (txt && f.L > 1 && !/·/.test(txt)) { const c = [...txt.replace(/\s/g, '')], per = Math.ceil(c.length / f.L), out = []; for (let i = 0; i < c.length; i += per) out.push(E(c.slice(i, i + per).join(''))); html = out.join('<br>'); }
+  return `<div class="mt-c${txt ? '' : ' dim'}" style="left:${p[0]}%;top:${p[1]}%;width:${p[2]}%;height:${p[3]}%"><span style="font-size:${f.fs.toFixed(1)}px;${/·/.test(txt || '') ? '-webkit-line-clamp:' + f.L : 'display:block;white-space:nowrap'}${vert ? ';writing-mode:vertical-rl;letter-spacing:1px' : ''}">${html}</span></div>`;
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) try { mealTray(); } catch (e) { } });
 window.mtSet = (m) => { mtMeal = m; mealTray(); };
@@ -459,7 +459,7 @@ window.mealTray = async function () {
   const now = new Date(), h = now.getHours(); let date = ymdK(now), auto = h < 9 ? 'b' : h < 14 ? 'l' : h < 20 ? 'n' : 'b';
   if (h >= 20) { const t = new Date(now); t.setDate(t.getDate() + 1); date = ymdK(t); }
   const m = mtMeal || auto, u = mealUnit();
-  const TW = box.getBoundingClientRect().width || Math.min(110, (box.parentElement && box.parentElement.clientWidth || 360) * 0.28);
+  const TW = box.getBoundingClientRect().width || Math.min(150, (box.parentElement && box.parentElement.clientWidth || 360) * 0.35);
   box.onclick = () => openMenu();
   const draw = (cells) => { box.innerHTML = `<div class="mt-tray">${cells}</div>`; };
   if (!u) return draw(mtCell('r', '부대 고르기', TW));
@@ -467,7 +467,7 @@ window.mealTray = async function () {
   let r = {}; try { const M = await loadUnit(u, date); r = M[date] || {}; } catch (e) { }
   const P = mtPick(r[m]), has = (r[m] || []).length;
   /* 반찬 4칸은 글자 크기를 똑같이 맞춰요 */
-  const sk = ['s1', 's2', 's3', 's4'], fx = Math.max(5, Math.min(...sk.filter(k => P[k]).map(k => { const p = MT_POS[k]; return mtFit(P[k], TW * p[2] / 100, TW * (1260 / 1920) * p[3] / 100, 15, false, 2).fs; }), 15));
+  const sk = ['s1', 's2', 's3', 's4'], fx = Math.max(5, Math.min(...sk.filter(k => P[k]).map(k => { const p = MT_POS[k]; return mtFit(P[k], TW * p[2] / 100 * 1.22, TW * (1260 / 1920) * p[3] / 100, 15, false, 2).fs; }), 15));
   draw(has ? sk.map(k => mtCell(k, P[k], TW, fx)).join('') + ['k', 'd', 'r', 'g'].map(k => mtCell(k, P[k], TW)).join('') : mtCell('r', '식단 없음', TW));
 };
 
