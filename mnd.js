@@ -371,8 +371,10 @@ window.mealSettings = async function () {
 window.mealSave = async function (u) {
   const { error } = await sb.from('profiles').update({ meal_unit: u }).eq('id', me.id);
   if (error) return showAlert('오류', '저장하지 못했어요. 잠시 후 다시 시도해주세요.');
-  me.meal_unit = u; const S = typeof S_ === 'function' ? S_() : null; if (S && S.id === me.id) S.meal_unit = u;
-  try { mealClose(); } catch (e) { } if (typeof zpToast === 'function') zpToast(u ? '우리 부대 식단표를 연결했어요' : '부대 연결을 끊었어요'); if (q('modal-menu').classList.contains('flex')) renderMenu(); else openMenu(); try { mealTray(); } catch (e) { }
+  const had = mealUnit(); me.meal_unit = u; const S = typeof S_ === 'function' ? S_() : null; if (S && S.id === me.id) S.meal_unit = u;
+  try { mealClose(); } catch (e) { } if (typeof zpToast === 'function') zpToast(u ? '우리 부대 식단표를 연결했어요' : '부대 연결을 끊었어요'); if (q('modal-menu').classList.contains('flex')) renderMenu(); else openMenu(); try { await mealTray(); } catch (e) { }
+  /* 처음 부대를 고르면 표시 방식을 애니메이션과 함께 물어봐요 */
+  if (u && !had && !mvSaved()) setTimeout(() => mtViewPick(true), 450);
 };
 
 /* ---------- 관리자: 내려받은 공공데이터 식단 파일(CSV) 한꺼번에 올리기 ---------- */
@@ -403,7 +405,7 @@ window.mealAdminImport = async function (inp) {
 /* ================= 홈 · 오늘의 급식판 (식판 칸마다 메뉴 이름) ================= */
 (function () {
   const st = document.createElement('style');
-  st.textContent = `#menu-btn-row{position:relative;z-index:6}#menu-btn-row.hidden{display:none}#menu-btn-row.mv-tray{height:1px;margin-top:50px!important;margin-bottom:-1px;pointer-events:none}#menu-btn-row.mv-tray #meal-tray{position:absolute;right:-8px;top:-15px;width:120px;contain:layout;cursor:pointer;pointer-events:auto;transform:rotate(40deg);transform-origin:50% 50%}#menu-btn-row.mv-tray:not(.hidden)+#zp-mil-wx{margin-top:0!important}#menu-btn-row.mv-tray:not(.hidden)+#zp-mil-wx .zp-wx{padding-right:120px}#menu-btn-row.mv-btn{display:flex;justify-content:flex-end}#menu-btn-row.mv-btn.hidden{display:none}.mt-btn{font-size:12px;font-weight:700;background:#fff;border:1px solid #E5E8EB;border-radius:999px;padding:6px 14px;box-shadow:0 1px 2px rgba(0,0,0,.05)}.mt-bar{display:flex;align-items:center;gap:8px;width:100%;height:30px;padding:0 6px 0 5px;background:#fff;border:1px solid #EEF0F2;border-radius:15px;cursor:pointer;overflow:hidden;box-sizing:border-box}.mt-bar .ch{flex:none;height:20px;padding:0 8px;border-radius:10px;background:#191F28;color:#fff;font-size:11px;font-weight:800;display:flex;align-items:center}.mt-bar .ls{flex:1;min-width:0;white-space:nowrap;overflow-x:auto;scrollbar-width:none;font-size:12.5px;font-weight:700;color:#333D4B;letter-spacing:-.3px;-webkit-mask-image:linear-gradient(90deg,#000 88%,transparent);mask-image:linear-gradient(90deg,#000 88%,transparent)}.mt-bar .ls::-webkit-scrollbar{display:none}.mt-bar .ls i{font-style:normal;color:#C4CAD1;margin:0 5px}.mt-bar .ar{flex:none;color:#B0B8C1;font-size:13px;font-weight:800;padding-right:4px}.mv-pick{display:flex;flex-direction:column;gap:10px}.mv-opt{display:block;width:100%;text-align:left;border:2px solid #EEF0F2;border-radius:18px;padding:10px 12px 12px;background:#fff}.mv-opt.on{border-color:#191F28}.mv-opt b{font-size:14px;font-weight:800;color:#191F28}.mv-opt small{display:block;font-size:11.5px;color:#8B95A1;margin:1px 0 8px}.mv-pv{position:relative;background:#F5F6F8;border-radius:12px;padding:10px;overflow:hidden}.mv-wx{height:34px;border-radius:12px;background:#fff;border:1px solid #EEF0F2;display:flex;align-items:center;padding:0 10px;font-size:11px;font-weight:700;color:#8B95A1}
+  st.textContent = `#menu-btn-row{position:relative;z-index:6}#menu-btn-row.hidden{display:none}#menu-btn-row.mv-tray{height:1px;margin-top:50px!important;margin-bottom:-1px;pointer-events:none}#menu-btn-row.mv-tray #meal-tray{position:absolute;right:-8px;top:-15px;width:120px;contain:layout;cursor:pointer;pointer-events:auto;transform:rotate(40deg);transform-origin:50% 50%}#menu-btn-row.mv-tray:not(.hidden)+#zp-mil-wx{margin-top:0!important}#menu-btn-row.mv-tray:not(.hidden)+#zp-mil-wx .zp-wx{padding-right:120px}#menu-btn-row.mv-btn{display:flex;justify-content:flex-end}#menu-btn-row.mv-btn.hidden{display:none}.mt-btn{font-size:12px;font-weight:700;background:#fff;border:1px solid #E5E8EB;border-radius:999px;padding:6px 14px;box-shadow:0 1px 2px rgba(0,0,0,.05)}.mt-bar{display:flex;align-items:center;gap:8px;width:100%;height:30px;padding:0 6px 0 5px;background:#fff;border:1px solid #EEF0F2;border-radius:15px;cursor:pointer;overflow:hidden;box-sizing:border-box}.mt-bar .ch{flex:none;height:20px;padding:0 8px;border-radius:10px;background:#191F28;color:#fff;font-size:11px;font-weight:800;display:flex;align-items:center}.mt-bar .ls{flex:1;min-width:0;white-space:nowrap;overflow-x:auto;scrollbar-width:none;font-size:12.5px;font-weight:700;color:#333D4B;letter-spacing:-.3px;-webkit-mask-image:linear-gradient(90deg,#000 88%,transparent);mask-image:linear-gradient(90deg,#000 88%,transparent)}.mt-bar .ls::-webkit-scrollbar{display:none}.mt-bar .ls i{font-style:normal;color:#C4CAD1;margin:0 5px}.mt-bar .ar{flex:none;color:#B0B8C1;font-size:13px;font-weight:800;padding-right:4px}.mv-pick{display:flex;flex-direction:column;gap:10px}.mv-opt{display:block;width:100%;text-align:left;border:2px solid #EEF0F2;border-radius:18px;padding:10px 12px 12px;background:#fff}.mv-opt.on{border-color:#191F28}.mv-opt b{font-size:14px;font-weight:800;color:#191F28}.mv-opt small{display:block;font-size:11.5px;color:#8B95A1;margin:1px 0 8px}.mv-fs{position:fixed;inset:0;z-index:9999;background:#fff;display:flex;flex-direction:column;transform:translateY(100%);transition:transform .26s ease}.mv-fs.in{transform:none}.mv-hd{display:flex;align-items:center;justify-content:space-between;padding:calc(env(safe-area-inset-top) + 10px) 16px 10px}.mv-hd b{font-size:17px;font-weight:800;color:#191F28}.mv-hd span{width:40px}.mv-x{width:40px;height:40px;border-radius:50%;background:#F5F6F8;border:0;font-size:22px;font-weight:700;color:#191F28}.mv-bd{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:8px 20px 16px}.mv-ft{padding:10px 20px calc(env(safe-area-inset-bottom) + 14px);border-top:1px solid #F2F3F5}.mv-ok{width:100%;height:52px;border-radius:16px;border:0;background:#191F28;color:#fff;font-size:16px;font-weight:800}.mv-intro{text-align:center;margin:-2px 0 12px}.mv-intro span{display:block;font-size:12.5px;color:#8B95A1;font-weight:700;opacity:0;animation:mvUp .45s .05s ease-out forwards}.mv-intro b{display:block;font-size:18px;font-weight:900;color:#191F28;margin-top:3px;opacity:0;animation:mvPop .55s .35s cubic-bezier(.2,1.4,.4,1) forwards}.mv-pick.anim .mv-opt{opacity:0;animation:mvUp .5s ease-out forwards}.mv-pick.anim .mv-opt:nth-child(1){animation-delay:.75s}.mv-pick.anim .mv-opt:nth-child(2){animation-delay:.95s}.mv-pick.anim .mv-opt:nth-child(3){animation-delay:1.15s}.mv-pick.anim .mv-opt:nth-child(1) .mt-tray{opacity:0;animation:mvDrop .7s 1.05s cubic-bezier(.2,1.3,.4,1) forwards}.mv-pick.anim .mv-opt:nth-child(2) .mt-bar{opacity:0;animation:mvSlide .6s 1.25s ease-out forwards}.mv-pick.anim .mv-opt:nth-child(3) .mt-btn{display:inline-block;opacity:0;animation:mvPop .5s 1.45s cubic-bezier(.2,1.6,.4,1) forwards}@keyframes mvUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}@keyframes mvPop{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}@keyframes mvDrop{from{opacity:0;transform:translate(30px,-40px) rotate(-30deg) scale(.7)}to{opacity:1;transform:none}}@keyframes mvSlide{from{opacity:0;transform:translateX(-40px)}to{opacity:1;transform:none}}.mv-pv{position:relative;background:#F5F6F8;border-radius:12px;padding:10px;overflow:hidden}.mv-wx{height:34px;border-radius:12px;background:#fff;border:1px solid #EEF0F2;display:flex;align-items:center;padding:0 10px;font-size:11px;font-weight:700;color:#8B95A1}
 .mt-wrap{background:#fff;border-radius:24px;padding:14px 14px 12px;box-shadow:0 1px 3px rgba(0,0,0,.04)}
 .mt-hd{display:flex;align-items:center;gap:6px;margin-bottom:8px}
 .mt-hd b{font-size:15px;font-weight:800;color:#191F28}.mt-hd small{font-size:11.5px;color:#8B95A1;font-weight:600}
@@ -461,7 +463,9 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) try 
 window.mtSet = (m) => { mtMeal = m; mealTray(); };
 /* ----- 홈 식단 표시 방식 : 식판(tray) · 한 줄 식단표(bar) · 식단표 버튼(btn) ----- */
 const MV_KEY = 'zt_meal_view', MV_NAME = { tray: '급식판', bar: '한 줄 식단표', btn: '식단표 버튼' };
-const mvGet = () => { try { const v = localStorage.getItem(MV_KEY); return MV_NAME[v] ? v : 'tray'; } catch (e) { return 'tray'; } };
+/* 고른 적 없으면 : 부대 식단표를 연결했으면 급식판, 아직이면 식단표 버튼만 */
+const mvSaved = () => { try { const v = localStorage.getItem(MV_KEY); return MV_NAME[v] ? v : ''; } catch (e) { return ''; } };
+const mvGet = () => mvSaved() || (mealUnit() ? 'tray' : 'btn');
 window.mtViewName = () => MV_NAME[mvGet()];
 let mtLast = { P: null, has: 0, m: 'l', u: '' };
 const MT_ML = { b: '아침', l: '점심', n: '저녁' };
@@ -508,18 +512,24 @@ window.mealTray = async function () {
   draw(mtTrayHTML(P, has, TW, !u));
 };
 /* 설정 › 식단표 표시 : 미리보기를 보고 골라요 */
-window.mtViewPick = async function () {
+window.mtViewPick = async function (intro) {
   let v = mvGet(); const L = mtLast, P = L.P || mtPick([]), noU = !L.u;
   const pv = {
     tray: `<div class="mv-pv" style="height:112px"><div class="mv-wx" style="position:absolute;left:10px;right:10px;top:52px">☀ 1° 자대 · 맑음</div><div style="position:absolute;right:4px;top:22px;width:110px;transform:rotate(40deg)">${mtTrayHTML(P, L.has, 110, noU)}</div></div>`,
     bar: `<div class="mv-pv">${mtBarHTML(L.list, L.m || 'l', noU)}<div class="mv-wx" style="margin-top:8px">☀ 1° 자대 · 맑음</div></div>`,
     btn: `<div class="mv-pv"><div class="mv-wx">☀ 1° 자대 · 맑음</div><div style="display:flex;justify-content:flex-end;margin-top:8px"><span class="mt-btn">🍚 식단표</span></div></div>` };
-  const D = { tray: '식판 칸마다 오늘 메뉴가 들어가요', bar: '날씨 칸 위에 메뉴를 가로 한 줄로 보여줘요', btn: '예전처럼 버튼만 두고 눌러서 봐요' };
-  const html = `<div class="mv-pick">${['tray', 'bar', 'btn'].map(k => `<button type="button" data-k="${k}" class="mv-opt ${v === k ? 'on' : ''}"><b>${MV_NAME[k]}</b><small>${D[k]}</small>${pv[k]}</button>`).join('')}</div>`;
-  const p = zDialog({ title: '식단표 표시', html, ok: '저장' });
-  setTimeout(() => document.querySelectorAll('.mv-opt').forEach(b => b.onclick = () => { v = b.dataset.k; document.querySelectorAll('.mv-opt').forEach(x => x.classList.toggle('on', x === b)); }), 0);
-  if (!(await p)) return;
+  const D = { tray: '식판 칸마다 오늘 메뉴가 들어가요', bar: '날씨 칸 위에 메뉴를 가로 한 줄로 보여줘요', btn: '버튼만 두고 눌러서 봐요' };
+  const html = (intro ? `<div class="mv-intro"><span>우리 부대 식단표를 연결했어요 🍚</span><b>식단표는 어떻게 표시할까요?</b></div>` : '') + `<div class="mv-pick${intro ? ' anim' : ''}">${['tray', 'bar', 'btn'].map(k => `<button type="button" data-k="${k}" class="mv-opt ${v === k ? 'on' : ''}"><b>${MV_NAME[k]}</b><small>${D[k]}</small>${pv[k]}</button>`).join('')}</div>`;
+  /* 전체 화면으로 열어요 */
+  const fs = document.createElement('div'); fs.className = 'mv-fs';
+  fs.innerHTML = `<div class="mv-hd"><button type="button" class="mv-x" aria-label="닫기">‹</button><b>${intro ? '거의 다 됐어요' : '식단표 표시'}</b><span></span></div><div class="mv-bd">${html}</div><div class="mv-ft"><button type="button" class="mv-ok">${intro ? '이걸로 할게요' : '저장'}</button></div>`;
+  document.body.appendChild(fs); requestAnimationFrame(() => fs.classList.add('in'));
+  fs.querySelectorAll('.mv-opt').forEach(b => b.onclick = () => { v = b.dataset.k; fs.querySelectorAll('.mv-opt').forEach(x => x.classList.toggle('on', x === b)); });
+  const p = new Promise(res => { fs.querySelector('.mv-x').onclick = () => res(false); fs.querySelector('.mv-ok').onclick = () => res(true); });
+  p.then(() => { fs.classList.remove('in'); setTimeout(() => fs.remove(), 260); });
+  const ok = await p; if (!ok && !intro) return;
   try { localStorage.setItem(MV_KEY, v); } catch (e) { }
+  if (intro && typeof zpToast === 'function') zpToast(MV_NAME[v] + '(으)로 보여줄게요');
   const box = document.getElementById('meal-tray'); if (box) box._sig = '';
   await mealTray(); if (typeof renderSetRows === 'function') renderSetRows();
 };

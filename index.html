@@ -1685,6 +1685,7 @@ const ICONS = {
  sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>',
  pencil:'<path d="M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5z"/>',
  train:'<rect x="4" y="3" width="16" height="16" rx="2"/><path d="M4 11h16M12 3v8M8 19l-2 3M16 19l2 3"/><circle cx="8.5" cy="15" r=".6"/><circle cx="15.5" cy="15" r=".6"/>',
+ tray:'<rect x="2" y="4" width="20" height="16" rx="3"/><rect x="5" y="7" width="3.6" height="4" rx="1"/><rect x="10.2" y="7" width="3.6" height="4" rx="1"/><rect x="15.4" y="7" width="3.6" height="4" rx="1"/><rect x="5" y="13" width="6.5" height="4" rx="1"/><circle cx="16" cy="15" r="2.2"/>',
  utensils:'<path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2M7 2v20M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3zm0 0v7"/>',
  zap:'<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>',
  sunrise:'<path d="M17 18a5 5 0 0 0-10 0M12 2v7M4.22 10.22l1.42 1.42M1 18h2M21 18h2M18.36 11.64l1.42-1.42M23 22H1M8 6l4-4 4 4"/>',
@@ -1720,7 +1721,7 @@ const ICONS = {
  trash:'<polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6M10 11v6M14 11v6M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>'
 };
 const ico = (n, ex = '') => `<svg class="ic" viewBox="0 0 24 24" ${ex}>${ICONS[n] || ''}</svg>`;
-const EMO = { '🎨':'palette','🛠':'tool','🔄':'refresh','💕':'heart','❤':'heart','💑':'users','💌':'mail','✉':'mail','🛒':'bag','🌙':'moon','✨':'sparkle','🎉':'sparkle','🔒':'lock','🪖':'shield','🛡':'shield','🌱':'sprout','🌿':'leaf','🌷':'flower','🌸':'flower','💐':'award','🏖':'umbrella','📍':'pin','📌':'pin','🚶':'walk','☀':'sun','✏':'pencil','🚆':'train','🚇':'train','🍚':'utensils','⚡':'zap','🌅':'sunrise','👤':'user','🥔':'user','🐯':'user','🐻':'user','🐈‍⬛':'user','🐈':'user','🚌':'bus','💰':'wallet','💬':'msg','💳':'card','🏠':'home','📓':'book','📚':'book','📷':'camera','🖼':'image','✅':'checkc','🔄':'refresh','📥':'download','🎭':'smile','🚪':'logout','🔥':'flame','💧':'drop','🫧':'drop','🚗':'car','🚕':'car','🎢':'ticket','📱':'phone','🪪':'idcard','🎁':'gift','📅':'cal','ℹ':'info','▶':'chev','⚠':'info','⭐':'star','★':'star','⏳':'clock','👁':'eye','♡':'heart' };
+const EMO = { '🎨':'palette','🛠':'tool','🔄':'refresh','💕':'heart','❤':'heart','💑':'users','💌':'mail','✉':'mail','🛒':'bag','🌙':'moon','✨':'sparkle','🎉':'sparkle','🔒':'lock','🪖':'shield','🛡':'shield','🌱':'sprout','🌿':'leaf','🌷':'flower','🌸':'flower','💐':'award','🏖':'umbrella','📍':'pin','📌':'pin','🚶':'walk','☀':'sun','✏':'pencil','🚆':'train','🚇':'train','🍚':'utensils','🍱':'tray','⚡':'zap','🌅':'sunrise','👤':'user','🥔':'user','🐯':'user','🐻':'user','🐈‍⬛':'user','🐈':'user','🚌':'bus','💰':'wallet','💬':'msg','💳':'card','🏠':'home','📓':'book','📚':'book','📷':'camera','🖼':'image','✅':'checkc','🔄':'refresh','📥':'download','🎭':'smile','🚪':'logout','🔥':'flame','💧':'drop','🫧':'drop','🚗':'car','🚕':'car','🎢':'ticket','📱':'phone','🪪':'idcard','🎁':'gift','📅':'cal','ℹ':'info','▶':'chev','⚠':'info','⭐':'star','★':'star','⏳':'clock','👁':'eye','♡':'heart' };
 const EMO_RE = new RegExp('(' + Object.keys(EMO).sort((a, b) => b.length - a.length).map(k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')\\uFE0F?', 'g');
 function emoSwap(root) {
   if (!root) return; if (root.nodeType === 3) root = root.parentNode; if (!root || !root.nodeType) return;
