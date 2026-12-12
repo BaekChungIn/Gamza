@@ -652,7 +652,7 @@ svg.sf-icon{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;st
     </div>
    </div>
    <div id="pager-dots" class="hidden justify-center gap-1.5" style="margin-top:-6px"><i id="dot0" onclick="pagerGo(0)" class="block w-2 h-2 rounded-full bg-[var(--mil-green)]"></i><i id="dot1" onclick="pagerGo(1)" class="block w-2 h-2 rounded-full bg-[#D5D9DE]"></i></div>
-   <div id="menu-btn-row" class="hidden"><div id="meal-tray"><button onclick="openMenu()" class="text-[12px] font-bold bg-white border border-[#E5E8EB] rounded-full px-3.5 py-1.5 shadow-sm active:scale-95">🍚 식단표</button></div></div>
+   <div id="menu-btn-row" class="hidden mv-tray"><div id="meal-tray"><button onclick="openMenu()" class="text-[12px] font-bold bg-white border border-[#E5E8EB] rounded-full px-3.5 py-1.5 shadow-sm active:scale-95">🍚 식단표</button></div></div>
    <div id="star-home" class="hidden"></div>
    <div id="salary-card" class="toss-card bg-[var(--mil-dark)] text-white relative overflow-hidden hidden" onclick="rainBurst(15)">
     <div id="money-rain-container" class="absolute inset-0 pointer-events-none z-10 overflow-hidden"></div>
@@ -1542,7 +1542,7 @@ function renderSetRows() {
   q('set-rows').innerHTML = gap + row('✏️', '프로필 (이름·별명)', me.nickname || '미설정', "setGo('profile')") + row('⭐', 'MY스타', myStars.length ? myStars.map(r => (starK[r.id] || {}).n).join(', ') : '미등록', "closeModal('modal-settings');" + (myStars.length ? "openStar('my')" : 'starFlow()')) + (isS ? '' : row('💕', '커플 연동', me.partner_id ? (me.love_date ? '연동 중 · ' + me.love_date.replace(/-/g, '.') : '연동 중') : '미연동', "setGo('couple')")) + row('👤', '계정', '', "setGo('account')") + gap
     + (isS ? '' : row('🪖', '복무 정보', isM ? (BR[me.branch] || BR.army).k : '군인 계정에서 설정', "setGo('service')") + row('📍', '자대 등록', (S && S.unit_name) || '미등록', "setGo('unit')") + row('🎭', '캐릭터 테마', th, "setGo('theme')") + (typeof ztThemePick === 'function' ? row('🎨', '색상 테마', ztThemeName() + ' · 집으로 가기 · 식단표', 'ztThemePick()') : ''))
     + (isS && typeof zpSlot === 'function' ? row('🖼', '홈 화면 카드', zpSlot() === 'q' ? '오늘의 질문' : '포토카드', 'zpSlotPick()') : '')
-    + (typeof zpWxOn === 'function' ? row('☀', '날씨 표시', zpWxOn() ? '켜짐' : '꺼짐', 'zpWxToggle()') : '') + gap
+    + (typeof zpWxOn === 'function' ? row('☀', '날씨 표시', zpWxOn() ? '켜짐' : '꺼짐', 'zpWxToggle()') : '') + (!isS && typeof mtViewName === 'function' ? row('🍱', '식단표 표시', mtViewName(), 'mtViewPick()') : '') + gap
     + (me.is_admin ? row('🛠', '관리자', '회원 · 콘텐츠 · 점검', "closeModal('modal-settings');openAdmin()") + row('🔄', '공공데이터 최신화', 'PX · TMO · 병원 · 할인 · 복지시설', "mndAdminSrc()") + gap : '')
     + (typeof askOpen === 'function' ? row('💬', '문의하기', '오류 · 환불 · 제안', 'askOpen()') : '')
     + (me.is_admin && typeof askAdmin === 'function' ? row('💌', '문의함 (관리자)', window.AK_OPEN ? `미처리 ${window.AK_OPEN}건` : '', 'askAdmin()') : '') + gap

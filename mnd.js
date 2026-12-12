@@ -403,7 +403,7 @@ window.mealAdminImport = async function (inp) {
 /* ================= 홈 · 오늘의 급식판 (식판 칸마다 메뉴 이름) ================= */
 (function () {
   const st = document.createElement('style');
-  st.textContent = `#menu-btn-row{position:relative;z-index:6;height:1px;margin-top:50px!important;margin-bottom:-1px;pointer-events:none}#menu-btn-row.hidden{display:none}#meal-tray{position:absolute;right:-8px;top:-15px;width:120px;contain:layout;cursor:pointer;pointer-events:auto;transform:rotate(40deg);transform-origin:50% 50%}#menu-btn-row:not(.hidden)+#zp-mil-wx{margin-top:0!important}#menu-btn-row:not(.hidden)+#zp-mil-wx .zp-wx{padding-right:120px}
+  st.textContent = `#menu-btn-row{position:relative;z-index:6}#menu-btn-row.hidden{display:none}#menu-btn-row.mv-tray{height:1px;margin-top:50px!important;margin-bottom:-1px;pointer-events:none}#menu-btn-row.mv-tray #meal-tray{position:absolute;right:-8px;top:-15px;width:120px;contain:layout;cursor:pointer;pointer-events:auto;transform:rotate(40deg);transform-origin:50% 50%}#menu-btn-row.mv-tray:not(.hidden)+#zp-mil-wx{margin-top:0!important}#menu-btn-row.mv-tray:not(.hidden)+#zp-mil-wx .zp-wx{padding-right:120px}#menu-btn-row.mv-btn{display:flex;justify-content:flex-end}#menu-btn-row.mv-btn.hidden{display:none}.mt-btn{font-size:12px;font-weight:700;background:#fff;border:1px solid #E5E8EB;border-radius:999px;padding:6px 14px;box-shadow:0 1px 2px rgba(0,0,0,.05)}.mt-bar{display:flex;align-items:center;gap:8px;width:100%;height:30px;padding:0 6px 0 5px;background:#fff;border:1px solid #EEF0F2;border-radius:15px;cursor:pointer;overflow:hidden;box-sizing:border-box}.mt-bar .ch{flex:none;height:20px;padding:0 8px;border-radius:10px;background:#191F28;color:#fff;font-size:11px;font-weight:800;display:flex;align-items:center}.mt-bar .ls{flex:1;min-width:0;white-space:nowrap;overflow-x:auto;scrollbar-width:none;font-size:12.5px;font-weight:700;color:#333D4B;letter-spacing:-.3px;-webkit-mask-image:linear-gradient(90deg,#000 88%,transparent);mask-image:linear-gradient(90deg,#000 88%,transparent)}.mt-bar .ls::-webkit-scrollbar{display:none}.mt-bar .ls i{font-style:normal;color:#C4CAD1;margin:0 5px}.mt-bar .ar{flex:none;color:#B0B8C1;font-size:13px;font-weight:800;padding-right:4px}.mv-pick{display:flex;flex-direction:column;gap:10px}.mv-opt{display:block;width:100%;text-align:left;border:2px solid #EEF0F2;border-radius:18px;padding:10px 12px 12px;background:#fff}.mv-opt.on{border-color:#191F28}.mv-opt b{font-size:14px;font-weight:800;color:#191F28}.mv-opt small{display:block;font-size:11.5px;color:#8B95A1;margin:1px 0 8px}.mv-pv{position:relative;background:#F5F6F8;border-radius:12px;padding:10px;overflow:hidden}.mv-wx{height:34px;border-radius:12px;background:#fff;border:1px solid #EEF0F2;display:flex;align-items:center;padding:0 10px;font-size:11px;font-weight:700;color:#8B95A1}
 .mt-wrap{background:#fff;border-radius:24px;padding:14px 14px 12px;box-shadow:0 1px 3px rgba(0,0,0,.04)}
 .mt-hd{display:flex;align-items:center;gap:6px;margin-bottom:8px}
 .mt-hd b{font-size:15px;font-weight:800;color:#191F28}.mt-hd small{font-size:11.5px;color:#8B95A1;font-weight:600}
@@ -424,17 +424,22 @@ const MT_POS = {
   k: [81.4, 6.8, 9.4, 12.6], d: [82, 22.5, 10.8, 71.5], r: [6.4, 42.5, 40.4, 52], g: [50.6, 45.5, 31.2, 47] };
 const MT_RE = { r: /(밥|죽|볶음밥|비빔밥|덮밥|국수|면|라면|우동|짜장|짬뽕|파스타|스파게티|버거|샌드위치|토스트|빵|떡국|만두국|김밥|카레라이스|오므라이스)$/, g: /(국|탕|찌개|스프|수프|전골|국밥|미역|육개장|곰탕)$/, k: /(김치|깍두기|겉절이|단무지|피클|섞박지|무생채)$/, d: /(우유|요구르트|요거트|주스|쥬스|음료|과일|사과|배|귤|오렌지|바나나|포도|딸기|수박|참외|키위|아이스크림|케이크|빵|쿠키|떡|푸딩|젤리|에이드|두유|식혜|감|파인애플|토마토)$/ };
 let mtMeal = null, mtDate = null;
+const MT_DRINK = /(주스|쥬스|음료|에이드|우유|두유|요구르트|요거트|요플레|식혜|스무디|쿨피스|사이다|콜라|이온음료|두유|라떼|코코아|커피|녹차|매실차|유자차|보리차)$/;
+const MT_CEREAL = /(시리얼|씨리얼|콘푸레이크|콘프레이크|콘후레이크|후레이크|플레이크|그래놀라|첵스|코코볼|오곡링|콘푸로스트|아몬드후레이크)/;
 function mtPick(list) {
-  const v = [...new Set((list || []).map(x => String(x).replace(/\([^)]*\)/g, '').trim()).filter(Boolean))], o = { r: [], g: [], k: [], d: [], c: [], s: [] };
-  v.forEach(x => { const t = x.replace(/\s/g, '');
+  const v = [...new Set((list || []).map(x => String(x).replace(/\([^)]*\)/g, '').trim()).filter(Boolean))], o = { r: [], g: [], k: [], d: [], c: [], s: [], w: [] };
+  /* 시리얼은 국 대신 나오니까 국 칸에 먼저 */
+  v.filter(x => MT_CEREAL.test(x.replace(/\s/g, ''))).forEach(x => o.g.length ? o.s.push(x) : o.g.push(x));
+  v.filter(x => !MT_CEREAL.test(x.replace(/\s/g, ''))).forEach(x => { const t = x.replace(/\s/g, '');
     if (!o.r.length && MT_RE.r.test(t) && !/빵$/.test(t)) o.r.push(x); else if (!o.g.length && MT_RE.g.test(t)) o.g.push(x);
-    else if (MT_RE.k.test(t)) o.k.push(x); else if (/(소스|케찹|케첩|잼|드레싱|초장|쌈장|양념장|간장|마요네즈)$/.test(t)) o.c.push(x); else if (MT_RE.d.test(t)) o.d.push(x); else o.s.push(x); });
+    else if (MT_RE.k.test(t)) o.k.push(x); else if (/(소스|케찹|케첩|잼|드레싱|초장|쌈장|양념장|간장|마요네즈)$/.test(t)) o.c.push(x);
+    else if (MT_DRINK.test(t)) o.w.push(x); else if (MT_RE.d.test(t)) o.d.push(x); else o.s.push(x); });
   if (!o.r.length && o.d.some(x => /빵|떡$/.test(x))) o.r.push(o.d.splice(o.d.findIndex(x => /빵|떡$/.test(x)), 1)[0]);
-  /* 반찬 4칸 → 남으면 김치도 반찬 칸에 · 작은 원은 소스(없으면 남은 김치) */
-  const side = o.s.slice(); while (side.length < 4 && o.k.length) side.push(o.k.shift());
+  /* 반찬 4칸 → 남는 칸에 김치 → 주스·우유 같은 음료 · 작은 원은 소스(없으면 남은 김치) · 긴 칸은 후식(+남은 음료) */
+  const side = o.s.slice(); while (side.length < 4 && o.k.length) side.push(o.k.shift()); while (side.length < 4 && o.w.length) side.push(o.w.shift());
   if (side.length > 4) side.splice(3, side.length, side.slice(3).join(' · '));
-  const circ = o.c.concat(o.k);
-  return { r: o.r[0] || '', g: o.g[0] || '', k: circ.join(' · '), d: o.d.join(' · '), s1: side[0] || '', s2: side[1] || '', s3: side[2] || '', s4: side[3] || '' };
+  const circ = o.c.concat(o.k), dz = o.d.concat(o.w);
+  return { r: o.r[0] || '', g: o.g[0] || '', k: circ.join(' · '), d: dz.join(' · '), s1: side[0] || '', s2: side[1] || '', s3: side[2] || '', s4: side[3] || '' };
 }
 /* 칸 크기에 맞춰 글자 크기 · 줄 수를 골라요 (가장 크게 보이는 쪽) */
 function mtFit(txt, W, H, max, vert, maxL = 3) {
@@ -454,23 +459,69 @@ function mtCell(key, txt, TW, fix) {
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) try { mealTray(); } catch (e) { } });
 window.mtSet = (m) => { mtMeal = m; mealTray(); };
+/* ----- 홈 식단 표시 방식 : 식판(tray) · 한 줄 식단표(bar) · 식단표 버튼(btn) ----- */
+const MV_KEY = 'zt_meal_view', MV_NAME = { tray: '급식판', bar: '한 줄 식단표', btn: '식단표 버튼' };
+const mvGet = () => { try { const v = localStorage.getItem(MV_KEY); return MV_NAME[v] ? v : 'tray'; } catch (e) { return 'tray'; } };
+window.mtViewName = () => MV_NAME[mvGet()];
+let mtLast = { P: null, has: 0, m: 'l', u: '' };
+const MT_ML = { b: '아침', l: '점심', n: '저녁' };
+function mtTrayHTML(P, has, TW, noUnit) {
+  let cells;
+  if (noUnit) cells = mtCell('r', '부대 고르기', TW);
+  else if (!has) cells = mtCell('r', '식단 없음', TW);
+  else {
+    /* 반찬 4칸은 글자 크기를 똑같이 맞춰요 */
+    const sk = ['s1', 's2', 's3', 's4'], SW = (k) => TW * MT_POS[k][2] / 100 * 1.4, SH = (k) => TW * (1260 / 1920) * MT_POS[k][3] / 100 * 1.25;
+    const fx = Math.max(7.5, Math.min(14, ...sk.filter(k => P[k]).map(k => mtFit(P[k], SW(k), SH(k), 14, false, 3).fs)));
+    cells = sk.map(k => mtCell(k, P[k], TW, fx)).join('') + ['k', 'd', 'r', 'g'].map(k => mtCell(k, P[k], TW)).join('');
+  }
+  return `<div class="mt-tray"><img src="meal_tray.webp?v=2" alt="" decoding="async">${cells}</div>`;
+}
+function mtBarHTML(list, m, noUnit) {
+  const items = (list || []).map(x => String(x).replace(/\([^)]*\)/g, '').trim()).filter(Boolean);
+  const txt = noUnit ? '<span style="color:#8B95A1">부대를 고르면 오늘 메뉴가 여기에 떠요</span>' : items.length ? items.map(E).join('<i>·</i>') : '<span style="color:#8B95A1">아직 식단이 없어요</span>';
+  return `<div class="mt-bar"><span class="ch">${MT_ML[m]}</span><span class="ls">${txt}</span><span class="ar">›</span></div>`;
+}
+function mtPlace(row, mode) {
+  const wx = document.getElementById('zp-mil-wx');
+  row.classList.toggle('mv-tray', mode === 'tray'); row.classList.toggle('mv-bar', mode === 'bar'); row.classList.toggle('mv-btn', mode === 'btn');
+  if (!wx || wx.parentNode !== row.parentNode) return;
+  if (mode === 'btn') { if (wx.nextElementSibling !== row) wx.after(row); }
+  else if (row.nextElementSibling !== wx) wx.before(row);
+}
 window.mealTray = async function () {
-  const box = document.getElementById('meal-tray'); if (!box) return;
+  const box = document.getElementById('meal-tray'), row = document.getElementById('menu-btn-row'); if (!box || !row) return;
+  const mode = mvGet(); mtPlace(row, mode);
+  if (!row._mo && row.parentNode) { row._mo = new MutationObserver(() => mtPlace(row, mvGet())); row._mo.observe(row.parentNode, { childList: true }); }
   const now = new Date(), h = now.getHours(); let date = ymdK(now), auto = h < 9 ? 'b' : h < 14 ? 'l' : h < 20 ? 'n' : 'b';
   if (h >= 20) { const t = new Date(now); t.setDate(t.getDate() + 1); date = ymdK(t); }
   const m = mtMeal || auto, u = mealUnit();
-  const TW = box.offsetWidth || Math.min(150, (box.parentElement && box.parentElement.clientWidth || 360) * 0.35);
   box.onclick = () => openMenu();
   /* 내용이 같으면 다시 그리지 않아요 (깜빡임 방지) */
-  const draw = (cells) => { const sig = Math.round(TW) + '|' + cells; if (box._sig === sig) return; box._sig = sig; box.innerHTML = `<div class="mt-tray"><img src="meal_tray.webp?v=2" alt="" decoding="async">${cells}</div>`; };
-  if (!u) return draw(mtCell('r', '부대 고르기', TW));
-  try { await units(); } catch (e) { }
-  let r = {}; try { const M = await loadUnit(u, date); r = M[date] || {}; } catch (e) { }
-  const P = mtPick(r[m]), has = (r[m] || []).length;
-  /* 반찬 4칸은 글자 크기를 똑같이 맞춰요 */
-  const sk = ['s1', 's2', 's3', 's4'], SW = (k) => TW * MT_POS[k][2] / 100 * 1.4, SH = (k) => TW * (1260 / 1920) * MT_POS[k][3] / 100 * 1.25;
-  const fx = Math.max(7.5, Math.min(14, ...sk.filter(k => P[k]).map(k => mtFit(P[k], SW(k), SH(k), 14, false, 3).fs)));
-  draw(has ? sk.map(k => mtCell(k, P[k], TW, fx)).join('') + ['k', 'd', 'r', 'g'].map(k => mtCell(k, P[k], TW)).join('') : mtCell('r', '식단 없음', TW));
+  const draw = (html) => { if (box._sig === html) return; box._sig = html; box.innerHTML = html; };
+  if (mode === 'btn') return draw('<button class="mt-btn">🍚 식단표</button>');
+  let list = [];
+  if (u) { try { await units(); } catch (e) { } try { const M = await loadUnit(u, date); list = (M[date] || {})[m] || []; } catch (e) { } }
+  const P = mtPick(list), has = list.length; mtLast = { P, has, m, u, list };
+  if (mode === 'bar') return draw(mtBarHTML(list, m, !u));
+  const TW = box.offsetWidth || 120;
+  draw(mtTrayHTML(P, has, TW, !u));
+};
+/* 설정 › 식단표 표시 : 미리보기를 보고 골라요 */
+window.mtViewPick = async function () {
+  let v = mvGet(); const L = mtLast, P = L.P || mtPick([]), noU = !L.u;
+  const pv = {
+    tray: `<div class="mv-pv" style="height:112px"><div class="mv-wx" style="position:absolute;left:10px;right:10px;top:52px">☀ 1° 자대 · 맑음</div><div style="position:absolute;right:4px;top:22px;width:110px;transform:rotate(40deg)">${mtTrayHTML(P, L.has, 110, noU)}</div></div>`,
+    bar: `<div class="mv-pv">${mtBarHTML(L.list, L.m || 'l', noU)}<div class="mv-wx" style="margin-top:8px">☀ 1° 자대 · 맑음</div></div>`,
+    btn: `<div class="mv-pv"><div class="mv-wx">☀ 1° 자대 · 맑음</div><div style="display:flex;justify-content:flex-end;margin-top:8px"><span class="mt-btn">🍚 식단표</span></div></div>` };
+  const D = { tray: '식판 칸마다 오늘 메뉴가 들어가요', bar: '날씨 칸 위에 메뉴를 가로 한 줄로 보여줘요', btn: '예전처럼 버튼만 두고 눌러서 봐요' };
+  const html = `<div class="mv-pick">${['tray', 'bar', 'btn'].map(k => `<button type="button" data-k="${k}" class="mv-opt ${v === k ? 'on' : ''}"><b>${MV_NAME[k]}</b><small>${D[k]}</small>${pv[k]}</button>`).join('')}</div>`;
+  const p = zDialog({ title: '식단표 표시', html, ok: '저장' });
+  setTimeout(() => document.querySelectorAll('.mv-opt').forEach(b => b.onclick = () => { v = b.dataset.k; document.querySelectorAll('.mv-opt').forEach(x => x.classList.toggle('on', x === b)); }), 0);
+  if (!(await p)) return;
+  try { localStorage.setItem(MV_KEY, v); } catch (e) { }
+  const box = document.getElementById('meal-tray'); if (box) box._sig = '';
+  await mealTray(); if (typeof renderSetRows === 'function') renderSetRows();
 };
 
 })();
