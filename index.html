@@ -766,7 +766,7 @@ svg.sf-icon{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;st
     <div id="set-p-couple" class="hidden px-5 pt-2"><div id="couple-link-ui"><div class="bg-[#FFF0F3] p-4 rounded-xl flex justify-between items-center mb-3"><span class="text-[13px] font-semibold text-[#D94867]">나의 연결 코드</span><span id="my-couple-code" class="font-black text-[#D94867] tracking-widest text-[16px] select-text">-</span></div><p class="text-[12px] text-[#8B95A1] mb-3">내 코드를 연인에게 알려주거나, 연인의 코드를 아래에 입력하면 연동돼요.</p><div class="flex gap-2"><input id="partner-code-input" maxlength="6" placeholder="상대방 코드 6자리" class="flex-1 bg-white border border-[#E5E8EB] rounded-xl px-3 py-3 text-[14px] outline-none uppercase"><button onclick="linkC()" class="bg-[#191F28] text-white px-5 rounded-xl font-bold text-[13px]">연결</button></div></div>
      <div id="couple-linked-ui" class="hidden bg-[var(--mil-green-light)] p-5 rounded-xl text-center border border-[var(--mil-border)]"><div class="text-[15px] font-bold text-[var(--mil-green)]">✅ 연동 중이에요</div><button onclick="unlinkC()" class="text-[12px] text-[#8B95A1] underline mt-2">연동 해제</button></div><div id="love-box" class="hidden mt-6"><label class="text-[12px] font-bold text-[#4E5968] block mb-2">사귄 날짜 💑</label><input type="date" id="set-love" class="inp mb-2"><p class="text-[11px] text-[#8B95A1] mb-4">둘 중 한 명이 설정하면 홈에 사귄 지 며칠째인지 보여요. 각자 다르게 입력하면 자기 화면에는 자기가 입력한 날짜가 보여요.</p><button onclick="saveLove()" class="w-full bg-[#191F28] text-white py-3.5 rounded-xl font-bold text-[15px]">저장</button></div></div>
     <div id="set-p-service" class="hidden px-5 pt-2"><div id="set-service-note" class="hidden text-[13px] text-[#8B95A1] bg-[#F5F6F8] rounded-xl p-4">복무 정보는 군인 계정에서 설정해요. 연동하면 남자친구의 정보가 홈에 보여요.</div>
-     <div id="set-service-form"><label class="text-[12px] font-bold text-[#4E5968] block mb-2">군종</label><div class="grid grid-cols-4 gap-1.5 mb-4" id="set-branches"></div><label class="text-[12px] font-bold text-[#4E5968] block mb-2">입대일 · 전역일</label><div class="flex gap-2 mb-1"><input type="date" id="set-enlist" class="flex-1 bg-[#F5F6F8] border border-[#E5E8EB] rounded-xl px-2 py-3 text-[13px] font-bold outline-none" onchange="autoD()"><input type="date" id="set-discharge" class="flex-1 bg-[#F5F6F8] border border-[#E5E8EB] rounded-xl px-2 py-3 text-[13px] font-bold outline-none"></div><p class="text-[11px] text-[#8B95A1] mb-5">입대일을 바꾸면 전역일이 군종에 맞춰 자동 계산돼요. (진급은 매월 1일 기준)</p><button onclick="saveS()" class="w-full bg-[#191F28] text-white py-3.5 rounded-xl font-bold text-[15px]">저장</button></div></div>
+     <div id="set-service-form"><label class="text-[12px] font-bold text-[#4E5968] block mb-2">군종</label><div class="grid grid-cols-4 gap-1.5 mb-4" id="set-branches"></div><label class="text-[12px] font-bold text-[#4E5968] block mb-2">입대일 · 전역일</label><div class="flex gap-2 mb-1"><input type="date" id="set-enlist" class="flex-1 bg-[#F5F6F8] border border-[#E5E8EB] rounded-xl px-2 py-3 text-[13px] font-bold outline-none" onchange="autoD()"><input type="date" id="set-discharge" onchange="earlyUI()" class="flex-1 bg-[#F5F6F8] border border-[#E5E8EB] rounded-xl px-2 py-3 text-[13px] font-bold outline-none"></div><p class="text-[11px] text-[#8B95A1] mb-5">입대일을 바꾸면 전역일이 군종에 맞춰 자동 계산돼요. (진급은 매월 1일 기준)</p><label class="text-[12px] font-bold text-[#4E5968] block mb-1">조기진급</label><p class="text-[11px] text-[#8B95A1] mb-2">조기진급한 계급이 있으면 몇 개월 앞당겨졌는지 골라주세요. 계급·호봉·다음 진급일이 바로 바뀌어요.</p><div id="set-early" class="mb-5"></div><button onclick="saveS()" class="w-full bg-[#191F28] text-white py-3.5 rounded-xl font-bold text-[15px]">저장</button></div></div>
     <div id="set-p-unit" class="hidden px-5 pt-2"><div id="set-unit-note" class="hidden text-[13px] text-[#8B95A1] bg-[#F5F6F8] rounded-xl p-4">자대는 군인 계정에서 등록해요. 등록하면 연동된 곰신도 식단표를 볼 수 있어요.</div>
      <div id="set-unit-form"><label class="text-[12px] font-bold text-[#4E5968] block mb-2">부대명</label><input id="set-unit-name" maxlength="30" placeholder="예) 제00사단 00연대 0대대" class="inp mb-4"><label class="text-[12px] font-bold text-[#4E5968] block mb-2">부대 위치 (선택 · 집으로가기 출발지로 쓰여요)</label><div class="relative mb-5"><input id="set-unit-addr" placeholder="부대 주소나 근처 장소 검색" class="inp" autocomplete="off" oninput="placeInput('unit')"><div id="sug-unit" class="hidden absolute z-30 left-0 right-0 bg-white border border-[#E5E8EB] rounded-xl shadow-lg mt-1 max-h-60 overflow-y-auto"></div></div><button onclick="saveUnit()" class="w-full bg-[#191F28] text-white py-3.5 rounded-xl font-bold text-[15px]">자대 등록</button></div></div>
     <div id="set-p-theme" class="hidden px-5 pt-2"><div id="settings-theme-bf" class="hidden"><h4 class="text-[13px] font-bold mb-2">나의 캐릭터 (군인)</h4><div class="grid grid-cols-2 gap-2 mb-5"><button onclick="cTh('bf','gamja')" id="theme-bf-gamja" class="py-3 rounded-xl border-2 font-bold text-[13px]">🥔 감자돌이</button><button onclick="cTh('bf','tiger')" id="theme-bf-tiger" class="py-3 rounded-xl border-2 font-bold text-[13px]">🐯 짬타이거</button></div></div>
@@ -1362,10 +1362,16 @@ function calcDischarge(d, br) { const x = new Date(d); x.setMonth(x.getMonth() +
 function addM(d, m) { const x = new Date(d.getFullYear(), d.getMonth() + m, 1); const last = new Date(x.getFullYear(), x.getMonth() + 1, 0).getDate(); x.setDate(Math.min(d.getDate(), last)); return x; }
 // 계급 복무기간을 만으로 채운 뒤 처음 돌아오는 1일에 진급 (예: 8/3 입대 → 만 2개월 10/2 → 11/1 일병)
 const firstOnOrAfter1st = d => d.getDate() === 1 ? new Date(d) : new Date(d.getFullYear(), d.getMonth() + 1, 1);
+function earlyOf(S) { const v = String((S && S.promo_early) || '').split(',').map(x => Math.max(0, Math.min(3, parseInt(x) || 0))); return [v[0] || 0, v[1] || 0, v[2] || 0]; }
 function milInfo(S) {
   const e = pd(S.enlist_date), dis = pd(S.discharge_date), b = BR[S.branch] || BR.army, ab = [6, 12];
-  const grad = new Date(e.getTime() + 35 * 864e5), d1 = firstOnOrAfter1st(addM(e, 2)), d2 = new Date(d1.getFullYear(), d1.getMonth() + ab[0], 1), d3 = new Date(d1.getFullYear(), d1.getMonth() + ab[1], 1);
-  return { e, dis, grad, d1, d2, d3, b };
+  const grad = new Date(e.getTime() + 35 * 864e5), s1 = firstOnOrAfter1st(addM(e, 2)), s2 = new Date(s1.getFullYear(), s1.getMonth() + ab[0], 1), s3 = new Date(s1.getFullYear(), s1.getMonth() + ab[1], 1);
+  /* 조기진급 : 계급마다 몇 개월 앞당겼는지 (일병,상병,병장) · 앞 계급보다 늦게, 전역일보다 빠르게만 */
+  const k = earlyOf(S), mo = (d, m) => new Date(d.getFullYear(), d.getMonth() - m, 1), lo = firstOnOrAfter1st(grad);
+  let d1 = mo(s1, k[0]); if (d1 < lo) d1 = lo;
+  let d2 = mo(s2, k[1]); if (d2 <= d1) d2 = new Date(d1.getFullYear(), d1.getMonth() + 1, 1);
+  let d3 = mo(s3, k[2]); if (d3 <= d2) d3 = new Date(d2.getFullYear(), d2.getMonth() + 1, 1);
+  return { e, dis, grad, d1, d2, d3, b, std: [s1, s2, s3] };
 }
 let hoC = null;
 function rankMark(r) {
@@ -1526,7 +1532,14 @@ function switchTab(t) {
 
 /* ---------- 설정 ---------- */
 function setBr(k) { setBranchV = k; applyTheme(k); Object.keys(BR).forEach(b => q('sb-' + b).className = 'py-2 rounded-lg border-2 font-bold text-[11px] ' + (b === k ? 'border-[var(--mil-green)] bg-[var(--mil-green-light)] text-[var(--mil-green)]' : 'border-[#E5E8EB] bg-[#F5F6F8] text-[#8B95A1]')); autoD(); }
-function autoD() { const e = q('set-enlist').value; if (e) q('set-discharge').value = ymd(calcDischarge(pd(e), setBranchV)); }
+let setEarlyV = [0, 0, 0];
+function earlyUI() {
+  const box = q('set-early'); if (!box) return; const e = q('set-enlist').value, d = q('set-discharge').value;
+  let I = null; try { if (e && d) I = milInfo({ enlist_date: e, discharge_date: d, branch: setBranchV, promo_early: setEarlyV.join(',') }); } catch (x) { }
+  const f = t => t ? `${t.getFullYear()}.${String(t.getMonth() + 1).padStart(2, '0')}.${String(t.getDate()).padStart(2, '0')}` : '-';
+  box.innerHTML = ['일병', '상병', '병장'].map((r, i) => `<div class="bg-[#F5F6F8] rounded-xl px-3 py-2.5 mb-1.5"><div class="flex items-center justify-between mb-2"><b class="text-[13px]">${r} 진급</b><span class="text-[11.5px] font-bold ${setEarlyV[i] ? 'text-[#3182F6]' : 'text-[#8B95A1]'}">${I ? (setEarlyV[i] ? `<s class="text-[#B0B8C1] font-medium mr-1">${f(I.std[i])}</s>` : '') + f([I.d1, I.d2, I.d3][i]) : ''}</span></div><div class="grid grid-cols-4 gap-1">${[0, 1, 2, 3].map(m => `<button type="button" onclick="setEarlyV[${i}]=${m};earlyUI()" class="py-1.5 rounded-lg text-[12px] font-bold ${setEarlyV[i] === m ? 'bg-[#191F28] text-white' : 'bg-white text-[#4E5968] border border-[#E5E8EB]'}">${m ? m + '개월 빨리' : '정상'}</button>`).join('')}</div></div>`).join('');
+}
+function autoD() { const e = q('set-enlist').value; if (e) q('set-discharge').value = ymd(calcDischarge(pd(e), setBranchV)); earlyUI(); }
 let thTmp = {};
 const SET_TITLES = { main: '설정', profile: '프로필', couple: '커플 연동', service: '복무 정보', unit: '자대 등록', theme: '캐릭터 테마', account: '계정' };
 let setPage = 'main';
@@ -1553,7 +1566,7 @@ function openSettings() {
   const isM = me.gender === 'M'; q('my-couple-code').innerText = me.code || '-'; const linked = !!me.partner_id;
   q('couple-link-ui').classList.toggle('hidden', linked); q('couple-linked-ui').classList.toggle('hidden', !linked); q('love-box').classList.toggle('hidden', !linked);
   ['set-service-form', 'set-unit-form'].forEach(i => q(i).classList.toggle('hidden', !isM)); ['set-service-note', 'set-unit-note'].forEach(i => q(i).classList.toggle('hidden', isM));
-  if (isM) { q('set-enlist').value = me.enlist_date || ''; setBr(me.branch || 'army'); q('set-discharge').value = me.discharge_date || ''; q('set-unit-name').value = me.unit_name || ''; q('set-unit-addr').value = me.unit_addr || ''; picks.unit = me.unit_lat ? { label: me.unit_addr || '', name: me.unit_addr || '', lat: me.unit_lat, lng: me.unit_lng } : null; }
+  if (isM) { q('set-enlist').value = me.enlist_date || ''; setBr(me.branch || 'army'); q('set-discharge').value = me.discharge_date || ''; setEarlyV = earlyOf(me); earlyUI(); q('set-unit-name').value = me.unit_name || ''; q('set-unit-addr').value = me.unit_addr || ''; picks.unit = me.unit_lat ? { label: me.unit_addr || '', name: me.unit_addr || '', lat: me.unit_lat, lng: me.unit_lng } : null; }
   q('settings-theme-bf').classList.toggle('hidden', !isM); q('settings-theme-gf').classList.toggle('hidden', isM);
   thTmp = { bf: me.bf_theme, gf: me.gf_theme }; cTh('bf', thTmp.bf, true); cTh('gf', thTmp.gf, true);
   const em = (session && session.user && session.user.email) || ''; q('set-email').innerText = em; q('set-acc-email').innerText = em; q('set-name').innerText = me.nickname || (isM ? '🪖 군인' : '💕 곰신'); q('set-nick').value = me.nickname || ''; q('set-love').value = me.love_date || '';
@@ -2247,6 +2260,7 @@ async function saveS() {
   const upd = { bf_theme: thTmp.bf, gf_theme: thTmp.gf };
   if (me.gender === 'M') { const e = q('set-enlist').value, d = q('set-discharge').value; if (!e || !d) return showAlert('알림', '입대일/전역일을 확인해주세요.'); Object.assign(upd, { enlist_date: e, discharge_date: d, branch: setBranchV }); }
   const { error } = await sb.from('profiles').update(upd).eq('id', me.id); if (error) return showAlert('오류', esc(error.message));
+  if (me.gender === 'M') { const pe = setEarlyV.join(','); if (pe !== earlyOf(me).join(',')) { const r2 = await sb.from('profiles').update({ promo_early: pe }).eq('id', me.id); if (r2.error) showAlert('조기진급', '조기진급을 저장하려면 schema_plus38.sql을 먼저 실행해주세요.'); else me.promo_early = pe; } }
   await loadAll(false); render(true); setGo('main');
 }
 async function linkC() {
