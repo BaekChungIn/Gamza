@@ -447,7 +447,7 @@ function mtFit(txt, W, H, max, vert, maxL = 3) {
 function mtCell(key, txt, TW, fix) {
   const p = MT_POS[key], W = TW * p[2] / 100, H = TW * (1260 / 1920) * p[3] / 100, big = key === 'r' || key === 'g', vert = key === 'd' && [...txt].length <= 9;
   let f = mtFit(txt || '', W, H, big ? 22 : 15, vert);
-  if (fix) { const n = Math.max(1, [...(txt || '').replace(/\s/g, '')].length); let L = 1; while (L < 2 && Math.ceil(n / L) * fix > W * 1.22 * 1.04) L++; f = { fs: fix, L }; }
+  if (fix) { const n = Math.max(1, [...(txt || '').replace(/\s/g, '')].length); let L = 1; while (L < 3 && Math.ceil(n / L) * fix > W * 1.4 * 1.04) L++; f = { fs: fix, L }; }
   /* 띄어쓰기 없는 긴 이름은 줄마다 글자 수를 고르게 나눠요 (계란후라/이 → 계란후/라이) */
   let html = E(txt); if (txt && f.L > 1 && !/·/.test(txt)) { const c = [...txt.replace(/\s/g, '')], per = Math.ceil(c.length / f.L), out = []; for (let i = 0; i < c.length; i += per) out.push(E(c.slice(i, i + per).join(''))); html = out.join('<br>'); }
   return `<div class="mt-c${txt ? '' : ' dim'}" style="left:${p[0]}%;top:${p[1]}%;width:${p[2]}%;height:${p[3]}%"><span style="font-size:${f.fs.toFixed(1)}px;${/·/.test(txt || '') ? '-webkit-line-clamp:' + f.L : 'display:block;white-space:nowrap'}${vert ? ';writing-mode:vertical-rl;letter-spacing:1px' : ''}">${html}</span></div>`;
@@ -468,7 +468,8 @@ window.mealTray = async function () {
   let r = {}; try { const M = await loadUnit(u, date); r = M[date] || {}; } catch (e) { }
   const P = mtPick(r[m]), has = (r[m] || []).length;
   /* 반찬 4칸은 글자 크기를 똑같이 맞춰요 */
-  const sk = ['s1', 's2', 's3', 's4'], fx = Math.max(5, Math.min(...sk.filter(k => P[k]).map(k => { const p = MT_POS[k]; return mtFit(P[k], TW * p[2] / 100 * 1.22, TW * (1260 / 1920) * p[3] / 100, 15, false, 2).fs; }), 15));
+  const sk = ['s1', 's2', 's3', 's4'], SW = (k) => TW * MT_POS[k][2] / 100 * 1.4, SH = (k) => TW * (1260 / 1920) * MT_POS[k][3] / 100 * 1.25;
+  const fx = Math.max(7.5, Math.min(14, ...sk.filter(k => P[k]).map(k => mtFit(P[k], SW(k), SH(k), 14, false, 3).fs)));
   draw(has ? sk.map(k => mtCell(k, P[k], TW, fx)).join('') + ['k', 'd', 'r', 'g'].map(k => mtCell(k, P[k], TW)).join('') : mtCell('r', '식단 없음', TW));
 };
 
