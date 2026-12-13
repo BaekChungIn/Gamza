@@ -118,6 +118,9 @@ svg.sf-icon{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;st
 @keyframes zdIn{from{opacity:0}}@keyframes zdOut{to{opacity:0}}@keyframes zdPop{from{transform:scale(.9);opacity:0}}
 .th-lock{position:absolute;top:6px;right:6px;display:inline-flex;align-items:center;gap:3px;font-size:10.5px;font-weight:800;padding:3px 7px 3px 4px;border-radius:999px;background:rgba(255,255,255,.92);color:#191F28;box-shadow:0 1px 4px rgba(0,0,0,.15)}.th-lock .zp-mug{width:13px;height:13px}
 @keyframes chIn{from{opacity:0;transform:scale(.92)}to{opacity:1;transform:none}}
+
+input[type=date].inp,input[type=date].ad-in{-webkit-appearance:none;appearance:none;display:block;width:100%;max-width:100%;min-width:0;box-sizing:border-box;text-align:left}
+input[type=date]::-webkit-date-and-time-value{text-align:left}
 </style>
 <style>
 .swp{position:absolute;inset:0;display:flex;flex-direction:column;background:#fff}
@@ -1615,7 +1618,7 @@ async function saveLove() {
 async function saveNick() {
   const v = q('set-nick').value.trim().slice(0, 12), { error } = await sb.from('profiles').update({ nickname: v || null }).eq('id', me.id);
   if (error) return showAlert('오류', esc(error.message) + '<br><br>schema_nickname.sql 과 schema_love.sql 을 실행했는지 확인하세요.');
-  const bd = q('set-bday').value || null; if (bd !== (me.birthday || null)) { const r = await sb.from('profiles').update({ birthday: bd }).eq('id', me.id); if (r.error) showAlert('생일', '생일을 저장하려면 schema_plus39.sql을 먼저 실행해주세요.'); }
+  const bd = q('set-bday').value || null; if (bd !== (me.birthday || null)) { const r = await sb.from('profiles').update({ birthday: bd }).eq('id', me.id); if (r.error) showAlert('생일 저장 실패', esc(r.error.message) + '<br><br>schema_plus40.sql을 실행했는지 확인해주세요.'); else { me.birthday = bd; setTimeout(bdayCheck, 400); } }
   await loadAll(false); render(true); setGo('main');
 }
 function openProfileSet() { openSettings(); setGo('profile'); }
@@ -2296,7 +2299,7 @@ async function saveS() {
   const upd = { bf_theme: thTmp.bf, gf_theme: thTmp.gf };
   if (me.gender === 'M') { const e = q('set-enlist').value, d = q('set-discharge').value; if (!e || !d) return showAlert('알림', '입대일/전역일을 확인해주세요.'); Object.assign(upd, { enlist_date: e, discharge_date: d, branch: setBranchV }); }
   const { error } = await sb.from('profiles').update(upd).eq('id', me.id); if (error) return showAlert('오류', esc(error.message));
-  if (me.gender === 'M') { const pe = setEarlyV.join(','); if (pe !== earlyOf(me).join(',')) { const r2 = await sb.from('profiles').update({ promo_early: pe }).eq('id', me.id); if (r2.error) showAlert('조기진급', '조기진급을 저장하려면 schema_plus38.sql을 먼저 실행해주세요.'); else me.promo_early = pe; } }
+  if (me.gender === 'M') { const pe = setEarlyV.join(','); if (pe !== earlyOf(me).join(',')) { const r2 = await sb.from('profiles').update({ promo_early: pe }).eq('id', me.id); if (r2.error) showAlert('조기진급 저장 실패', esc(r2.error.message) + '<br><br>schema_plus40.sql을 실행했는지 확인해주세요.'); else me.promo_early = pe; } }
   await loadAll(false); render(true); setGo('main');
 }
 async function linkC() {
