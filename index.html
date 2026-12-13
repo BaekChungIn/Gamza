@@ -584,6 +584,7 @@ svg.sf-icon{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;st
   <div class="space-y-4">
    <div id="ob-gender-box" class="hidden"><label class="text-[13px] font-bold text-[#4E5968] block mb-2">나는</label>
     <div class="flex gap-2"><button id="ob-g-M" onclick="obGender('M')" class="flex-1 py-3 rounded-xl border-2 border-[#E5E8EB] bg-[#F5F6F8] text-[#8B95A1] font-bold text-[13px]">남자 (군인)</button><button id="ob-g-F" onclick="obGender('F')" class="flex-1 py-3 rounded-xl border-2 border-[#E5E8EB] bg-[#F5F6F8] text-[#8B95A1] font-bold text-[13px]">여자 (곰신)</button><button id="ob-g-S" onclick="obGender('S')" class="flex-1 py-3 rounded-xl border-2 border-[#E5E8EB] bg-[#F5F6F8] text-[#8B95A1] font-bold text-[13px]">팬 (MY스타)</button></div></div>
+   <div><label class="text-[13px] font-bold text-[#4E5968] block mb-2">생일 🎂</label><input type="date" id="ob-birthday" class="inp font-bold"><p class="text-[11px] text-[#8B95A1] mt-1.5">생일엔 짬타이거가 축하해줘요. 설정 › 프로필에서 바꿀 수 있어요.</p></div>
    <div id="ob-soldier-box" class="space-y-4 hidden">
     <div><label class="text-[13px] font-bold text-[#4E5968] block mb-2">군 분류</label><div class="grid gap-2" id="ob-branches"></div></div>
     <div><label class="text-[13px] font-bold text-[#4E5968] block mb-2">입대일</label><input type="date" id="ob-enlist-date" class="inp font-bold"></div>
@@ -762,7 +763,7 @@ svg.sf-icon{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;st
    <div class="flex items-center justify-between px-4 py-3"><button onclick="setBack()" class="w-10 h-10 rounded-full bg-[#F5F6F8] text-xl font-bold">‹</button><div id="set-title" class="font-bold text-[17px]">설정</div><div class="w-10"></div></div>
    <div class="flex-1 overflow-y-auto no-scrollbar pb-12">
     <div id="set-p-main"><div class="flex items-center gap-4 px-5 py-4"><div id="set-avatar" class="w-16 h-16 rounded-full bg-[#E1E1E1] overflow-hidden flex items-center justify-center flex-shrink-0"></div><div class="flex-1 min-w-0"><div id="set-name" class="font-extrabold text-[18px]"></div><div id="set-email" class="text-[13px] text-[#8B95A1] truncate"></div></div><button onclick="setGo('profile')" class="border border-[#E5E8EB] rounded-full px-3.5 py-1.5 text-[12px] font-bold">관리</button></div><div id="set-rows"></div></div>
-    <div id="set-p-profile" class="hidden px-5 pt-2"><div class="flex items-center gap-4 mb-6"><div id="set-ava2" class="w-20 h-20 rounded-full bg-[#E1E1E1] overflow-hidden flex items-center justify-center flex-shrink-0"></div><div class="space-y-2"><label class="inline-block bg-[#191F28] text-white rounded-xl px-4 py-2.5 text-[13px] font-bold cursor-pointer">📷 사진 선택<input type="file" accept="image/*" class="hidden" onchange="pickAvatar(this)"></label><button onclick="removeAvatar()" class="block text-[12px] text-[#8B95A1] underline">기본 캐릭터로 되돌리기</button></div></div><label class="text-[12px] font-bold text-[#4E5968] block mb-2">이름 또는 별명</label><input id="set-nick" maxlength="12" placeholder="예) 백충인, 감자돌이" class="inp mb-2"><p class="text-[11px] text-[#8B95A1] mb-5">홈 화면 프로필에 표시되고, 연동된 상대에게도 보여요. (최대 12자)</p><button onclick="saveNick()" class="w-full bg-[#191F28] text-white py-3.5 rounded-xl font-bold text-[15px]">저장</button></div>
+    <div id="set-p-profile" class="hidden px-5 pt-2"><div class="flex items-center gap-4 mb-6"><div id="set-ava2" class="w-20 h-20 rounded-full bg-[#E1E1E1] overflow-hidden flex items-center justify-center flex-shrink-0"></div><div class="space-y-2"><label class="inline-block bg-[#191F28] text-white rounded-xl px-4 py-2.5 text-[13px] font-bold cursor-pointer">📷 사진 선택<input type="file" accept="image/*" class="hidden" onchange="pickAvatar(this)"></label><button onclick="removeAvatar()" class="block text-[12px] text-[#8B95A1] underline">기본 캐릭터로 되돌리기</button></div></div><label class="text-[12px] font-bold text-[#4E5968] block mb-2">이름 또는 별명</label><input id="set-nick" maxlength="12" placeholder="예) 백충인, 감자돌이" class="inp mb-2"><p class="text-[11px] text-[#8B95A1] mb-5">홈 화면 프로필에 표시되고, 연동된 상대에게도 보여요. (최대 12자)</p><label class="text-[12px] font-bold text-[#4E5968] block mb-2">생일 🎂</label><input type="date" id="set-bday" class="inp mb-2"><p class="text-[11px] text-[#8B95A1] mb-5">생일엔 짬타이거가 축하해줘요. 연동된 상대에게도 생일을 알려줘요.</p><button onclick="saveNick()" class="w-full bg-[#191F28] text-white py-3.5 rounded-xl font-bold text-[15px]">저장</button></div>
     <div id="set-p-couple" class="hidden px-5 pt-2"><div id="couple-link-ui"><div class="bg-[#FFF0F3] p-4 rounded-xl flex justify-between items-center mb-3"><span class="text-[13px] font-semibold text-[#D94867]">나의 연결 코드</span><span id="my-couple-code" class="font-black text-[#D94867] tracking-widest text-[16px] select-text">-</span></div><p class="text-[12px] text-[#8B95A1] mb-3">내 코드를 연인에게 알려주거나, 연인의 코드를 아래에 입력하면 연동돼요.</p><div class="flex gap-2"><input id="partner-code-input" maxlength="6" placeholder="상대방 코드 6자리" class="flex-1 bg-white border border-[#E5E8EB] rounded-xl px-3 py-3 text-[14px] outline-none uppercase"><button onclick="linkC()" class="bg-[#191F28] text-white px-5 rounded-xl font-bold text-[13px]">연결</button></div></div>
      <div id="couple-linked-ui" class="hidden bg-[var(--mil-green-light)] p-5 rounded-xl text-center border border-[var(--mil-border)]"><div class="text-[15px] font-bold text-[var(--mil-green)]">✅ 연동 중이에요</div><button onclick="unlinkC()" class="text-[12px] text-[#8B95A1] underline mt-2">연동 해제</button></div><div id="love-box" class="hidden mt-6"><label class="text-[12px] font-bold text-[#4E5968] block mb-2">사귄 날짜 💑</label><input type="date" id="set-love" class="inp mb-2"><p class="text-[11px] text-[#8B95A1] mb-4">둘 중 한 명이 설정하면 홈에 사귄 지 며칠째인지 보여요. 각자 다르게 입력하면 자기 화면에는 자기가 입력한 날짜가 보여요.</p><button onclick="saveLove()" class="w-full bg-[#191F28] text-white py-3.5 rounded-xl font-bold text-[15px]">저장</button></div></div>
     <div id="set-p-service" class="hidden px-5 pt-2"><div id="set-service-note" class="hidden text-[13px] text-[#8B95A1] bg-[#F5F6F8] rounded-xl p-4">복무 정보는 군인 계정에서 설정해요. 연동하면 남자친구의 정보가 홈에 보여요.</div>
@@ -1307,7 +1308,7 @@ async function bootRun() {
   await loadAll(true);
   if (!me) return;
   if (!me.onboarded) return showOnboarding();
-  initUI(); render(true); subscribe(); flushPend(); deepLink();
+  initUI(); render(true); subscribe(); flushPend(); deepLink(); setTimeout(bdayCheck, 900);
   if (!csDone()) setTimeout(consentAsk, 900);
 }
 
@@ -1326,7 +1327,7 @@ function obRefresh() { q('ob-soldier-box').classList.toggle('hidden', obG !== 'M
 async function completeOnboarding() {
   if (!obG) return showAlert('알림', '회원 종류를 선택해주세요.');
   if (!csDone()) { const c = csGet('ob'); if (!c.ok) return showAlert('알림', '[필수] 약관 항목에 모두 동의해주세요.'); if (!(await csWrite(c))) return showAlert('오류', '동의 내용을 저장하지 못했어요. 다시 시도해주세요.'); }
-  const upd = { gender: obG, onboarded: true };
+  const upd = { gender: obG, onboarded: true }, bd = q('ob-birthday').value;
   if (obG === 'M') {
     const e = q('ob-enlist-date').value; if (!e) return showAlert('알림', '입대일을 선택해주세요.');
     upd.branch = obBranch; upd.enlist_date = e; upd.discharge_date = ymd(calcDischarge(pd(e), obBranch));
@@ -1335,7 +1336,8 @@ async function completeOnboarding() {
   if (obG === 'M' || obG === 'F') { pick = await charPick(obG, obG === 'M' ? me.bf_theme : me.gf_theme); if (!pick) return; if (obG === 'M') upd.bf_theme = pick; else upd.gf_theme = pick; }
   const { error } = await sb.from('profiles').update(upd).eq('id', me.id);
   if (error) return showAlert('오류', esc(error.message));
-  q('onboarding-modal').classList.add('hidden'); await loadAll(true); initUI(); render(true); subscribe();
+  if (bd) { const r = await sb.from('profiles').update({ birthday: bd }).eq('id', me.id); if (!r.error) me.birthday = bd; }
+  q('onboarding-modal').classList.add('hidden'); await loadAll(true); initUI(); render(true); subscribe(); setTimeout(bdayCheck, 1200);
   if (pick) { const C = CHARS[obG].find(x => x[0] === pick); popPush({ name: C[1], title: `${C[1]}${hasBat(C[1]) ? '과' : '와'} 함께해요!`, sub: '선택한 캐릭터로 기본 프로필이 설정되어요\n설정 > 테마에서 언제든 바꿀 수 있어요', badge: C[1], bc: obG === 'F' ? '#E86F95' : 'var(--mil-green)', img: C[2] }); }
   if (obG === 'S' && !me.star_id) setTimeout(() => starFlow(), 350);
 }
@@ -1482,6 +1484,39 @@ function bfImg(theme, r) {
 }
 
 /* ---------- 메인 렌더 ---------- */
+/* ---------- 생일 축하 (짬타이거) ---------- */
+function isBday(b, d = new Date()) { if (!b) return false; const [, m, dd] = String(b).split('-').map(Number), M = d.getMonth() + 1, D = d.getDate();
+  if (m === M && dd === D) return true; const leap = y => (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0; return m === 2 && dd === 29 && !leap(d.getFullYear()) && M === 2 && D === 28; }
+function bdayCheck() {
+  if (!me) return; const t = new Date(), key = 'zt_bd_' + t.getFullYear() + '-' + (t.getMonth() + 1) + '-' + t.getDate(); let seen = {}; try { seen = JSON.parse(localStorage.getItem(key) || '{}'); } catch (e) { }
+  const who = []; if (isBday(me.birthday, t)) who.push({ id: me.id, self: true, name: me.nickname });
+  if (typeof partner !== 'undefined' && partner && isBday(partner.birthday, t)) who.push({ id: partner.id, self: false, name: partner.nickname || (partner.gender === 'M' ? '남자친구' : '여자친구') });
+  const w = who.find(x => !seen[x.id]); if (!w) return; seen[w.id] = 1; try { localStorage.setItem(key, JSON.stringify(seen)); } catch (e) { }
+  bdayShow(w);
+}
+function bdayShow(w) {
+  if (!q('bd-css')) { const st = document.createElement('style'); st.id = 'bd-css'; st.textContent = `.bd-ov{position:fixed;inset:0;z-index:10000;background:linear-gradient(180deg,#FFF7E8 0%,#FFEAF1 60%,#EAF3FF 100%);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:calc(env(safe-area-inset-top) + 24px) 24px calc(env(safe-area-inset-bottom) + 24px);overflow:hidden;opacity:0;transition:opacity .35s}.bd-ov.in{opacity:1}
+.bd-cd{position:relative;z-index:2;width:100%;max-width:440px;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.bd-cd img{width:min(86vw,400px);display:block;margin-bottom:10px;opacity:0;transform:translateY(40px) scale(.8);transition:all .7s cubic-bezier(.2,1.4,.4,1) .15s}.bd-ov.in .bd-cd img{opacity:1;transform:none;animation:bdBob 2.4s ease-in-out 1s infinite}
+.bd-cd h3{font-size:26px;font-weight:900;color:#191F28;margin:4px 0 8px;letter-spacing:-.5px;opacity:0;transform:scale(.7);transition:all .55s cubic-bezier(.2,1.6,.4,1) .55s}.bd-ov.in .bd-cd h3{opacity:1;transform:none}
+.bd-cd p{font-size:15px;color:#4E5968;line-height:1.6;margin:0;opacity:0;transition:opacity .5s .85s}.bd-ov.in .bd-cd p{opacity:1}
+.bd-ov>button{position:relative;z-index:2;width:100%;max-width:440px;height:56px;border-radius:18px;border:0;background:#191F28;color:#fff;font-size:16.5px;font-weight:800;flex:none}
+.bd-cf{position:absolute;top:-20px;z-index:1;width:9px;height:15px;border-radius:2px;opacity:.95;animation:bdFall linear infinite}
+@keyframes bdBob{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-8px) rotate(2deg)}}
+@keyframes bdFall{0%{transform:translateY(0) rotate(0)}100%{transform:translateY(110vh) rotate(720deg)}}`; document.head.appendChild(st); }
+  const nm = esc(w.name || ''), ov = document.createElement('div'); ov.className = 'bd-ov';
+  const title = w.self ? `${nm ? nm + '님, ' : ''}생일 축하해요! 🎂` : `오늘은 ${nm}님 생일이에요! 🎂`;
+  const sub = w.self ? '짬타이거가 제일 먼저 축하하러 왔어요!<br>오늘 하루는 누구보다 행복하길 바라요 🎉' : '짬타이거랑 같이 축하 한마디 남겨볼까요?<br>오늘 꼭 생일 축하한다고 말해주세요 💕';
+  /* 계급별 짬타이거 : 생일인 사람이 군인이면 그 사람 계급, 곰신·팬이면 연동된 군인 계급 (없으면 병장) */
+  let rk = 4; try { const who = w.self ? me : partner, sol = who && who.gender === 'M' && who.enlist_date ? who : (typeof S_ === 'function' ? S_() : null);
+    if (sol && sol.enlist_date && sol.discharge_date) { const r = rankOf(sol, Date.now()).r; rk = { '훈련병': 1, '이병': 1, '일병': 2, '상병': 3, '병장': 4 }[r] || 4; } } catch (e) { }
+  ov.innerHTML = `<div class="bd-cd"><img src="tiger_bday${rk}.webp?v=1" alt=""><h3>${title}</h3><p>${sub}</p></div><button type="button">${w.self ? '고마워요!' : '축하하러 갈게요'}</button>`;
+  const cd = ov.firstElementChild, C = ['#FF5E62', '#FFC43D', '#4AAAFF', '#60C882', '#BA78FF'];
+  for (let i = 0; i < 60; i++) { const f = document.createElement('i'); f.className = 'bd-cf'; f.style.cssText = `left:${Math.random() * 100}%;background:${C[i % 5]};animation-duration:${3 + Math.random() * 3}s;animation-delay:${-Math.random() * 5}s;${i % 3 ? '' : 'border-radius:50%;width:10px;height:10px;'}`; ov.appendChild(f); }
+  document.body.appendChild(ov); requestAnimationFrame(() => ov.classList.add('in'));
+  const close = () => { ov.classList.remove('in'); setTimeout(() => ov.remove(), 300); };
+  ov.querySelector('.bd-ov>button, button').onclick = close;
+}
 const S_ = () => me.gender === 'M' ? me : (partner && partner.gender === 'M' ? partner : null);
 const G_ = () => me.gender === 'F' ? me : (partner && partner.gender === 'F' ? partner : null);
 function render(full) {
@@ -1569,7 +1604,7 @@ function openSettings() {
   if (isM) { q('set-enlist').value = me.enlist_date || ''; setBr(me.branch || 'army'); q('set-discharge').value = me.discharge_date || ''; setEarlyV = earlyOf(me); earlyUI(); q('set-unit-name').value = me.unit_name || ''; q('set-unit-addr').value = me.unit_addr || ''; picks.unit = me.unit_lat ? { label: me.unit_addr || '', name: me.unit_addr || '', lat: me.unit_lat, lng: me.unit_lng } : null; }
   q('settings-theme-bf').classList.toggle('hidden', !isM); q('settings-theme-gf').classList.toggle('hidden', isM);
   thTmp = { bf: me.bf_theme, gf: me.gf_theme }; cTh('bf', thTmp.bf, true); cTh('gf', thTmp.gf, true);
-  const em = (session && session.user && session.user.email) || ''; q('set-email').innerText = em; q('set-acc-email').innerText = em; q('set-name').innerText = me.nickname || (isM ? '🪖 군인' : '💕 곰신'); q('set-nick').value = me.nickname || ''; q('set-love').value = me.love_date || '';
+  const em = (session && session.user && session.user.email) || ''; q('set-email').innerText = em; q('set-acc-email').innerText = em; q('set-name').innerText = me.nickname || (isM ? '🪖 군인' : '💕 곰신'); q('set-nick').value = me.nickname || ''; if (q('set-bday')) q('set-bday').value = me.birthday || ''; q('set-love').value = me.love_date || '';
   q('set-avatar').innerHTML = myAvatarHTML(); q('set-ava2').innerHTML = myAvatarHTML();
   setGo('main'); openM('modal-settings');
 }
@@ -1580,6 +1615,7 @@ async function saveLove() {
 async function saveNick() {
   const v = q('set-nick').value.trim().slice(0, 12), { error } = await sb.from('profiles').update({ nickname: v || null }).eq('id', me.id);
   if (error) return showAlert('오류', esc(error.message) + '<br><br>schema_nickname.sql 과 schema_love.sql 을 실행했는지 확인하세요.');
+  const bd = q('set-bday').value || null; if (bd !== (me.birthday || null)) { const r = await sb.from('profiles').update({ birthday: bd }).eq('id', me.id); if (r.error) showAlert('생일', '생일을 저장하려면 schema_plus39.sql을 먼저 실행해주세요.'); }
   await loadAll(false); render(true); setGo('main');
 }
 function openProfileSet() { openSettings(); setGo('profile'); }
