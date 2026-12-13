@@ -1499,12 +1499,12 @@ function bdayCheck() {
 }
 function bdayShow(w) {
   if (!q('bd-css')) { const st = document.createElement('style'); st.id = 'bd-css'; st.textContent = `.bd-ov{position:fixed;inset:0;z-index:10000;background:linear-gradient(180deg,#FFF7E8 0%,#FFEAF1 60%,#EAF3FF 100%);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:calc(env(safe-area-inset-top) + 24px) 24px calc(env(safe-area-inset-bottom) + 24px);overflow:hidden;opacity:0;transition:opacity .35s}.bd-ov.in{opacity:1}
-.bd-cd{position:relative;z-index:2;width:100%;max-width:440px;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.bd-cd{position:relative;z-index:3;width:100%;max-width:440px;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
 .bd-cd img{width:min(86vw,400px);display:block;margin-bottom:10px;opacity:0;transform:translateY(40px) scale(.8);transition:all .7s cubic-bezier(.2,1.4,.4,1) .15s}.bd-ov.in .bd-cd img{opacity:1;transform:none;animation:bdBob 2.4s ease-in-out 1s infinite}
 .bd-cd h3{font-size:26px;font-weight:900;color:#191F28;margin:4px 0 8px;letter-spacing:-.5px;opacity:0;transform:scale(.7);transition:all .55s cubic-bezier(.2,1.6,.4,1) .55s}.bd-ov.in .bd-cd h3{opacity:1;transform:none}
-.bd-cd p{font-size:15px;color:#4E5968;line-height:1.6;margin:0;opacity:0;transition:opacity .5s .85s}.bd-ov.in .bd-cd p{opacity:1}
+.bd-cd p{font-size:15px;color:#333D4B;line-height:1.6;margin:0;padding:12px 16px;background:rgba(255,255,255,.82);border-radius:18px;max-height:34vh;overflow-y:auto;-webkit-overflow-scrolling:touch;word-break:keep-all;opacity:0;transition:opacity .5s .85s}.bd-ov.in .bd-cd p{opacity:1}
 .bd-ov>button{position:relative;z-index:2;width:100%;max-width:440px;height:56px;border-radius:18px;border:0;background:#191F28;color:#fff;font-size:16.5px;font-weight:800;flex:none}
-.bd-cf{position:absolute;top:-20px;z-index:1;width:9px;height:15px;border-radius:2px;opacity:.95;animation:bdFall linear infinite}
+.bd-cf{position:absolute;top:-20px;z-index:0;pointer-events:none;width:9px;height:15px;border-radius:2px;opacity:.95;animation:bdFall linear infinite}
 @keyframes bdBob{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-8px) rotate(2deg)}}
 @keyframes bdFall{0%{transform:translateY(0) rotate(0)}100%{transform:translateY(110vh) rotate(720deg)}}`; document.head.appendChild(st); }
   const nm = esc(w.name || ''), ov = document.createElement('div'); ov.className = 'bd-ov';
