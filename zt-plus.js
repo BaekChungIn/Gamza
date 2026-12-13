@@ -1645,9 +1645,10 @@ async function zpRankCheck() {
   /* 진급 축하 · 생일 축하 화면이 먼저 끝나길 기다려요 */
   const busy = () => { const m = document.getElementById('modal-pop'); return (m && !m.classList.contains('hidden')) || document.querySelector('.bd-ov') || document.querySelector('.rk-ov'); };
   for (let t = 0; t < 240 && busy(); t++) await new Promise(res => setTimeout(res, 500));
-  zpRankShow(r, miss.length > 1 && r > 1);
+  zpRankShow(Math.max(...miss), miss.length > 1, r);
 }
-function zpRankShow(r, all) {
+function zpRankShow(r, all, rc) {
+  rc = rc || r; /* 보여줄 계급장 = 아직 안 받은 것 중 가장 높은 것 · 받기는 지금 계급까지 */
   if (!document.getElementById('rk-css')) { const st = document.createElement('style'); st.id = 'rk-css'; st.textContent = `
 .rk-ov{position:fixed;inset:0;z-index:10001;background:linear-gradient(180deg,#FFF7E8 0%,#FFEAF1 60%,#EAF3FF 100%);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:calc(env(safe-area-inset-top) + 24px) 24px calc(env(safe-area-inset-bottom) + 24px);overflow:hidden;opacity:0;transition:opacity .35s;color:#191F28}
 .rk-ov.in{opacity:1}
@@ -1678,23 +1679,23 @@ function zpRankShow(r, all) {
 @keyframes rkFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
 @keyframes rkTw{0%,100%{opacity:.15;transform:scale(.6)}50%{opacity:1;transform:scale(1.3)}}`; document.head.appendChild(st); }
   const id = 'rk_' + r, a = typeof zpPAsp === 'function' ? zpPAsp(id, { _br: me.branch }) : .8, brEq = { _br: me.branch }, art = typeof zpPatchArt === 'function' && zp.spr && zp.spr.c ? zpPatchArt(id, brEq) : '', brN = (typeof BR !== 'undefined' && BR[me.branch] && BR[me.branch].n) || '';
-  const nm = (me.nickname || '군인') + '님', first = r === 1;
+  const nm = (me.nickname || '군인') + '님', first = rc === 1, late = r < rc;
   const ov = document.createElement('div'); ov.className = 'rk-ov';
   ov.innerHTML = `<div class="rk-st"><div class="rk-rays"></div>${Array.from({ length: 10 }, (_, i) => `<i class="rk-sp" style="left:${8 + Math.random() * 84}%;top:${6 + Math.random() * 84}%;animation-delay:${(i * .23).toFixed(2)}s"></i>`).join('')}
-    <img class="rk-tg" src="${ZP_RKF[r]}" alt=""><i class="rk-poof"></i><div class="rk-bd" style="aspect-ratio:${a}">${art || `<div style="width:100%;height:100%;border-radius:10px;background:#5A6B3E"></div>`}</div></div>
-    <div class="rk-h">${first ? '입대를 환영해요!' : '축하합니다!'}</div>
-    <div class="rk-t">${first ? `${esc(nm)}, 반가워요` : `${esc(nm)}, ${ZP_RKN[r]} 진급!`}</div>
+    <img class="rk-tg" src="${ZP_RKF[rc]}" alt=""><i class="rk-poof"></i><div class="rk-bd" style="aspect-ratio:${a}">${art || `<div style="width:100%;height:100%;border-radius:10px;background:#5A6B3E"></div>`}</div></div>
+    <div class="rk-h">${first ? '입대를 환영해요!' : late ? '짬타이거 보급' : '축하합니다!'}</div>
+    <div class="rk-t">${first ? `${esc(nm)}, 반가워요` : late ? `${esc(nm)}, 계급장이 도착했어요` : `${esc(nm)}, ${ZP_RKN[r]} 진급!`}</div>
     <div class="rk-s"></div><button type="button" class="rk-btn">받기</button>`;
   const CC = ['#FF5E62', '#FFC43D', '#4AAAFF', '#60C882', '#BA78FF']; for (let i = 0; i < 60; i++) { const f = document.createElement('i'); f.className = 'rk-cf'; f.style.cssText = `left:${Math.random() * 100}%;background:${CC[i % 5]};animation-duration:${3 + Math.random() * 3}s;animation-delay:${-Math.random() * 5}s;${i % 3 ? '' : 'border-radius:50%;width:10px;height:10px;'}`; ov.appendChild(f); }
   document.body.appendChild(ov); requestAnimationFrame(() => ov.classList.add('in'));
   const H = ov.querySelector('.rk-h'), T = ov.querySelector('.rk-t'), S = ov.querySelector('.rk-s'), B = ov.querySelector('.rk-btn');
   setTimeout(() => { ov.classList.add('s2'); H.textContent = '진급 보상'; T.innerHTML = `<b>${brN ? brN + ' ' : ''}${ZP_RKN[r]} 계급장</b>을 드립니다`; }, 1700);
-  setTimeout(() => { ov.classList.add('s3'); S.innerHTML = all ? `그동안 못 받은 계급장도 함께 넣어드려요<br>상점 › 내 아이템에서 바로 달 수 있어요` : first ? '진급할 때마다 짬타이거가 새 계급장을 가져다줘요<br>상점 › 내 아이템에서 바로 달 수 있어요' : '상점 › 내 아이템에서 바로 달 수 있어요'; }, 2700);
+  setTimeout(() => { ov.classList.add('s3'); S.innerHTML = late ? '아직 못 받은 계급장을 챙겨왔어요<br>상점 › 내 아이템에서 바로 달 수 있어요' : all ? `그동안 못 받은 계급장도 함께 넣어드려요<br>상점 › 내 아이템에서 바로 달 수 있어요` : first ? '진급할 때마다 짬타이거가 새 계급장을 가져다줘요<br>상점 › 내 아이템에서 바로 달 수 있어요' : '상점 › 내 아이템에서 바로 달 수 있어요'; }, 2700);
   B.onclick = async () => {
     B.disabled = true; B.textContent = '받는 중…';
-    const { data, error } = await sb.rpc('claim_rank', { r });
-    if (error) { B.disabled = false; B.textContent = '다시 받기'; zp.rkBusy = false; return zpToast('계급장을 받지 못했어요 · ' + (error.message || '')); }
-    ((data && data.got) || []).forEach(x => zp.owned.add(x)); for (let i = 1; i <= r; i++) zp.owned.add('rk_' + i);
+    const { data, error } = await sb.rpc('claim_rank', { r: rc });
+    if (error) { B.disabled = false; B.textContent = '다시 받기'; zp.rkBusy = false; return showAlert('계급장을 받지 못했어요', esc(error.message || '잠시 후 다시 시도해주세요.')); }
+    ((data && data.got) || []).forEach(x => zp.owned.add(x)); for (let i = 1; i <= rc; i++) zp.owned.add('rk_' + i);
     ov.classList.remove('in'); setTimeout(() => ov.remove(), 350); zp.rkBusy = false;
     zpToast(`${ZP_RKN[r]} 계급장을 받았어요`);
     try { const el = zpShopEl(); if (el && el.querySelector('.zp-grid')) zpShopRender(el); } catch (e) { }
