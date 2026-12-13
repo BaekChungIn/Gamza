@@ -1506,7 +1506,7 @@ function bdayShow(w) {
 @keyframes bdFall{0%{transform:translateY(0) rotate(0)}100%{transform:translateY(110vh) rotate(720deg)}}`; document.head.appendChild(st); }
   const nm = esc(w.name || ''), ov = document.createElement('div'); ov.className = 'bd-ov';
   const title = w.self ? `${nm ? nm + '님, ' : ''}생일 축하해요! 🎂` : `오늘은 ${nm}님 생일이에요! 🎂`;
-  const sub = w.self ? '짬타이거가 제일 먼저 축하하러 왔어요!<br>오늘 하루는 누구보다 행복하길 바라요 🎉' : '짬타이거랑 같이 축하 한마디 남겨볼까요?<br>오늘 꼭 생일 축하한다고 말해주세요 💕';
+  const sub = w.self && me.bday_msg ? esc(me.bday_msg).replace(/\n/g, '<br>') : w.self ? '짬타이거가 제일 먼저 축하하러 왔어요!<br>오늘 하루는 누구보다 행복하길 바라요 🎉' : '짬타이거랑 같이 축하 한마디 남겨볼까요?<br>오늘 꼭 생일 축하한다고 말해주세요 💕';
   /* 계급별 짬타이거 : 생일인 사람이 군인이면 그 사람 계급, 곰신·팬이면 연동된 군인 계급 (없으면 병장) */
   let rk = 4; try { const who = w.self ? me : partner, sol = who && who.gender === 'M' && who.enlist_date ? who : (typeof S_ === 'function' ? S_() : null);
     if (sol && sol.enlist_date && sol.discharge_date) { const r = rankOf(sol, Date.now()).r; rk = { '훈련병': 1, '이병': 1, '일병': 2, '상병': 3, '병장': 4 }[r] || 4; } } catch (e) { }
@@ -2494,7 +2494,7 @@ async function adUsersView(qs) {
   if (error) { ul.innerHTML = `<div class="py-10 text-center text-[13px] text-[#8B95A1]">${adErr(error)}</div>`; return; }
   adUsers = data || [];
   const GN = { M: '군인', F: '곰신', S: '팬' };
-  ul.innerHTML = adUsers.length ? adUsers.map((u, i) => `<button class="ad-card w-full text-left" onclick="adEdit(${i})"><div class="flex items-center justify-between"><b class="text-[14px]">${esc(u.nickname || '(닉네임 없음)')}</b><span class="text-[11px] font-bold px-2 py-0.5 rounded-md bg-[#F2F4F6] text-[#6B7684]">${GN[u.gender] || '미정'}${u.is_admin ? ' · 관리자' : ''}</span></div><div class="text-[12px] text-[#8B95A1] mt-1 truncate">${esc(u.email || '')}</div><div class="text-[11px] text-[#8B95A1] mt-1">${u.enlist_date ? '입대 ' + u.enlist_date + ' · ' : ''}${u.partner_name ? '연동: ' + esc(u.partner_name) : '미연동'}${u.star_id && starK[u.star_id] ? ' · ⭐ ' + esc(starK[u.star_id].n) : ''}</div></button>`).join('') : '<div class="py-10 text-center text-[13px] text-[#8B95A1]">회원이 없어요</div>';
+  ul.innerHTML = adUsers.length ? adUsers.map((u, i) => `<button class="ad-card w-full text-left" onclick="adEdit(${i})"><div class="flex items-center justify-between"><b class="text-[14px]">${esc(u.nickname || '(닉네임 없음)')}</b><span class="text-[11px] font-bold px-2 py-0.5 rounded-md bg-[#F2F4F6] text-[#6B7684]">${GN[u.gender] || '미정'}${u.is_admin ? ' · 관리자' : ''}</span></div><div class="text-[12px] text-[#8B95A1] mt-1 truncate">${esc(u.email || '')}</div><div class="text-[11px] text-[#8B95A1] mt-1">${u.birthday ? `<span class="${isBday(u.birthday) ? 'text-[#D94867] font-bold' : ''}">🎂 ${u.birthday.slice(5).replace('-', '.')}${isBday(u.birthday) ? ' 오늘 생일!' : ''}${u.bday_msg ? ' ✉️' : ''}</span> · ` : ''}${u.enlist_date ? '입대 ' + u.enlist_date + ' · ' : ''}${u.partner_name ? '연동: ' + esc(u.partner_name) : '미연동'}${u.star_id && starK[u.star_id] ? ' · ⭐ ' + esc(starK[u.star_id].n) : ''}</div></button>`).join('') : '<div class="py-10 text-center text-[13px] text-[#8B95A1]">회원이 없어요</div>';
 }
 function adEdit(i) {
   const u = adUsers[i]; adSel = u; const f = (k, l, t = 'text', v = u[k]) => `<label class="ad-lb">${l}</label><input id="ae-${k}" type="${t}" class="ad-in" value="${esc(v == null ? '' : v)}">`;
@@ -2504,6 +2504,9 @@ function adEdit(i) {
    <label class="ad-lb">군종</label><select id="ae-branch" class="ad-in"><option value="">-</option>${Object.keys(BR).map(k => `<option value="${k}" ${u.branch === k ? 'selected' : ''}>${BR[k].n}</option>`).join('')}</select>
    <div class="grid grid-cols-2 gap-2"><div>${f('enlist_date', '입대일', 'date')}</div><div>${f('discharge_date', '전역일', 'date')}</div></div>
    ${f('unit_name', '부대명')}
+   ${f('birthday', '생일 🎂', 'date')}
+   <label class="ad-lb">생일 축하 메시지 <span class="font-medium text-[#8B95A1]">(비워두면 기본 문구)</span></label><textarea id="ae-bday_msg" maxlength="300" rows="3" class="ad-in" style="height:auto;padding-top:10px;padding-bottom:10px;resize:vertical" placeholder="예) 생일 축하해요! 오늘도 무사히 복무하느라 고생 많았어요 🎂">${esc(u.bday_msg || '')}</textarea>
+   <div class="text-[11px] text-[#8B95A1] -mt-1 mb-1">이 회원의 생일날 짬타이거 축하 화면에 이 메시지가 나와요.</div>
    <label class="ad-lb">MY스타</label><select id="ae-star_id" class="ad-in"><option value="">없음</option>${STARL.map(s => `<option value="${s.id}" ${u.star_id === s.id ? 'selected' : ''}>${esc(s.n)} (${esc(s.g)})</option>`).join('')}</select>
    <label class="ad-lb">처음 설정 완료</label><select id="ae-onboarded" class="ad-in"><option value="true" ${u.onboarded ? 'selected' : ''}>완료</option><option value="false" ${!u.onboarded ? 'selected' : ''}>다시 하기 (다음 접속 때 첫 설정 화면)</option></select>
    <div class="flex gap-2 mt-4"><button id="ae-save" class="ad-btn dark flex-1" onclick="adSave()">저장하기</button>${u.partner_id ? `<button class="ad-btn" onclick="adUnlink()">연동 해제</button>` : ''}</div>
@@ -2522,7 +2525,7 @@ async function adCoin(d) {
   if (adSel.id === me.id && typeof zpSetBal === 'function') zpSetBal(data, true);
 }
 async function adSave() {
-  const u = adSel, patch = {}; ['nickname', 'gender', 'branch', 'enlist_date', 'discharge_date', 'unit_name', 'star_id'].forEach(k => patch[k] = q('ae-' + k).value.trim()); patch.onboarded = q('ae-onboarded').value === 'true';
+  const u = adSel, patch = {}; ['nickname', 'gender', 'branch', 'enlist_date', 'discharge_date', 'unit_name', 'star_id', 'birthday', 'bday_msg'].forEach(k => patch[k] = q('ae-' + k).value.trim()); patch.onboarded = q('ae-onboarded').value === 'true';
   if (patch.enlist_date && !patch.discharge_date && patch.branch) patch.discharge_date = ymd(calcDischarge(pd(patch.enlist_date), patch.branch));
   const b = q('ae-save'); b.innerText = '저장 중…'; const { error } = await sb.rpc('admin_update_user', { uid: u.id, patch });
   if (error) { b.innerText = '저장하기'; return showAlert('저장 실패', adErr(error)); }
