@@ -1649,27 +1649,30 @@ async function zpRankCheck() {
 }
 function zpRankShow(r, all) {
   if (!document.getElementById('rk-css')) { const st = document.createElement('style'); st.id = 'rk-css'; st.textContent = `
-.rk-ov{position:fixed;inset:0;z-index:10001;background:radial-gradient(120% 80% at 50% 38%,#4E5B3A 0%,#2E3825 55%,#1B2216 100%);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:calc(env(safe-area-inset-top) + 24px) 24px calc(env(safe-area-inset-bottom) + 24px);overflow:hidden;opacity:0;transition:opacity .35s;color:#fff}
+.rk-ov{position:fixed;inset:0;z-index:10001;background:linear-gradient(180deg,#FFF7E8 0%,#FFEAF1 60%,#EAF3FF 100%);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:calc(env(safe-area-inset-top) + 24px) 24px calc(env(safe-area-inset-bottom) + 24px);overflow:hidden;opacity:0;transition:opacity .35s;color:#191F28}
 .rk-ov.in{opacity:1}
 .rk-st{position:relative;width:min(80vw,320px);height:min(80vw,320px);display:flex;align-items:center;justify-content:center}
-.rk-rays{position:absolute;inset:-30%;background:repeating-conic-gradient(from 0deg,rgba(255,231,160,.16) 0 10deg,transparent 10deg 20deg);border-radius:50%;-webkit-mask-image:radial-gradient(circle,#000 30%,transparent 68%);mask-image:radial-gradient(circle,#000 30%,transparent 68%);opacity:0;transition:opacity .6s;animation:rkSpin 14s linear infinite}
+.rk-rays{position:absolute;inset:-30%;background:repeating-conic-gradient(from 0deg,rgba(255,196,61,.22) 0 10deg,transparent 10deg 20deg);border-radius:50%;-webkit-mask-image:radial-gradient(circle,#000 30%,transparent 68%);mask-image:radial-gradient(circle,#000 30%,transparent 68%);opacity:0;transition:opacity .6s;animation:rkSpin 14s linear infinite}
 .rk-ov.s2 .rk-rays{opacity:1}
 .rk-tg{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;transition:transform .55s cubic-bezier(.5,0,.75,0),opacity .55s,filter .55s}
 .rk-ov.s2 .rk-tg{transform:scale(.2) translateY(-60px) rotate(-20deg);opacity:0;filter:blur(4px)}
-.rk-poof{position:absolute;left:50%;top:45%;width:14px;height:14px;margin:-7px;border-radius:50%;background:#FFF3C9;opacity:0}
+.rk-poof{position:absolute;left:50%;top:45%;width:14px;height:14px;margin:-7px;border-radius:50%;background:#FFE08A;opacity:0}
 .rk-ov.s2 .rk-poof{animation:rkPoof .7s ease-out .35s forwards}
-.rk-bd{position:relative;width:62%;transform:translateY(70vh) scale(.6);opacity:0;transition:transform .9s cubic-bezier(.2,1.25,.4,1) .55s,opacity .4s .55s;filter:drop-shadow(0 10px 22px rgba(0,0,0,.45)) drop-shadow(0 0 24px rgba(255,226,140,.45))}
+.rk-bd{position:relative;width:62%;transform:translateY(70vh) scale(.6);opacity:0;transition:transform .9s cubic-bezier(.2,1.25,.4,1) .55s,opacity .4s .55s;filter:drop-shadow(0 10px 18px rgba(0,0,0,.22)) drop-shadow(0 0 22px rgba(255,200,80,.5))}
 .rk-ov.s2 .rk-bd{transform:none;opacity:1}
 .rk-ov.s3 .rk-bd{animation:rkFloat 2.6s ease-in-out infinite}
-.rk-h{font-size:15px;font-weight:800;color:#E9E3C8;margin-top:22px;min-height:22px;text-align:center}
+.rk-h{font-size:15px;font-weight:800;color:#8B95A1;margin-top:22px;min-height:22px;text-align:center}
 .rk-t{font-size:27px;font-weight:900;letter-spacing:-.5px;text-align:center;margin-top:4px;min-height:38px}
-.rk-t b{color:#FFE08A}
-.rk-s{font-size:14px;color:rgba(255,255,255,.72);text-align:center;margin-top:8px;line-height:1.55;min-height:44px;opacity:0;transition:opacity .5s}
+.rk-t b{color:#4E5B3A}
+.rk-s{font-size:14px;color:#4E5968;text-align:center;margin-top:8px;line-height:1.55;min-height:44px;opacity:0;transition:opacity .5s}
 .rk-ov.s3 .rk-s{opacity:1}
-.rk-btn{width:100%;max-width:440px;height:56px;border-radius:18px;border:0;background:#FFE08A;color:#2E3825;font-size:16.5px;font-weight:900;margin-top:26px;opacity:0;transform:translateY(16px);transition:all .45s}
+.rk-btn{width:100%;max-width:440px;height:56px;border-radius:18px;border:0;background:#191F28;color:#fff;font-size:16.5px;font-weight:800;margin-top:26px;opacity:0;transform:translateY(16px);transition:all .45s}
 .rk-ov.s3 .rk-btn{opacity:1;transform:none}
-.rk-sp{position:absolute;width:6px;height:6px;border-radius:50%;background:#FFE7A0;opacity:0;animation:rkTw 2.2s ease-in-out infinite}
+.rk-sp{position:absolute;width:7px;height:7px;border-radius:50%;background:#FFC43D;opacity:0;animation:rkTw 2.2s ease-in-out infinite}
 .rk-ov.s2 .rk-sp{opacity:1}
+.rk-cf{position:absolute;top:-20px;z-index:0;width:9px;height:15px;border-radius:2px;opacity:.95;pointer-events:none;animation:rkFall linear infinite}
+.rk-st,.rk-h,.rk-t,.rk-s,.rk-btn{position:relative;z-index:2}
+@keyframes rkFall{0%{transform:translateY(0) rotate(0)}100%{transform:translateY(110vh) rotate(720deg)}}
 @keyframes rkSpin{to{transform:rotate(360deg)}}
 @keyframes rkPoof{0%{opacity:.9;transform:scale(1);box-shadow:0 0 0 0 rgba(255,243,201,.7)}100%{opacity:0;transform:scale(9);box-shadow:0 0 0 30px rgba(255,243,201,0)}}
 @keyframes rkFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
@@ -1682,6 +1685,7 @@ function zpRankShow(r, all) {
     <div class="rk-h">${first ? '입대를 환영해요!' : '축하합니다!'}</div>
     <div class="rk-t">${first ? `${esc(nm)}, 반가워요` : `${esc(nm)}, ${ZP_RKN[r]} 진급!`}</div>
     <div class="rk-s"></div><button type="button" class="rk-btn">받기</button>`;
+  const CC = ['#FF5E62', '#FFC43D', '#4AAAFF', '#60C882', '#BA78FF']; for (let i = 0; i < 60; i++) { const f = document.createElement('i'); f.className = 'rk-cf'; f.style.cssText = `left:${Math.random() * 100}%;background:${CC[i % 5]};animation-duration:${3 + Math.random() * 3}s;animation-delay:${-Math.random() * 5}s;${i % 3 ? '' : 'border-radius:50%;width:10px;height:10px;'}`; ov.appendChild(f); }
   document.body.appendChild(ov); requestAnimationFrame(() => ov.classList.add('in'));
   const H = ov.querySelector('.rk-h'), T = ov.querySelector('.rk-t'), S = ov.querySelector('.rk-s'), B = ov.querySelector('.rk-btn');
   setTimeout(() => { ov.classList.add('s2'); H.textContent = '진급 보상'; T.innerHTML = `<b>${ZP_RKN[r]} 계급장</b>을 드립니다`; }, 1700);
