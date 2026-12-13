@@ -204,11 +204,19 @@ function portalPage() {
     shop: '<path d="M5 8h14l-1 12H6L5 8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>',
     ring: '<circle cx="12" cy="15" r="6"/><path d="M9.5 5.5L12 3l2.5 2.5L12 9z"/>',
     gift: '<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M5 12v8h14v-8M12 8v12"/><path d="M12 8c-1.5-3-5-3-5-1s3 1 5 1zM12 8c1.5-3 5-3 5-1s-3 1-5 1z"/>',
+    bed: '<path d="M3 19V7M3 15h18v4M21 15v-3a3 3 0 0 0-3-3h-7v6"/><circle cx="7" cy="11" r="2"/>',
+    plane: '<path d="M10.5 13.5L3 11l1.5-1.5 8 .5 4-4a2 2 0 0 1 3 3l-4 4 .5 8L14.5 22 12 14.5l-3 3V20l-1.5 1.5-1-3.5-3.5-1L4.5 15.5H7l3-3"/>',
+    cart: '<circle cx="9" cy="20" r="1.4"/><circle cx="17" cy="20" r="1.4"/><path d="M3 4h2l2.4 11h10.8L21 8H6.3"/>',
+    ticket: '<path d="M4 7h16v3a2 2 0 0 0 0 4v3H4v-3a2 2 0 0 0 0-4z"/><path d="M14 7v10" stroke-dasharray="2 2"/>',
+    more: '<circle cx="6" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="18" cy="12" r="1.3"/><rect x="3" y="5" width="18" height="14" rx="3"/>',
     cap: '<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c2 2 10 2 12 0v-5"/><path d="M22 9v5"/>'};
   const ic = d => `<span style="width:36px;height:36px;border-radius:11px;background:var(--mp-soft,#F2F4F6);color:var(--mp,#4E5B3A);display:inline-flex;align-items:center;justify-content:center;flex-shrink:0"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${d}</svg></span>`;
-  const L = [['hotel', '직영 호텔 · 콘도 예약', W], ['condo', '민영 콘도', W], ['golf', '체력단련장 · 제휴 민영 골프장', W], ['shop', '쇼핑타운', W], ['ring', '웨딩 · 연회', W], ['gift', '제휴시설 할인혜택', W], ['cap', '나라사랑포털 (청년DREAM 국군드림)', 'https://www.narasarang.or.kr']];
+  const L = [['hotel', '직영 호텔 · 콘도 예약', W], ['condo', '민영 콘도', W], ['golf', '체력단련장 · 제휴 민영 골프장', W], ['shop', '쇼핑타운', W], ['ring', '웨딩 · 연회', W], ['cap', '나라사랑포털 (청년DREAM 국군드림)', 'https://www.narasarang.or.kr']];
+  /* 제휴브랜드 할인혜택 : 분류별 바로가기 */
+  const B = 'https://www.welfare.mil.kr/kukinfo/board/board.do?forwardName=kukinfo.board.list', BL = [['bed', '숙박', B + '&m_code=1177&be_id=h_package&ct=3&area_cd1='], ['plane', '여행', B + '&be_id=h_package&ssv=bm_title&sm=OR&kw=&ct=5&cateCd1=5&area_cd1='], ['cart', '생활', B + '&be_id=h_package&ssv=bm_title&sm=OR&kw=&ct=1&cateCd1=1&area_cd1='], ['ticket', '여가', B + '&be_id=h_package&ssv=bm_title&sm=OR&kw=&ct=2&cateCd1=2&area_cd1='], ['more', '기타', B + '&be_id=h_package&ssv=bm_title&sm=OR&kw=&ct=4&cateCd1=4&area_cd1=']];
+  const brand = `<div class="text-[13px] font-extrabold text-[#4E5968] mt-4 mb-1">제휴브랜드 할인혜택</div><div class="grid grid-cols-5 gap-1.5">${BL.map(([i, t, u]) => `<a target="_blank" rel="noopener" href="${u.replace(/&/g, '&amp;')}" class="flex flex-col items-center gap-1 py-2 rounded-xl active:bg-[#F2F4F6]" style="text-decoration:none">${ic(G[i])}<span class="text-[12.5px] font-extrabold text-[#191F28]">${t}</span></a>`).join('')}</div>`;
   return `<div class="mnd-page"><div class="mnd-h"><span>국군복지포털 바로가기</span></div><div class="mnd-s">예약 · 신청은 복지포털에서 해요 (군 인증 로그인 필요)</div>
-   <div class="mt-2">${L.map(([i, t, u]) => `<a class="mnd-row flex items-center justify-between gap-2" style="display:flex" target="_blank" rel="noopener" href="${u}"><span class="flex items-center gap-3 min-w-0">${ic(G[i])}<span class="text-[15px] font-extrabold">${E(t)}</span></span><span class="text-[#B0B8C1] font-bold">›</span></a>`).join('')}</div></div>`;
+   <div class="mt-2">${L.map(([i, t, u]) => `<a class="mnd-row flex items-center justify-between gap-2" style="display:flex" target="_blank" rel="noopener" href="${u}"><span class="flex items-center gap-3 min-w-0">${ic(G[i])}<span class="text-[15px] font-extrabold">${E(t)}</span></span><span class="text-[#B0B8C1] font-bold">›</span></a>`).join('')}</div>${brand}</div>`;
 }
 
 function dist(a, b) { const R = 6371, r = x => x * Math.PI / 180, dl = r(b[0] - a[0]), dn = r(b[1] - a[1]); const s = Math.sin(dl / 2) ** 2 + Math.cos(r(a[0])) * Math.cos(r(b[0])) * Math.sin(dn / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(s)); }
