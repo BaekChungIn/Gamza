@@ -1677,7 +1677,7 @@ function zpRankShow(r, all) {
 @keyframes rkPoof{0%{opacity:.9;transform:scale(1);box-shadow:0 0 0 0 rgba(255,243,201,.7)}100%{opacity:0;transform:scale(9);box-shadow:0 0 0 30px rgba(255,243,201,0)}}
 @keyframes rkFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
 @keyframes rkTw{0%,100%{opacity:.15;transform:scale(.6)}50%{opacity:1;transform:scale(1.3)}}`; document.head.appendChild(st); }
-  const id = 'rk_' + r, a = typeof zpPAsp === 'function' ? zpPAsp(id) : .8, art = typeof zpPatchArt === 'function' && zp.spr && zp.spr.c ? zpPatchArt(id) : '';
+  const id = 'rk_' + r, a = typeof zpPAsp === 'function' ? zpPAsp(id, { _br: me.branch }) : .8, brEq = { _br: me.branch }, art = typeof zpPatchArt === 'function' && zp.spr && zp.spr.c ? zpPatchArt(id, brEq) : '', brN = (typeof BR !== 'undefined' && BR[me.branch] && BR[me.branch].n) || '';
   const nm = (me.nickname || '군인') + '님', first = r === 1;
   const ov = document.createElement('div'); ov.className = 'rk-ov';
   ov.innerHTML = `<div class="rk-st"><div class="rk-rays"></div>${Array.from({ length: 10 }, (_, i) => `<i class="rk-sp" style="left:${8 + Math.random() * 84}%;top:${6 + Math.random() * 84}%;animation-delay:${(i * .23).toFixed(2)}s"></i>`).join('')}
@@ -1688,7 +1688,7 @@ function zpRankShow(r, all) {
   const CC = ['#FF5E62', '#FFC43D', '#4AAAFF', '#60C882', '#BA78FF']; for (let i = 0; i < 60; i++) { const f = document.createElement('i'); f.className = 'rk-cf'; f.style.cssText = `left:${Math.random() * 100}%;background:${CC[i % 5]};animation-duration:${3 + Math.random() * 3}s;animation-delay:${-Math.random() * 5}s;${i % 3 ? '' : 'border-radius:50%;width:10px;height:10px;'}`; ov.appendChild(f); }
   document.body.appendChild(ov); requestAnimationFrame(() => ov.classList.add('in'));
   const H = ov.querySelector('.rk-h'), T = ov.querySelector('.rk-t'), S = ov.querySelector('.rk-s'), B = ov.querySelector('.rk-btn');
-  setTimeout(() => { ov.classList.add('s2'); H.textContent = '진급 보상'; T.innerHTML = `<b>${ZP_RKN[r]} 계급장</b>을 드립니다`; }, 1700);
+  setTimeout(() => { ov.classList.add('s2'); H.textContent = '진급 보상'; T.innerHTML = `<b>${brN ? brN + ' ' : ''}${ZP_RKN[r]} 계급장</b>을 드립니다`; }, 1700);
   setTimeout(() => { ov.classList.add('s3'); S.innerHTML = all ? `그동안 못 받은 계급장도 함께 넣어드려요<br>상점 › 내 아이템에서 바로 달 수 있어요` : first ? '진급할 때마다 짬타이거가 새 계급장을 가져다줘요<br>상점 › 내 아이템에서 바로 달 수 있어요' : '상점 › 내 아이템에서 바로 달 수 있어요'; }, 2700);
   B.onclick = async () => {
     B.disabled = true; B.textContent = '받는 중…';
