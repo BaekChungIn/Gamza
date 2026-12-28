@@ -3292,7 +3292,7 @@ function renderGiftUI() {
 function giftCard() { if (!me) return null; const id = me.gender === 'M' ? 'soldier-card' : me.gender === 'F' ? 'gf-profile-card' : ''; return id ? document.querySelector('#' + id + ' .pcard') : null; }
 function giftBox() {
   if (!q('gift-css')) { const st = document.createElement('style'); st.id = 'gift-css'; st.textContent = `
-#gift-anchor{position:relative;height:0;margin:0!important;z-index:30;pointer-events:none}
+#gift-anchor{position:relative;height:0;margin:0!important;z-index:45;pointer-events:none}
 .gift-box{position:absolute;right:24px;width:34px;height:34px;border:0;background:none;padding:0;pointer-events:auto;transform-origin:50% 90%;animation:gbWig 2.4s ease-in-out infinite;filter:drop-shadow(0 4px 6px rgba(0,0,0,.18));transition:opacity .2s}
 .gift-box.off{opacity:0;pointer-events:none}
 .gift-box svg{width:100%;height:100%;display:block}
@@ -3318,10 +3318,12 @@ function giftBox() {
   let b = an.querySelector('.gift-box'); if (!b) { b = document.createElement('button'); b.className = 'gift-box'; b.setAttribute('aria-label', '받은 선물 조르기'); b.onclick = e => { e.stopPropagation(); giftPop(); }; an.appendChild(b); }
   if (b.dataset.n !== String(n)) { b.dataset.n = n; b.innerHTML = GIFT_SVG + `<i>${n}</i>`; }
   const place = () => { const top = pc.getBoundingClientRect().top - an.getBoundingClientRect().top; b.style.top = (top - 20) + 'px';
-    const r1 = pg && pg.getBoundingClientRect(), r0 = pc.getBoundingClientRect(), vis = pg && !pg.classList.contains('hidden') && Math.abs(r1.left - r0.left) < r0.width / 2; b.classList.toggle('off', !vis); };
+    const r1 = pg && pg.getBoundingClientRect(), r0 = pc.getBoundingClientRect(), cr = q('zp-coin-row'), hb = cr ? cr.getBoundingClientRect().bottom : 0;
+    /* 헤더(z-40) 위에 그려서 안 잘리게 · 스크롤해서 무궁화 칸 밑으로 들어가면 숨겨요 */
+    const vis = pg && !pg.classList.contains('hidden') && Math.abs(r1.left - r0.left) < r0.width / 2 && b.getBoundingClientRect().top >= hb - 2; b.classList.toggle('off', !vis); };
   pc._gbPlace = place;
   place(); requestAnimationFrame(place);
-  if (!pc._gbS) { pc._gbS = 1; pc.addEventListener('scroll', () => { if (q('gift-anchor') && pc._gbPlace) pc._gbPlace(); }, { passive: true }); }
+  if (!pc._gbS) { pc._gbS = 1; const f = () => { if (q('gift-anchor') && pc._gbPlace) pc._gbPlace(); }; pc.addEventListener('scroll', f, { passive: true }); window.addEventListener('scroll', f, { passive: true }); }
 }
 const GIFT_SVG = '<svg viewBox="0 0 48 48"><rect x="7" y="20" width="34" height="23" rx="4" fill="#F04452" stroke="#191F28" stroke-width="2.4"/><rect x="4" y="13" width="40" height="10" rx="3.5" fill="#FF6B76" stroke="#191F28" stroke-width="2.4"/><rect x="20.5" y="13" width="7" height="30" fill="#FFC43D" stroke="#191F28" stroke-width="2.4"/><path d="M24 13c-3-7-12-9-12-3 0 3 6 3 12 3zM24 13c3-7 12-9 12-3 0 3-6 3-12 3z" fill="#FFC43D" stroke="#191F28" stroke-width="2.4" stroke-linejoin="round"/></svg>';
 function giftPop() {
