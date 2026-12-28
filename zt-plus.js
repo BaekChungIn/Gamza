@@ -479,6 +479,7 @@ function zpRender() {
   if (!me) return;
   if (!zp.booted) { zpBoot(); }
   zpHeader(); zpAttCard(); zpApplyEquip();
+  if (typeof giftBox === 'function') try { giftBox(); } catch (e) { }
   if (zp.booted && zp.owned && !zp.rkBusy) setTimeout(zpRankCheck, 1200);
   const fan = zpFan(), rc = q('route-card'); if (rc) rc.classList.toggle('hidden', fan);
   let ph = q('zp-fan-home');
@@ -540,11 +541,41 @@ async function zpMilWx() {
     try { const r = await searchPlaces(S.unit_addr); if (r && r[0]) { S.unit_lat = r[0].lat; S.unit_lng = r[0].lng; if (mine) { try { await sb.from('profiles').update({ unit_lat: r[0].lat, unit_lng: r[0].lng }).eq('id', me.id); } catch (e) { } } } } catch (e) { }
     if (!q('zp-mil-wx')) return;
   }
-  if (!S.unit_lat || !S.unit_lng) { box.innerHTML = mine ? `<button class="zp-wx" onclick="openSettings();setGo('unit')"><span class="ic">${zpWxIcon('cloud', 1)}</span><div class="min-w-0"><div class="text-[14px] font-extrabold">자대 날씨</div><div class="text-[12px] text-[#8B95A1] mt-0.5">자대를 등록하면 매일 날씨를 알려드려요 ›</div></div></button>` : ''; zpWxAnim(null); return; }
+  if (!S.unit_lat || !S.unit_lng) { const p1 = mine ? `<button class="zp-wx" onclick="openSettings();setGo('unit')"><span class="ic">${zpWxIcon('cloud', 1)}</span><div class="min-w-0"><div class="text-[14px] font-extrabold">자대 날씨</div><div class="text-[12px] text-[#8B95A1] mt-0.5">자대를 등록하면 매일 날씨를 알려드려요 ›</div></div></button>` : ''; const p2 = await zpGfWxPage(); if (!q('zp-mil-wx')) return; zpWxPager(box, [p1, p2].filter(Boolean)); zpWxAnim(null); return; }
   const w = await zpWx('unit_' + S.id, [S.unit_lat, S.unit_lng]); if (!w || !q('zp-mil-wx')) return;
   const k = zpKind(w.code);
-  box.innerHTML = `<button class="zp-wx w-full text-left" onclick="zpMilWxOpen()"><span class="ic">${zpWxIcon(k, w.day)}</span><div class="min-w-0 flex-1"><div class="flex items-baseline gap-2"><span class="t">${w.tc}°</span><span class="text-[13px] font-bold text-[#4E5968]">자대 · ${ZP_KN[k]} · 최고 ${w.hi}° 최저 ${w.lo}°</span></div><div class="text-[12.5px] text-[#4E5968] mt-0.5 truncate">${esc(zpMilLine(S, w, mine))}</div></div></button>`;
+  const p1 = `<button class="zp-wx w-full text-left" onclick="zpMilWxOpen()"><span class="ic">${zpWxIcon(k, w.day)}</span><div class="min-w-0 flex-1"><div class="flex items-baseline gap-2"><span class="t">${w.tc}°</span><span class="text-[13px] font-bold text-[#4E5968]">자대 · ${ZP_KN[k]} · 최고 ${w.hi}° 최저 ${w.lo}°</span></div><div class="text-[12.5px] text-[#4E5968] mt-0.5 truncate">${esc(zpMilLine(S, w, mine))}</div></div></button>`;
+  const p2 = await zpGfWxPage();
+  zpWxPager(box, p2 ? [p1, p2] : [p1]);
   zpWxAnim(k);
+}
+/* 날씨 칸을 옆으로 넘기면 → 여자친구(곰신)가 있는 지역 날씨 */
+async function zpGfWxPage() {
+  const G = me.gender === 'F' ? me : (partner && partner.gender === 'F' ? partner : null); if (!G) return '';
+  const mineG = G.id === me.id, nm = mineG ? '내 지역' : (G.nickname || '여자친구');
+  if (!G.home_lat || !G.home_lng) return mineG
+    ? `<button class="zp-wx w-full text-left" onclick="openSettings();setGo('unit')"><span class="ic">${zpWxIcon('cloud', 1)}</span><div class="min-w-0"><div class="text-[14px] font-extrabold">내 지역 날씨</div><div class="text-[12px] text-[#8B95A1] mt-0.5">내 지역을 등록하면 남자친구도 볼 수 있어요 ›</div></div></button>`
+    : `<div class="zp-wx w-full text-left"><span class="ic">${zpWxIcon('cloud', 1)}</span><div class="min-w-0"><div class="text-[14px] font-extrabold">${esc(nm)}님 지역 날씨</div><div class="text-[12px] text-[#8B95A1] mt-0.5">${esc(nm)}님이 설정에서 지역을 등록하면 떠요</div></div></div>`;
+  const w = await zpWx('home_' + G.id, [G.home_lat, G.home_lng]); if (!w) return '';
+  const k = zpKind(w.code), reg = typeof homeShort === 'function' ? homeShort(G.home_addr) : '', t = w.tc;
+  const pick = a => a[(new Date().getDate() + (G.nickname || '').length) % a.length];
+  const line = mineG
+    ? (k === 'rain' || k === 'storm' ? '비 와요, 우산 챙기기!' : k === 'snow' ? '눈 와요, 미끄럼 조심!' : t <= 0 ? '영하권이에요, 따뜻하게 입기' : t >= 30 ? '더운 날, 물 많이 마시기' : '오늘도 기다림 화이팅!')
+    : (k === 'rain' || k === 'storm' ? pick([`${nm}님 동네엔 비가 와요. 우산 챙겼는지 물어볼까요?`, `비 오는 날, ${nm}님한테 전화 한 통 어때요`])
+      : k === 'snow' ? pick([`${nm}님 동네에 눈이 와요. 첫눈 같이 보고 싶다고 말해줘요`, `눈 오는 ${reg}, ${nm}님 미끄럼 조심!`])
+      : t <= 0 ? pick([`${nm}님 동네 영하권이에요. 따뜻하게 입으라고 말해줘요`, `추운 ${reg}, ${nm}님 감기 조심!`])
+      : t >= 30 ? `${nm}님 동네 ${t}도! 더위 조심하라고 연락해줘요`
+      : pick([`${nm}님 동네는 ${ZP_KN[k]}, 오늘 하루 어땠는지 물어봐요`, `${reg}의 ${nm}님도 오늘 무탈하길`]));
+  return `<button class="zp-wx w-full text-left" onclick="zpGfWxOpen()"><span class="ic">${zpWxIcon(k, w.day)}</span><div class="min-w-0 flex-1"><div class="flex items-baseline gap-2"><span class="t">${t}°</span><span class="text-[13px] font-bold text-[#4E5968] truncate">${esc(mineG ? reg || '내 지역' : nm + ' · ' + reg)} · ${ZP_KN[k]} · 최고 ${w.hi}° 최저 ${w.lo}°</span></div><div class="text-[12.5px] text-[#4E5968] mt-0.5 truncate">${esc(line)}</div></div></button>`;
+}
+function zpGfWxOpen() { const G = me.gender === 'F' ? me : partner; const w = G && zpWxCache['home_' + G.id]; if (!w) return; showAlert(`${esc(G.id === me.id ? '내 지역' : (G.nickname || '여자친구') + '님 지역')} 날씨`, `${esc(homeShort(G.home_addr))} · 지금 ${w.tc}° (체감 ${w.fl}°)<br>최고 ${w.hi}° · 최저 ${w.lo}° · 강수 ${w.pop ?? 0}%`); }
+function zpWxPager(box, pages) {
+  if (!q('zp-wxpg-css')) { const st = document.createElement('style'); st.id = 'zp-wxpg-css'; st.textContent = '.zp-wxpg{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none;gap:12px;overscroll-behavior-x:contain}.zp-wxpg::-webkit-scrollbar{display:none}.zp-wxpg>*{flex:0 0 100%;scroll-snap-align:start}.zp-wxdots{display:flex;justify-content:center;gap:5px;margin-top:6px}.zp-wxdots i{width:5px;height:5px;border-radius:50%;background:#D1D6DB;transition:all .2s}.zp-wxdots i.on{background:#6B7684;width:12px;border-radius:3px}'; document.head.appendChild(st); }
+  const prev = box.querySelector('.zp-wxpg'), at = prev ? Math.round(prev.scrollLeft / Math.max(1, prev.clientWidth)) : 0;
+  if (pages.length < 2) { box.innerHTML = pages[0] || ''; return; }
+  box.innerHTML = `<div class="zp-wxpg">${pages.join('')}</div><div class="zp-wxdots">${pages.map((_, i) => `<i class="${i === at ? 'on' : ''}"></i>`).join('')}</div>`;
+  const pg = box.querySelector('.zp-wxpg'), D = box.querySelectorAll('.zp-wxdots i'); if (at) pg.scrollLeft = at * pg.clientWidth;
+  pg.addEventListener('scroll', () => { const i = Math.round(pg.scrollLeft / Math.max(1, pg.clientWidth)); D.forEach((d, n) => d.classList.toggle('on', n === i)); }, { passive: true });
 }
 function zpHeader() {
   let row = q('zp-coin-row');

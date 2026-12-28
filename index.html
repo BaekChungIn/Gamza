@@ -711,6 +711,7 @@ input[type=date]::-webkit-date-and-time-value{text-align:left}
   <!-- 굿맨 -->
   <section id="tab-goodman" class="pt-0 hidden">
    <div id="px-rank" class="pt-2"></div>
+   <div id="gm-buy"></div>
    <div class="gm-top">
     <div class="gm-head"><div class="gm-title">굿맨 스킨케어</div><div class="gm-sub">군마트 인기 제품 <span id="gm-total"></span>개</div></div>
     <label class="gm-search"><svg viewBox="0 0 24 24" class="gm-si"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="gm-q" type="search" enterkeyhint="search" autocomplete="off" placeholder="브랜드, 제품명을 검색해보세요" oninput="gmSearch(this.value)"><button type="button" id="gm-clr" class="gm-clr hidden" onclick="gmSearch('');q('gm-q').value=''" aria-label="지우기"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></label>
@@ -772,6 +773,7 @@ input[type=date]::-webkit-date-and-time-value{text-align:left}
     <div id="set-p-service" class="hidden px-5 pt-2"><div id="set-service-note" class="hidden text-[13px] text-[#8B95A1] bg-[#F5F6F8] rounded-xl p-4">복무 정보는 군인 계정에서 설정해요. 연동하면 남자친구의 정보가 홈에 보여요.</div>
      <div id="set-service-form"><label class="text-[12px] font-bold text-[#4E5968] block mb-2">군종</label><div class="grid grid-cols-4 gap-1.5 mb-4" id="set-branches"></div><label class="text-[12px] font-bold text-[#4E5968] block mb-2">입대일 · 전역일</label><div class="flex gap-2 mb-1"><input type="date" id="set-enlist" class="flex-1 bg-[#F5F6F8] border border-[#E5E8EB] rounded-xl px-2 py-3 text-[13px] font-bold outline-none" onchange="autoD()"><input type="date" id="set-discharge" onchange="earlyUI()" class="flex-1 bg-[#F5F6F8] border border-[#E5E8EB] rounded-xl px-2 py-3 text-[13px] font-bold outline-none"></div><p class="text-[11px] text-[#8B95A1] mb-5">입대일을 바꾸면 전역일이 군종에 맞춰 자동 계산돼요. (진급은 매월 1일 기준)</p><label class="text-[12px] font-bold text-[#4E5968] block mb-1">조기진급</label><p class="text-[11px] text-[#8B95A1] mb-2">조기진급한 계급이 있으면 몇 개월 앞당겨졌는지 골라주세요. 계급·호봉·다음 진급일이 바로 바뀌어요.</p><div id="set-early" class="mb-5"></div><button onclick="saveS()" class="w-full bg-[#191F28] text-white py-3.5 rounded-xl font-bold text-[15px]">저장</button></div></div>
     <div id="set-p-unit" class="hidden px-5 pt-2"><div id="set-unit-note" class="hidden text-[13px] text-[#8B95A1] bg-[#F5F6F8] rounded-xl p-4">자대는 군인 계정에서 등록해요. 등록하면 연동된 곰신도 식단표를 볼 수 있어요.</div>
+     <div id="set-home-form" class="hidden mt-6"><label class="text-[12px] font-bold text-[#4E5968] block mb-2">내 지역 🌤</label><div class="relative mb-2"><input id="set-home-addr" placeholder="사는 동네 검색 (예: 강남구 역삼동)" class="inp" autocomplete="off" oninput="placeInput('home')"><div id="sug-home" class="hidden absolute z-30 left-0 right-0 bg-white border border-[#E5E8EB] rounded-xl shadow-lg mt-1 max-h-60 overflow-y-auto"></div></div><p class="text-[11px] text-[#8B95A1] mb-5">등록하면 홈 날씨 칸을 옆으로 넘겨서 내 지역 날씨를 볼 수 있어요. 연동된 남자친구도 볼 수 있어요.</p><button onclick="saveHome()" class="w-full bg-[#191F28] text-white py-3.5 rounded-xl font-bold text-[15px]">내 지역 저장</button></div>
      <div id="set-unit-form"><label class="text-[12px] font-bold text-[#4E5968] block mb-2">부대명</label><input id="set-unit-name" maxlength="30" placeholder="예) 제00사단 00연대 0대대" class="inp mb-4"><label class="text-[12px] font-bold text-[#4E5968] block mb-2">부대 위치 (선택 · 집으로가기 출발지로 쓰여요)</label><div class="relative mb-5"><input id="set-unit-addr" placeholder="부대 주소나 근처 장소 검색" class="inp" autocomplete="off" oninput="placeInput('unit')"><div id="sug-unit" class="hidden absolute z-30 left-0 right-0 bg-white border border-[#E5E8EB] rounded-xl shadow-lg mt-1 max-h-60 overflow-y-auto"></div></div><button onclick="saveUnit()" class="w-full bg-[#191F28] text-white py-3.5 rounded-xl font-bold text-[15px]">자대 등록</button></div></div>
     <div id="set-p-theme" class="hidden px-5 pt-2"><div id="settings-theme-bf" class="hidden"><h4 class="text-[13px] font-bold mb-2">나의 캐릭터 (군인)</h4><div class="grid grid-cols-2 gap-2 mb-5"><button onclick="cTh('bf','gamja')" id="theme-bf-gamja" class="py-3 rounded-xl border-2 font-bold text-[13px]">🥔 감자돌이</button><button onclick="cTh('bf','tiger')" id="theme-bf-tiger" class="py-3 rounded-xl border-2 font-bold text-[13px]">🐯 짬타이거</button></div></div>
      <div id="settings-theme-gf" class="hidden"><h4 class="text-[13px] font-bold mb-2">나의 캐릭터 (곰신)</h4><div class="grid grid-cols-2 gap-2 mb-5"><button onclick="cTh('gf','gomsin')" id="theme-gf-gomsin" class="py-3 rounded-xl border-2 font-bold text-[13px]">🐻 곰신 베어</button><button onclick="cTh('gf','cat')" id="theme-gf-cat" class="py-3 rounded-xl border-2 font-bold text-[13px]">🐈‍⬛ 꽃냥이</button></div></div><button onclick="saveS()" class="w-full bg-[#191F28] text-white py-3.5 rounded-xl font-bold text-[15px]">저장</button></div>
@@ -1591,7 +1593,7 @@ function renderSetRows() {
   const row = (ic, label, val, go, red) => `<button onclick="${go}" class="w-full flex items-center gap-4 px-5 py-4 border-b border-[#F2F3F5] active:bg-[#F5F6F8]"><span class="text-xl w-7">${ic}</span><span class="flex-1 text-left text-[15px] font-semibold ${red ? 'text-[#E5484D]' : ''}">${label}</span><span class="text-[13px] text-[#8B95A1] max-w-[45%] truncate">${esc(val || '')}</span><span class="text-[#B0B8C1]">›</span></button>`, gap = '<div class="h-2.5 bg-[#F5F6F8]"></div>';
   q('set-name').innerText = me.nickname || (isM ? '🪖 군인' : me.gender === 'S' ? '⭐ 팬' : '💕 곰신');
   q('set-rows').innerHTML = gap + row('✏️', '프로필 (이름·별명)', me.nickname || '미설정', "setGo('profile')") + row('⭐', 'MY스타', myStars.length ? myStars.map(r => (starK[r.id] || {}).n).join(', ') : '미등록', "closeModal('modal-settings');" + (myStars.length ? "openStar('my')" : 'starFlow()')) + (isS ? '' : row('💕', '커플 연동', me.partner_id ? (me.love_date ? '연동 중 · ' + me.love_date.replace(/-/g, '.') : '연동 중') : '미연동', "setGo('couple')")) + row('👤', '계정', '', "setGo('account')") + gap
-    + (isS ? '' : row('🪖', '복무 정보', isM ? (BR[me.branch] || BR.army).k : '군인 계정에서 설정', "setGo('service')") + row('📍', '자대 등록', (S && S.unit_name) || '미등록', "setGo('unit')") + row('🎭', '캐릭터 테마', th, "setGo('theme')") + (typeof ztThemePick === 'function' ? row('🎨', '색상 테마', ztThemeName() + ' · 집으로 가기 · 식단표', 'ztThemePick()') : ''))
+    + (isS ? '' : row('🪖', '복무 정보', isM ? (BR[me.branch] || BR.army).k : '군인 계정에서 설정', "setGo('service')") + row('📍', me.gender === 'F' ? '자대 · 내 지역' : '자대 등록', me.gender === 'F' ? ((S && S.unit_name) || '자대 미등록') + ' · ' + (me.home_addr ? homeShort(me.home_addr) : '내 지역 미등록') : ((S && S.unit_name) || '미등록'), "setGo('unit')") + row('🎭', '캐릭터 테마', th, "setGo('theme')") + (typeof ztThemePick === 'function' ? row('🎨', '색상 테마', ztThemeName() + ' · 집으로 가기 · 식단표', 'ztThemePick()') : ''))
     + (isS && typeof zpSlot === 'function' ? row('🖼', '홈 화면 카드', zpSlot() === 'q' ? '오늘의 질문' : '포토카드', 'zpSlotPick()') : '')
     + (typeof zpWxOn === 'function' ? row('☀', '날씨 표시', zpWxOn() ? '켜짐' : '꺼짐', 'zpWxToggle()') : '') + (!isS && typeof mtViewName === 'function' ? row('🍱', '식단표 표시', mtViewName(), 'mtViewPick()') : '') + gap
     + (me.is_admin ? row('🛠', '관리자', '회원 · 콘텐츠 · 점검', "closeModal('modal-settings');openAdmin()") + row('🔄', '공공데이터 최신화', 'PX · TMO · 병원 · 할인 · 복지시설', "mndAdminSrc()") + gap : '')
@@ -1603,7 +1605,7 @@ function renderSetRows() {
 function openSettings() {
   const isM = me.gender === 'M'; q('my-couple-code').innerText = me.code || '-'; const linked = !!me.partner_id;
   q('couple-link-ui').classList.toggle('hidden', linked); q('couple-linked-ui').classList.toggle('hidden', !linked); q('love-box').classList.toggle('hidden', !linked);
-  ['set-service-form', 'set-unit-form'].forEach(i => q(i).classList.toggle('hidden', !isM)); ['set-service-note', 'set-unit-note'].forEach(i => q(i).classList.toggle('hidden', isM));
+  ['set-service-form', 'set-unit-form'].forEach(i => q(i).classList.toggle('hidden', !isM)); ['set-service-note', 'set-unit-note'].forEach(i => q(i).classList.toggle('hidden', isM)); if (q('set-home-form')) { q('set-home-form').classList.toggle('hidden', me.gender !== 'F'); q('set-home-addr').value = me.home_addr || ''; }
   if (isM) { q('set-enlist').value = me.enlist_date || ''; setBr(me.branch || 'army'); q('set-discharge').value = me.discharge_date || ''; setEarlyV = earlyOf(me); earlyUI(); q('set-unit-name').value = me.unit_name || ''; q('set-unit-addr').value = me.unit_addr || ''; picks.unit = me.unit_lat ? { label: me.unit_addr || '', name: me.unit_addr || '', lat: me.unit_lat, lng: me.unit_lng } : null; }
   q('settings-theme-bf').classList.toggle('hidden', !isM); q('settings-theme-gf').classList.toggle('hidden', isM);
   thTmp = { bf: me.bf_theme, gf: me.gf_theme }; cTh('bf', thTmp.bf, true); cTh('gf', thTmp.gf, true);
@@ -2280,6 +2282,17 @@ async function addFriend() {
 }
 async function respondFriend(fid, ok) { const { error } = await sb.rpc('respond_friend', { fid, ok }); if (error) return showAlert('오류', esc(error.message)); await loadFriends(); renderFriends(); }
 async function removeFriend(fid, silent) { if (!silent && !(await zConfirm('이 친구를 삭제할까요?', { ok: '삭제', danger: true }))) return; const { error } = await sb.rpc('remove_friend', { fid }); if (error) return showAlert('오류', esc(error.message)); await loadFriends(); renderFriends(); }
+/* 곰신 · 내 지역 (홈 날씨 칸을 옆으로 넘기면 보여요) */
+function homeShort(a) { const t = String(a || '').split(/\s+/).filter(Boolean); const k = t.slice(0, 4).filter(x => /(구|시|군)$/.test(x) && !/(특별시|광역시|자치시)$/.test(x)); return k.length ? k[k.length - 1] : (t[1] || t[0] || ''); }
+async function saveHome() {
+  const addr = q('set-home-addr').value.trim(); let p = picks.home && picks.home.label === addr ? picks.home : null;
+  if (addr && !p) { try { p = await resolvePlace('home'); } catch (e) { p = null; } }
+  if (addr && !p) return showAlert('알림', '위치를 찾지 못했어요. 목록에서 동네를 골라주세요.');
+  const lab = p && p.addr ? p.addr : addr;
+  const { error } = await sb.from('profiles').update({ home_addr: addr ? lab : null, home_lat: p ? p.lat : null, home_lng: p ? p.lng : null }).eq('id', me.id);
+  if (error) return showAlert('저장 실패', esc(error.message) + '<br><br>schema_plus42.sql을 실행했는지 확인해주세요.');
+  await loadAll(false); render(true); setGo('main'); showAlert('저장 완료', addr ? `내 지역을 ${esc(homeShort(lab))}(으)로 저장했어요.<br>홈 날씨 칸을 옆으로 넘겨보세요.` : '내 지역을 지웠어요.');
+}
 async function saveUnit() {
   const name = q('set-unit-name').value.trim(), addr = q('set-unit-addr').value.trim(); let p = picks.unit && picks.unit.label === addr ? picks.unit : null;
   if (!name) return showAlert('알림', '부대명을 입력해주세요.');
@@ -3222,7 +3235,7 @@ function gmGrid() {
 }
 function gmBar() { q('gm-bar-cnt').innerText = gm.cart.length; q('gm-bar-cnt').style.display = gm.cart.length ? '' : 'none'; }
 function gmSeg() { q('gm-seg').innerHTML = [['all', '전체', 0], ['wish', '찜', gm.wish.length], ['cart', '장바구니', gm.cart.length]].map(s => `<button onclick="gmSegGo('${s[0]}')" class="${gm.seg === s[0] ? 'on' : ''}">${s[1]}${s[2] ? `<i>${s[2]}</i>` : ''}</button>`).join(''); }
-function renderPX() {
+function renderPX() { try { renderBuy(); } catch (e) { }
   if (!window._pxImgOnce && me) { window._pxImgOnce = 1; setTimeout(pxImgLoad, 600); }
   if (!me) return; q('gm-total').innerText = pxI.length;
   q('gm-cats').innerHTML = GCATS.map(c => `<button onclick="gmCat('${c}')" class="gm-chip ${gm.cat === c ? 'on' : ''}">${c}</button>`).join('');
@@ -3262,18 +3275,76 @@ async function gmSend() {
   const its = C.map(x => ({ b: x.b, n: x.n, c: x.c })), btn = q('gmc-send'); btn.disabled = true; let ok = [], bad = '';
   for (const r of R) { try { const { data, error } = await sb.rpc('send_px_ask', { rcpt: r.id, its }); if (!error && data === 'OK') ok.push(r.nm); else bad = error ? error.message : String(data); } catch (e) { bad = String(e.message || e); } }
   btn.disabled = false; gmCartRender();
-  if (ok.length) { loadAsks(); showAlert('조르기 완료', `${esc(ok.join(', '))}님에게 선물 조르기를 보냈어요.<br><span class="text-[12px] text-[#8B95A1]">상대 홈 화면 맨 위에 선물 알림이 떠요.</span>`); }
+  if (ok.length) { loadAsks(); showAlert('조르기 완료', `${esc(ok.join(', '))}님에게 선물 조르기를 보냈어요.<br><span class="text-[12px] text-[#8B95A1]">상대 프로필 위에 선물 상자가 떠요.</span>`); }
   else showAlert('전송 실패', `${esc(bad)}<br><span class="text-[11px] text-[#8B95A1]">Supabase에서 schema_px.sql을 실행했는지 확인해주세요.</span>`);
 }
 /* 받은·보낸 조르기 */
-async function loadAsks() { try { const { data, error } = await sb.from('px_asks').select('*').order('created_at', { ascending: false }).limit(100); gm.asks = error ? [] : (data || []); } catch (e) { gm.asks = []; } renderGiftUI(); }
+async function loadAsks() { try { const { data, error } = await sb.from('px_asks').select('*').order('created_at', { ascending: false }).limit(100); if (error) console.warn('[px_asks]', error.message); gm.askErr = error ? error.message : ''; gm.asks = error ? (gm.asks || []) : (data || []); } catch (e) { gm.asks = gm.asks || []; } renderGiftUI(); }
 const asksIn = () => gm.asks.filter(a => a.recipient === me.id), unseenIn = () => asksIn().filter(a => !a.seen);
 function whoP(uid) { if (partner && partner.id === uid) return partner; return friends.find(f => f.uid === uid && f.direction === 'friend') || null; }
 const whoName = uid => { const P = whoP(uid); return (P && P.nickname) || (partner && partner.id === uid ? (me.gender === 'M' ? '여자친구' : '남자친구') : '친구'); };
 function renderGiftUI() {
-  if (!me) return; const u = unseenIn(), b = q('gift-banner'); b.classList.toggle('hidden', !u.length);
+  if (!me) return; const u = unseenIn(), b = q('gift-banner'), own = giftCard(); b.classList.toggle('hidden', !u.length || !!own); giftBox();
   if (u.length) { const names = [...new Set(u.map(a => whoName(a.sender)))], n = u.reduce((s, a) => s + (a.items || []).length, 0); q('gb-t').innerText = names.length === 1 ? `${names[0]}님이 선물을 조르고 있어요` : `${names[0]}님 외 ${names.length - 1}명이 조르고 있어요`; q('gb-s').innerText = `제품 ${n}개 · 눌러서 확인해보세요`; }
   giftBadges(); updateFriendDot();
+}
+/* ---------- 프로필 위 선물 상자 : 받은 조르기 → 누르면 목록 · 기억해두기 → PX굿맨 '사야 할 목록' ---------- */
+function giftCard() { if (!me) return null; const id = me.gender === 'M' ? 'soldier-card' : me.gender === 'F' ? 'gf-profile-card' : ''; return id ? document.querySelector('#' + id + ' .pcard') : null; }
+function giftBox() {
+  if (!q('gift-css')) { const st = document.createElement('style'); st.id = 'gift-css'; st.textContent = `
+.pcard.zp-gift{border-top:40px solid transparent!important;background-origin:border-box!important}
+.gift-box{position:absolute;top:-36px;right:18px;width:42px;height:42px;border:0;background:none;padding:0;z-index:6;transform-origin:50% 90%;animation:gbWig 2.4s ease-in-out infinite;filter:drop-shadow(0 4px 6px rgba(0,0,0,.18))}
+.gift-box svg{width:100%;height:100%;display:block}
+.gift-box i{position:absolute;top:-3px;right:-4px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#F04452;color:#fff;font:800 11px/18px inherit;font-style:normal;border:2px solid #fff;box-sizing:content-box}
+@keyframes gbWig{0%,62%,100%{transform:rotate(0) translateY(0)}66%{transform:rotate(-12deg) translateY(-3px)}72%{transform:rotate(10deg) translateY(-4px)}78%{transform:rotate(-8deg) translateY(-2px)}84%{transform:rotate(5deg)}90%{transform:rotate(-2deg)}}
+.gp-ov{position:fixed;inset:0;z-index:9000;background:rgba(25,31,40,.5);display:flex;align-items:flex-end;justify-content:center;opacity:0;transition:opacity .25s}.gp-ov.in{opacity:1}
+.gp-sh{width:100%;max-width:480px;max-height:86dvh;background:#fff;border-radius:26px 26px 0 0;padding:18px 20px calc(env(safe-area-inset-bottom) + 16px);display:flex;flex-direction:column;transform:translateY(40px);transition:transform .3s cubic-bezier(.2,1.2,.4,1)}.gp-ov.in .gp-sh{transform:none}
+.gp-hd{display:flex;align-items:center;gap:12px;margin-bottom:12px}.gp-hd .bx{width:48px;height:48px;flex:none;animation:gbWig 2.4s ease-in-out infinite}
+.gp-ls{overflow-y:auto;-webkit-overflow-scrolling:touch;margin:0 -4px;padding:0 4px}
+.gp-it{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #F2F3F5}.gp-it img{width:46px;height:46px;border-radius:12px;background:#F5F6F8;object-fit:contain;flex:none}
+.gp-bt{display:grid;grid-template-columns:1fr 2fr;gap:8px;margin-top:14px}.gp-bt button{height:52px;border-radius:16px;border:0;font-size:15px;font-weight:800}
+.gb-card{background:#fff;border-radius:24px;padding:16px 18px;margin:8px 0 12px;box-shadow:0 1px 3px rgba(0,0,0,.04)}
+.gb-row{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid #F2F3F5}.gb-row:first-of-type{border-top:0}
+.gb-ck{width:24px;height:24px;border-radius:8px;border:2px solid #D1D6DB;flex:none;display:flex;align-items:center;justify-content:center;background:#fff}.gb-ck.on{background:#4E5B3A;border-color:#4E5B3A}
+.gb-ck svg{width:14px;height:14px;stroke:#fff;stroke-width:3;fill:none;opacity:0}.gb-ck.on svg{opacity:1}
+.gb-row.done .nm{text-decoration:line-through;color:#B0B8C1}`; document.head.appendChild(st); }
+  const card = giftCard(), u = unseenIn(); document.querySelectorAll('.pcard .gift-box').forEach(b => { if (b.parentNode !== card || !u.length) { b.parentNode.classList.remove('zp-gift'); b.remove(); } });
+  if (!card || !u.length) return;
+  const n = u.reduce((s, a) => s + (a.items || []).length, 0); card.classList.add('zp-gift'); card.style.position = card.style.position || 'relative';
+  let b = card.querySelector(':scope > .gift-box'); if (!b) { b = document.createElement('button'); b.className = 'gift-box'; b.setAttribute('aria-label', '받은 선물 조르기'); b.onclick = e => { e.stopPropagation(); giftPop(); }; card.appendChild(b); }
+  b.innerHTML = GIFT_SVG + `<i>${n}</i>`;
+}
+const GIFT_SVG = '<svg viewBox="0 0 48 48"><rect x="7" y="20" width="34" height="23" rx="4" fill="#F04452" stroke="#191F28" stroke-width="2.4"/><rect x="4" y="13" width="40" height="10" rx="3.5" fill="#FF6B76" stroke="#191F28" stroke-width="2.4"/><rect x="20.5" y="13" width="7" height="30" fill="#FFC43D" stroke="#191F28" stroke-width="2.4"/><path d="M24 13c-3-7-12-9-12-3 0 3 6 3 12 3zM24 13c3-7 12-9 12-3 0 3-6 3-12 3z" fill="#FFC43D" stroke="#191F28" stroke-width="2.4" stroke-linejoin="round"/></svg>';
+function giftPop() {
+  const u = unseenIn(); if (!u.length) return; const by = {}; u.forEach(a => (by[a.sender] = by[a.sender] || []).push(...(a.items || [])));
+  const S = Object.keys(by), title = S.length === 1 ? `${esc(whoName(S[0]))}님이 이런 선물을 요청했어요` : `${esc(whoName(S[0]))}님 외 ${S.length - 1}명이 선물을 요청했어요`;
+  const ov = document.createElement('div'); ov.className = 'gp-ov';
+  ov.innerHTML = `<div class="gp-sh"><div class="gp-hd"><span class="bx">${GIFT_SVG}</span><div class="min-w-0"><div class="text-[17px] font-extrabold leading-snug">${title}</div><div class="text-[12px] text-[#8B95A1] mt-0.5">기억해두면 PX굿맨 ‘사야 할 목록’에 담아둘게요</div></div></div>
+    <div class="gp-ls">${S.map(uid => `${S.length > 1 ? `<div class="text-[12px] font-extrabold text-[#8B95A1] mt-2">${esc(whoName(uid))}님</div>` : ''}${by[uid].map(x => `<div class="gp-it"><img src="${gmImg(x.c)}" alt=""><div class="min-w-0"><div class="text-[11.5px] font-bold text-[#8B95A1]">${esc(x.b || '')}${x.c ? ' · ' + esc(x.c) : ''}</div><div class="text-[14.5px] font-bold leading-snug">${esc(x.n || '')}</div></div></div>`).join('')}`).join('')}</div>
+    <div class="gp-bt"><button class="bg-[#F2F4F6] text-[#4E5968]" data-a="x">나중에</button><button class="bg-[#191F28] text-white" data-a="ok">기억해두기</button></div></div>`;
+  document.body.appendChild(ov); requestAnimationFrame(() => ov.classList.add('in'));
+  const close = () => { ov.classList.remove('in'); setTimeout(() => ov.remove(), 250); };
+  ov.onclick = e => { if (e.target === ov) close(); };
+  ov.querySelector('[data-a=x]').onclick = close;
+  ov.querySelector('[data-a=ok]').onclick = async () => {
+    const L = buyGet(); S.forEach(uid => by[uid].forEach(x => { if (!L.some(y => y.n === x.n && y.b === x.b && y.from === uid && !y.done)) L.push({ b: x.b || '', n: x.n || '', c: x.c || '', from: uid, fn: whoName(uid), at: Date.now(), done: false }); })); buySet(L);
+    close(); u.forEach(a => a.seen = true); renderGiftUI(); renderBuy();
+    try { await sb.rpc('seen_px_asks', { from_uid: null }); } catch (e) { }
+    if (typeof zpToast === 'function') zpToast('사야 할 목록에 담았어요 · PX굿맨에서 볼 수 있어요');
+  };
+}
+/* PX굿맨 · 사야 할 목록 (이 폰에 저장) */
+const buyKey = () => 'zt_buy:' + (me ? me.id : '');
+function buyGet() { try { return JSON.parse(localStorage.getItem(buyKey()) || '[]'); } catch (e) { return []; } }
+function buySet(L) { try { localStorage.setItem(buyKey(), JSON.stringify(L.slice(-200))); } catch (e) { } }
+function buyTog(i) { const L = buyGet(); if (L[i]) { L[i].done = !L[i].done; buySet(L); renderBuy(); } }
+function buyDel(i) { const L = buyGet(); L.splice(i, 1); buySet(L); renderBuy(); }
+function buyClean() { buySet(buyGet().filter(x => !x.done)); renderBuy(); }
+function renderBuy() {
+  const box = q('gm-buy'); if (!box || !me) return; const L = buyGet(); if (!L.length) { box.innerHTML = ''; return; }
+  const left = L.filter(x => !x.done).length;
+  box.innerHTML = `<div class="gb-card"><div class="flex items-center justify-between mb-1"><div class="flex items-center gap-2"><span style="width:28px;height:28px;display:inline-block">${GIFT_SVG}</span><b class="text-[16px] font-extrabold">사야 할 목록</b><span class="text-[12.5px] font-bold text-[#8B95A1]">${left}개 남음</span></div>${L.some(x => x.done) ? '<button onclick="buyClean()" class="text-[12px] font-bold text-[#8B95A1]">산 것 지우기</button>' : ''}</div>
+    ${L.map((x, i) => `<div class="gb-row ${x.done ? 'done' : ''}"><button class="gb-ck ${x.done ? 'on' : ''}" onclick="buyTog(${i})" aria-label="샀어요"><svg viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></svg></button><img src="${gmImg(x.c)}" alt="" style="width:36px;height:36px;border-radius:10px;background:#F5F6F8;object-fit:contain;flex:none"><div class="min-w-0 flex-1"><div class="nm text-[14px] font-bold leading-snug">${esc(x.n)}</div><div class="text-[11.5px] text-[#8B95A1] font-semibold">${esc(x.b)}${x.fn ? ' · ' + esc(x.fn) + '님 요청' : ''}</div></div><button onclick="buyDel(${i})" class="text-[#B0B8C1] text-[18px] font-bold px-1" aria-label="삭제">×</button></div>`).join('')}</div>`;
 }
 function giftBadges() {
   const ids = new Set(unseenIn().map(a => a.sender)), root = q('fr-cards'); if (!root) return;
@@ -3620,7 +3691,7 @@ function renderRoute() {
   if (typeof rtSet === 'function') rtSet(L, a, b);
 }
 const picks = { start: null, end: null, unit: null }, sugCache = {}, sugT = {};
-const inId = w => w === 'unit' ? 'set-unit-addr' : 'route-' + w;
+const inId = w => w === 'unit' ? 'set-unit-addr' : w === 'home' ? 'set-home-addr' : 'route-' + w;
 function kakaoReady() {
   return new Promise(res => {
     if (!KAKAO_JS_KEY) return res(false); if (window.kakao && kakao.maps && kakao.maps.services) return res(true);
@@ -3673,12 +3744,12 @@ function placeInput(w) {
       : `<div class="p-3 text-[12px] text-[#8B95A1]">검색 결과가 없어요. ‘연천군 신서면’처럼 시·군·동까지 넣거나 도로명(예: 동내로 970)으로 바꿔 보세요.<a target="_blank" rel="noopener" href="https://map.kakao.com/?q=${encodeURIComponent(v)}" class="block mt-1.5 font-bold text-[var(--mil-green)]">카카오맵에서 ‘${esc(v)}’ 찾아보기</a></div>`;
   }, 450);
 }
-function pickPlace(w, i) { const x = sugCache[w][i], label = x.name; q(inId(w)).value = label; picks[w] = { label, name: x.name, lat: x.lat, lng: x.lng }; q('sug-' + w).classList.add('hidden'); routeBtn(); }
+function pickPlace(w, i) { const x = sugCache[w][i], label = x.name; q(inId(w)).value = label; picks[w] = { label, name: x.name, lat: x.lat, lng: x.lng, addr: x.addr || '' }; q('sug-' + w).classList.add('hidden'); routeBtn(); }
 function routeBtn() { const b = q('route-go'); if (!b) return; const ok = q('route-start').value.trim() && q('route-end').value.trim() && q('route-start').value !== '위치 확인 중...'; b.disabled = !ok; b.className = 'w-full py-3 rounded-xl font-bold text-[14px] ' + (ok ? 'bg-[#191F28] text-white' : 'bg-[#E5E8EB] text-[#A0A7B1]'); }
 async function resolvePlace(w) {
-  const text = q(inId(w)).value.trim(), p = picks[w]; if (p && p.label === text) return { name: p.name, lat: p.lat, lng: p.lng };
+  const text = q(inId(w)).value.trim(), p = picks[w]; if (p && p.label === text) return { name: p.name, lat: p.lat, lng: p.lng, addr: p.addr || '' };
   const c = text.match(/^\s*(-?\d+\.\d+)\s*,\s*(-?\d+\.\d+)\s*$/); if (c) return { name: '현위치', lat: +c[1], lng: +c[2] };
-  const r = await searchPlaces(text); return r.length ? { name: r[0].name, lat: r[0].lat, lng: r[0].lng } : null;
+  const r = await searchPlaces(text); return r.length ? { name: r[0].name, lat: r[0].lat, lng: r[0].lng, addr: r[0].addr || '' } : null;
 }
 async function calcRoute() {
   const s = q('route-start').value.trim(), e = q('route-end').value.trim(); ['start', 'end'].forEach(w => q('sug-' + w).classList.add('hidden'));
