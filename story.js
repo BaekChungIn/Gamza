@@ -2,9 +2,9 @@
    인스타 스토리(1080×1920) 이미지를 여러 컨셉으로 그려서 공유 시트(Instagram → 스토리 · 사진 저장)로 보내요.
    · 그대로 : 지금 화면을 그대로 옮겨 그려요 (화면 요소를 캔버스에 다시 그리는 방식 · 외부 라이브러리 없음)
    · 기본 : 그대로 · D-DAY · 복무 달력
-   · MZ : 오로라 · 카운트다운 · 포토부스 · 플레이리스트 · 결산 · 영수증 · 폴라로이드
-   · 애플 : 잠금화면 · 위젯 · 신제품 · 링 · 키노트
-   · 참신 : 전역 충전 · 짬타이거 일보 · 전역.exe · 전역 티켓 · 군번줄
+   · 감성 : 오로라 · 카운트다운 · 포토부스 · 플레이리스트 · 결산 · 영수증 · 폴라로이드
+   · 심플 : 잠금화면 · 위젯 · 신제품 · 링 · 키노트
+   · 재미 : 전역 충전 · 짬타이거 일보 · 전역.exe · 전역 티켓 · 군번줄
    · 부대 이름은 넣지 않아요 (군사보안) · 이름은 숨길 수 있어요 */
 (function () {
   const W = 1080, H = 1920, FF = 'Pretendard, "Apple SD Gothic Neo", "Noto Sans KR", "Noto Sans CJK KR", sans-serif';
@@ -290,7 +290,7 @@
     T(c, D.kind === 'gd' ? '오늘도 잘 기다렸어요 :)' : '오늘도 무사히 :)', 110, 1546, { size: 64, w: 700, color: '#4A4036', max: 560, ff: FH });
   }
 
-  /* ================= 추가 컨셉 : MZ · 애플 · 참신 ================= */
+  /* ================= 추가 컨셉 : 감성 · 심플 · 재미 ================= */
   const WD = '일월화수목금토';
   const FH = 'Gaegu, "Nanum Pen Script", Pretendard, "Noto Sans KR", "Noto Sans CJK KR", sans-serif'; // 손글씨
   const hexA = (h, a) => { const n = parseInt(h.slice(1), 16); return `rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},${a})`; };
@@ -709,23 +709,23 @@
     { k: 'as', g: '기본', n: () => '그대로', f: cAs },
     { k: 'dday', g: '기본', n: () => 'D-DAY', f: cDday },
     { k: 'dots', g: '기본', n: D => D.kind === 'gd' ? '기다림 달력' : '복무 달력', f: cDots },
-    { k: 'aurora', g: 'MZ', n: () => '오로라', f: cAurora },
-    { k: 'count', g: 'MZ', n: () => '카운트다운', f: cCount },
-    { k: 'cut4', g: 'MZ', n: () => '포토부스', f: cCut4 },
-    { k: 'music', g: 'MZ', n: () => '플레이리스트', f: cMusic },
-    { k: 'wrap', g: 'MZ', n: () => `${new Date().getFullYear()} 결산`, f: cWrap },
-    { k: 'receipt', g: 'MZ', n: () => '영수증', f: cReceipt },
-    { k: 'polar', g: 'MZ', n: () => '폴라로이드', f: cPolar },
-    { k: 'lock', g: '애플', n: () => '잠금화면', f: cLock },
-    { k: 'widget', g: '애플', n: () => '위젯', f: cWidget },
-    { k: 'product', g: '애플', n: () => '신제품', f: cProduct },
-    { k: 'rings', g: '애플', n: () => '링', f: cRings },
-    { k: 'keynote', g: '애플', n: () => '키노트', f: cKeynote },
-    { k: 'battery', g: '참신', n: D => D.kind === 'gd' ? '탈출 충전' : '전역 충전', f: cBattery },
-    { k: 'news', g: '참신', n: () => '짬타이거 일보', f: cNews },
-    { k: 'exe', g: '참신', n: D => D.kind === 'gd' ? '곰신탈출.exe' : '전역.exe', f: cExe },
-    { k: 'ticket', g: '참신', n: D => D.kind === 'gd' ? '곰신 탈출 티켓' : '전역 티켓', f: cTicket },
-    { k: 'tag', g: '참신', n: () => '군번줄', f: cTag },
+    { k: 'aurora', g: '감성', n: () => '오로라', f: cAurora },
+    { k: 'count', g: '감성', n: () => '카운트다운', f: cCount },
+    { k: 'cut4', g: '감성', n: () => '포토부스', f: cCut4 },
+    { k: 'music', g: '감성', n: () => '플레이리스트', f: cMusic },
+    { k: 'wrap', g: '감성', n: () => `${new Date().getFullYear()} 결산`, f: cWrap },
+    { k: 'receipt', g: '감성', n: () => '영수증', f: cReceipt },
+    { k: 'polar', g: '감성', n: () => '폴라로이드', f: cPolar },
+    { k: 'lock', g: '심플', n: () => '잠금화면', f: cLock },
+    { k: 'widget', g: '심플', n: () => '위젯', f: cWidget },
+    { k: 'product', g: '심플', n: () => '신제품', f: cProduct },
+    { k: 'rings', g: '심플', n: () => '링', f: cRings },
+    { k: 'keynote', g: '심플', n: () => '키노트', f: cKeynote },
+    { k: 'battery', g: '재미', n: D => D.kind === 'gd' ? '탈출 충전' : '전역 충전', f: cBattery },
+    { k: 'news', g: '재미', n: () => '짬타이거 일보', f: cNews },
+    { k: 'exe', g: '재미', n: D => D.kind === 'gd' ? '곰신탈출.exe' : '전역.exe', f: cExe },
+    { k: 'ticket', g: '재미', n: D => D.kind === 'gd' ? '곰신 탈출 티켓' : '전역 티켓', f: cTicket },
+    { k: 'tag', g: '재미', n: () => '군번줄', f: cTag },
   ];
 
   /* ================= '그대로' : 화면 요소 → 캔버스 ================= */
@@ -889,18 +889,18 @@
 .st-sw{position:relative;width:46px;height:28px;border-radius:14px;background:rgba(255,255,255,.2);border:0;transition:background .2s}.st-sw::after{content:'';position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .2s}.st-sw.on{background:#4CAF50}.st-sw.on::after{transform:translateX(18px)}
 .st-bt{display:grid;grid-template-columns:1fr 1.7fr;gap:8px;padding:12px 16px 6px}
 .st-bt button{height:54px;border-radius:16px;border:0;font-size:15.5px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:8px;color:#fff;transition:opacity .2s,transform .1s}.st-bt button:active{transform:scale(.97)}
-.st-sv{background:rgba(255,255,255,.12)}.st-go{background:linear-gradient(45deg,#F9CE34,#EE2A7B 55%,#6228D7)}.st-bt button[disabled]{opacity:.45}
+.st-sv{background:rgba(255,255,255,.12)}.st-go{background:var(--mil-green,#6B7B5C)}.st-ov.gd .st-go{background:linear-gradient(135deg,#F4A0B9,#E8788F)}.st-bt button[disabled]{opacity:.45}
 .st-tip{text-align:center;font-size:11.5px;color:rgba(255,255,255,.45);padding:0 16px calc(env(safe-area-inset-bottom) + 12px)}`; document.head.appendChild(s);
   }
   const IC_SAVE = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0-4.5-4.5M12 15l4.5-4.5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>';
-  const IC_IG = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.4" cy="6.6" r="1.1" fill="currentColor" stroke="none"/></svg>';
+  const IC_SHARE = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7.5 7.5 4.5-4.5 4.5 4.5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>';
   function ui() {
     css(); let ov = document.getElementById('st-ov'); if (ov) return ov;
     ov = document.createElement('div'); ov.id = 'st-ov'; ov.className = 'st-ov';
-    ov.innerHTML = `<div class="st-hd"><button class="st-x" aria-label="닫기">‹</button><b>스토리에 공유</b></div><div class="st-stage"></div><div class="st-gp"></div><div class="st-ch"></div>
+    ov.innerHTML = `<div class="st-hd"><button class="st-x" aria-label="닫기">‹</button><b>공유하기</b></div><div class="st-stage"></div><div class="st-gp"></div><div class="st-ch"></div>
       <div class="st-op"><span>이름 넣기</span><button class="st-sw on" aria-label="이름 넣기"></button></div>
-      <div class="st-bt"><button class="st-sv" disabled>${IC_SAVE}사진 저장</button><button class="st-go" disabled>${IC_IG}스토리에 공유</button></div>
-      <div class="st-tip">공유를 누르고 Instagram → 스토리를 고르면 바로 올라가요</div>`;
+      <div class="st-bt"><button class="st-sv" disabled>${IC_SAVE}사진 저장</button><button class="st-go" disabled>${IC_SHARE}공유하기</button></div>
+      <div class="st-tip">공유하기 → Instagram → 스토리를 고르면 스토리에 바로 올라가요</div>`;
     document.body.appendChild(ov);
     ov.querySelector('.st-x').onclick = close;
     const stg = ov.querySelector('.st-stage'); let tmr; stg.addEventListener('scroll', () => { clearTimeout(tmr); tmr = setTimeout(() => { const i = Math.round(stg.scrollLeft / Math.max(1, stg.clientWidth)); if (i !== ST.idx) pick(i, false); }, 90); }, { passive: true });
@@ -944,7 +944,7 @@
   }
   window.openStory = async function (kind) {
     ST.kind = kind === 'gd' ? 'gd' : 'sd'; ST.idx = 0; ST.snaps = {};
-    const ov = ui(); requestAnimationFrame(() => ov.classList.add('in')); webFonts();
+    const ov = ui(); ov.classList.toggle('gd', ST.kind === 'gd'); requestAnimationFrame(() => ov.classList.add('in')); webFonts();
     ov.querySelector('.st-sw').classList.toggle('on', !ST.hide);
     try { await Promise.all(['900', '800', '700', '600'].map(w => document.fonts && document.fonts.load(`${w} 40px Pretendard`))); } catch (e) { }
     ST.D = await data(ST.kind); ST.list = ST.D.ok ? CONCEPTS : CONCEPTS.slice(0, 1);
