@@ -575,7 +575,7 @@ input[type=date]::-webkit-date-and-time-value{text-align:left}
    </div>
   </div>
   <div id="ts-box" class="mb-3 flex justify-center min-h-[0px]"></div>
-  <button id="btn-auth-submit" onclick="submitAuth()" class="w-full h-14 bg-[#191F28] text-white rounded-2xl font-bold text-[15px] active:scale-[.98] transition mb-4">이메일로 로그인</button>
+  <button id="btn-auth-submit" onclick="submitAuth()" class="w-full h-14 flex-shrink-0 bg-[#191F28] text-white rounded-2xl font-bold text-[15px] active:scale-[.98] transition mb-4">이메일로 로그인</button>
   <div class="text-[13px] text-[#4E5968] text-center pb-8" id="auth-toggle-text"></div>
  </div>
 </div>
@@ -777,7 +777,7 @@ input[type=date]::-webkit-date-and-time-value{text-align:left}
      <div id="set-unit-form"><label class="text-[12px] font-bold text-[#4E5968] block mb-2">부대명</label><input id="set-unit-name" maxlength="30" placeholder="예) 제00사단 00연대 0대대" class="inp mb-4"><label class="text-[12px] font-bold text-[#4E5968] block mb-2">부대 위치 (선택 · 집으로가기 출발지로 쓰여요)</label><div class="relative mb-5"><input id="set-unit-addr" placeholder="부대 주소나 근처 장소 검색" class="inp" autocomplete="off" oninput="placeInput('unit')"><div id="sug-unit" class="hidden absolute z-30 left-0 right-0 bg-white border border-[#E5E8EB] rounded-xl shadow-lg mt-1 max-h-60 overflow-y-auto"></div></div><button onclick="saveUnit()" class="w-full bg-[#191F28] text-white py-3.5 rounded-xl font-bold text-[15px]">자대 등록</button></div></div>
     <div id="set-p-theme" class="hidden px-5 pt-2"><div id="settings-theme-bf" class="hidden"><h4 class="text-[13px] font-bold mb-2">나의 캐릭터 (군인)</h4><div class="grid grid-cols-2 gap-2 mb-5"><button onclick="cTh('bf','gamja')" id="theme-bf-gamja" class="py-3 rounded-xl border-2 font-bold text-[13px]">🥔 감자돌이</button><button onclick="cTh('bf','tiger')" id="theme-bf-tiger" class="py-3 rounded-xl border-2 font-bold text-[13px]">🐯 짬타이거</button></div></div>
      <div id="settings-theme-gf" class="hidden"><h4 class="text-[13px] font-bold mb-2">나의 캐릭터 (곰신)</h4><div class="grid grid-cols-2 gap-2 mb-5"><button onclick="cTh('gf','gomsin')" id="theme-gf-gomsin" class="py-3 rounded-xl border-2 font-bold text-[13px]">🐻 곰신 베어</button><button onclick="cTh('gf','cat')" id="theme-gf-cat" class="py-3 rounded-xl border-2 font-bold text-[13px]">🐈‍⬛ 꽃냥이</button></div></div><button onclick="saveS()" class="w-full bg-[#191F28] text-white py-3.5 rounded-xl font-bold text-[15px]">저장</button></div>
-    <div id="set-p-account" class="hidden px-5 pt-2"><div class="bg-[#F5F6F8] rounded-xl p-4 mb-5"><div class="text-[11px] text-[#8B95A1]">로그인 계정</div><div id="set-acc-email" class="text-[14px] font-bold break-all"></div></div><button onclick="logout()" class="w-full border border-[#E5E8EB] text-[#E5484D] py-3.5 rounded-xl font-bold text-[14px]">로그아웃</button><button onclick="deleteAccount()" class="w-full mt-6 py-3 text-[13px] text-[#8B95A1] underline">회원 탈퇴</button><p class="text-[11px] text-[#B0B8C1] text-center leading-relaxed mt-1">탈퇴하면 프로필·편지·답변·MY스타 기록이 모두 지워지고 되돌릴 수 없어요.</p></div>
+    <div id="set-p-account" class="hidden px-5 pt-2"><div class="bg-[#F5F6F8] rounded-xl p-4 mb-5"><div class="text-[11px] text-[#8B95A1]">로그인 계정</div><div id="set-acc-email" class="text-[14px] font-bold break-all"></div></div><div id="set-media"></div><button onclick="logout()" class="w-full border border-[#E5E8EB] text-[#E5484D] py-3.5 rounded-xl font-bold text-[14px]">로그아웃</button><button onclick="deleteAccount()" class="w-full mt-6 py-3 text-[13px] text-[#8B95A1] underline">회원 탈퇴</button><p class="text-[11px] text-[#B0B8C1] text-center leading-relaxed mt-1">탈퇴하면 프로필·편지·답변·MY스타 기록·추억과 일상 사진이 모두 지워지고 되돌릴 수 없어요.</p></div>
    </div></div></div>
 
  <div id="modal-pop" class="fixed inset-0 z-[120] hidden flex-col items-center overflow-hidden" style="background:linear-gradient(180deg,#fff 0%,#FFF3F5 100%)">
@@ -893,7 +893,7 @@ input[type=date]::-webkit-date-and-time-value{text-align:left}
     <button id="fr-tab-code" onclick="frTab('code')" class="flex-1 py-2 rounded-xl text-[13px] font-bold">내 친구 코드</button>
     <button id="fr-tab-add" onclick="frTab('add')" class="flex-1 py-2 rounded-xl text-[13px] font-bold">친구 추가</button></div></div>
    <div class="flex-1 overflow-y-auto no-scrollbar px-5 py-4 pb-12">
-    <div id="frp-list" class="space-y-4"><button onclick="fmOpen()" class="w-full toss-card !p-4 flex items-center gap-3 text-left"><span class="w-11 h-11 rounded-2xl flex items-center justify-center flex-shrink-0" style="background:#EEF2E8;color:#2B3426"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg></span><span class="flex-1"><b class="block text-[15px]">친구 위치 보기</b><span class="text-[12px] text-[#8B95A1]">위치를 공유한 친구들을 지도에서 봐요</span></span><span class="text-[#B0B8C1] text-[18px]">›</span></button><div id="fr-req"></div><div id="fr-cards" class="space-y-4"></div><div id="fr-empty" class="hidden text-center text-[13px] text-[#8B95A1] py-12">아직 친구가 없어요.<br>‘친구 추가’에서 코드를 입력해보세요!</div></div>
+    <div id="frp-list" class="space-y-4"><button onclick="fmOpen()" class="w-full toss-card !p-4 flex items-center gap-3 text-left"><span class="w-11 h-11 rounded-2xl flex items-center justify-center flex-shrink-0" style="background:#EEF2E8;color:#2B3426"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg></span><span class="flex-1"><b class="block text-[15px]">친구 위치 보기</b><span class="text-[12px] text-[#8B95A1]">위치를 공유한 친구들을 지도에서 봐요</span></span><span class="text-[#B0B8C1] text-[18px]">›</span></button><button id="fr-daily" onclick="if (window.ZTD) ZTD.fromFriends()" class="hidden w-full toss-card !p-4 flex items-center gap-3 text-left"><span class="w-11 h-11 rounded-2xl flex items-center justify-center flex-shrink-0" style="background:#EEF2E8;color:#2B3426"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.6"/></svg></span><span class="flex-1 min-w-0"><b class="block text-[15px]">친구들 일상 보기</b><span data-t class="text-[12px] text-[#8B95A1]">친구들이 지금 뭐 하는지 시간별로 봐요</span></span><span class="text-[#B0B8C1] text-[18px]">›</span></button><div id="fr-req"></div><div id="fr-cards" class="space-y-4"></div><div id="fr-empty" class="hidden text-center text-[13px] text-[#8B95A1] py-12">아직 친구가 없어요.<br>‘친구 추가’에서 코드를 입력해보세요!</div></div>
     <div id="frp-code" class="hidden"><div class="toss-card !p-6 text-center"><div class="text-[12px] text-[#8B95A1] font-semibold">내 친구 코드</div><div id="fr-code" class="text-[34px] font-black tracking-[.25em] select-text mt-2">-</div><button onclick="copyFriendCode()" class="mt-4 text-[13px] font-bold bg-[#191F28] text-white rounded-full px-6 py-2.5">코드 복사</button><p class="text-[11px] text-[#8B95A1] mt-4">이 코드를 친구에게 알려주세요. 상대가 입력하면 친구 요청이 가요.</p></div></div>
     <div id="frp-add" class="hidden"><div class="toss-card !p-6"><div class="text-[15px] font-extrabold">친구 코드로 추가</div><div class="flex gap-2 mt-4"><input id="fr-input" maxlength="6" placeholder="친구 코드 6자리" class="flex-1 min-w-0 bg-white border border-[#E5E8EB] rounded-xl px-3 py-3 text-[14px] outline-none uppercase"><button onclick="addFriend()" class="bg-[#191F28] text-white px-5 rounded-xl font-bold text-[13px] whitespace-nowrap">친구 추가</button></div><p class="text-[11px] text-[#8B95A1] mt-3">상대가 수락하면 친구가 돼요. 친구에게는 이름·사진·복무 진행 정보·캘린더가 보여요.</p></div></div>
    </div></div></div>
@@ -1066,7 +1066,8 @@ input[type=date]::-webkit-date-and-time-value{text-align:left}
 <script src="mnd-data.js"></script>
 <script src="mnd.js"></script>
 <script src="story.js?v=4"></script>
-<script src="memory.js?v=2"></script>
+<script src="memory.js?v=3"></script>
+<script src="daily.js?v=1"></script>
 <script>
 /* ================= 설정: Supabase 프로젝트 값 입력 ================= */
 const SUPABASE_URL = 'https://fziblqwqtyhntmmvzhgv.supabase.co';
@@ -1221,17 +1222,18 @@ const pwStrong = p => p.length >= 8 && /[A-Za-z]/.test(p) && /\d/.test(p);
 function lkGet() { try { return JSON.parse(localStorage.getItem('zt_lk') || '{}'); } catch (e) { return {}; } }
 function lkSet(o) { try { localStorage.setItem('zt_lk', JSON.stringify(o)); } catch (e) { } }
 /* 약관 동의 (필수·선택 따로) */
-const CONS = [['age', '만 14세 이상이에요', 1, ''], ['terms', '이용약관 동의', 1, 'terms.html'], ['priv', '개인정보 수집·이용 동의', 1, 'privacy.html'], ['loc', '위치정보 이용 동의 (집으로 가기 경로)', 0, 'privacy.html#loc']];
-function consentHTML(p) { return `<div class="cs"><label class="all"><input type="checkbox" id="${p}-all" onchange="csAll('${p}',this.checked)">전체 동의</label>${CONS.map(([k, t, r, u]) => `<label><input type="checkbox" id="${p}-${k}" onchange="csSync('${p}')"><span><b style="color:${r ? 'var(--mil-green)' : '#8B95A1'}">[${r ? '필수' : '선택'}]</b> ${t}</span>${u ? `<a href="${u}" target="_blank" rel="noopener">보기</a>` : ''}</label>`).join('')}</div>`; }
+const CONS = [['age', '만 14세 이상이에요', 1, ''], ['terms', '이용약관 동의', 1, 'terms.html'], ['priv', '개인정보 수집·이용 동의', 1, 'privacy.html'], ['loc', '위치정보 이용 동의 (집으로 가기 경로)', 0, 'privacy.html#loc'], ['media', '사진·영상 저장 동의 (추억·일상)', 0, 'privacy.html#media']];
+function consentHTML(p) { return `<div class="cs"><label class="all"><input type="checkbox" id="${p}-all" onchange="csAll('${p}',this.checked)">전체 동의</label>${CONS.map(([k, t, r, u]) => `<label><input type="checkbox" id="${p}-${k}" onchange="csSync('${p}')"><span><b style="color:${r ? 'var(--mil-green)' : '#8B95A1'}">[${r ? '필수' : '선택'}]</b> ${t}</span>${u ? `<a href="${u}" target="_blank" rel="noopener">보기</a>` : ''}</label>`).join('')}<button type="button" onclick="if (window.ztPerm) ztPerm()" class="block w-full text-left text-[12px] text-[#8B95A1] pt-2.5 pb-1"><span class="underline">앱 접근권한 안내 보기</span> · 카메라, 사진, 위치 (모두 선택)</button></div>`; }
 function csAll(p, v) { CONS.forEach(([k]) => { q(p + '-' + k).checked = v; }); }
 function csSync(p) { q(p + '-all').checked = CONS.every(([k]) => q(p + '-' + k).checked); }
 function csGet(p) { const o = {}; CONS.forEach(([k]) => { const el = q(p + '-' + k); o[k] = !!(el && el.checked); }); o.ok = CONS.every(([k, , r]) => !r || o[k]); return o; }
-const csMeta = c => ({ agree_at: new Date().toISOString(), agree_ver: '2026-11-22', agree_loc: !!c.loc });
+const csMeta = c => ({ agree_at: new Date().toISOString(), agree_ver: '2026-12-30', agree_loc: !!c.loc, agree_media: c.media ? new Date().toISOString() : null, agree_media_ver: c.media ? '2026-12-30' : null });
 const csDone = () => !!((session && session.user && session.user.user_metadata && session.user.user_metadata.agree_at) || (typeof me !== 'undefined' && me && me.agree_at));
 /* 동의 저장: ① 내 프로필(DB)에 저장 ② 로그인 정보에도 저장 · 둘 중 하나만 돼도 통과 (삼성폰 · 구글 로그인에서 로그인 정보 저장이 실패하는 경우가 있었어요) */
 async function csWrite(c) {
   const m = csMeta(c); let ok = false;
   try { const { error } = await sb.rpc('save_consent', { at: m.agree_at, ver: m.agree_ver, loc: m.agree_loc }); if (!error) { ok = true; if (typeof me !== 'undefined' && me) me.agree_at = m.agree_at; } else console.warn('save_consent', error); } catch (e) { console.warn(e); }
+  if (c.media) try { await sb.rpc('save_media_consent', { on_: true }); } catch (e) { }
   for (let t = 0; t < 2; t++) {
     try {
       if (t) { try { await sb.auth.refreshSession(); } catch (e) { } }
@@ -1260,17 +1262,19 @@ async function pwSave() {
 }
 /* 회원 탈퇴 */
 async function deleteAccount() {
-  if (!(await zConfirm('정말 탈퇴할까요?\n프로필, 편지, 질문 답변, MY스타 기록이 모두 지워지고 되돌릴 수 없어요.', { ok: '탈퇴하기', danger: true }))) return;
+  if (!(await zConfirm('정말 탈퇴할까요?\n프로필, 편지, 질문 답변, MY스타 기록, 추억 · 일상 사진이 모두 지워지고 되돌릴 수 없어요.', { ok: '탈퇴하기', danger: true }))) return;
   const v = await zPrompt('한 번 더 확인할게요\n아래 칸에 "탈퇴"라고 적어주세요', '', { ok: '탈퇴', danger: true, ph: '탈퇴' }); if ((v || '').trim() !== '탈퇴') return;
+  /* 올린 사진 · 움짤 파일은 계정과 따로 저장돼 있어서 먼저 지워요 */
+  if (window.memWipe) { try { await memWipe(); } catch (e) { return showAlert('탈퇴 실패', '추억 · 일상 사진을 지우지 못했어요. 잠시 후 다시 시도해주세요.<br><span style="font-size:12px;color:#8B95A1">' + esc((e && e.message) || e) + '</span>'); } }
   const { error } = await sb.rpc('delete_my_account');
   if (error) return showAlert('탈퇴 실패', '잠시 후 다시 시도해주세요.<br><span style="font-size:12px;color:#8B95A1">' + esc(error.message) + '</span><br>계속 안 되면 micbael11@naver.com 으로 요청해주세요.');
-  try { localStorage.clear(); } catch (e) { } await sb.auth.signOut().catch(() => { }); await zDialog({ title: '탈퇴가 완료됐어요', msg: '그동안 고마웠어요.', cancel: false }); location.reload();
+  if (window.memOut) await memOut(); try { localStorage.clear(); } catch (e) { } await sb.auth.signOut().catch(() => { }); await zDialog({ title: '탈퇴가 완료됐어요', msg: '그동안 고마웠어요.', cancel: false }); location.reload();
 }
 /* 오류가 나도 하얀 화면 대신 다시 시도 화면 */
 function fatal(msg) { try { const f = q('fatal'); if (msg) q('fatal-msg').innerText = msg; f.classList.remove('hidden'); f.classList.add('flex'); const sp = document.getElementById('splash'); if (sp) sp.remove(); } catch (e) { } }
 async function fatalReset() { try { const rs = await navigator.serviceWorker.getRegistrations(); await Promise.all(rs.map(r => r.unregister())); const ks = await caches.keys(); await Promise.all(ks.map(k => caches.delete(k))); } catch (e) { } location.replace(location.pathname + '?v=' + Date.now()); }
 async function googleAuth() { if (needCfg()) return; const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname } }); if (error) showAlert('오류', esc(error.message)); }
-async function logout() { await sb.auth.signOut(); location.reload(); }
+async function logout() { if (window.memOut) await memOut(); await sb.auth.signOut(); location.reload(); }
 
 /* ---------- 데이터 로드 ---------- */
 async function loadAll(first) {
@@ -1300,7 +1304,7 @@ async function loadQ() {
   if (curTab === 'qna' && qKey() < 10000 && partner && qAns[partner.id] && qnNew.some(a => a.day === qKey())) qnaMark(qKey());
 }
 function subscribe() {
-  let t; const h = () => { clearTimeout(t); t = setTimeout(async () => { await loadAll(false); render(false); }, 250); };
+  let t; const h = p => { if (p && p.table === 'memories') { if (window.dailyPing) dailyPing(); return; } clearTimeout(t); t = setTimeout(async () => { await loadAll(false); render(false); }, 250); };
   sb.channel('rt-' + session.user.id).on('postgres_changes', { event: '*', schema: 'public' }, h).subscribe();
 }
 let bootP = null;
@@ -1589,13 +1593,14 @@ let setPage = 'main';
 function setGo(p) {
   setPage = p; Object.keys(SET_TITLES).forEach(k => q('set-p-' + k).classList.toggle('hidden', k !== p)); q('set-title').innerText = SET_TITLES[p];
   if (p === 'main') { applyTheme((S_() || {}).branch || 'army'); renderSetRows(); }
+  if (p === 'account' && window.ZTD && ZTD.account) ZTD.account();
 }
 function setBack() { if (setPage !== 'main') setGo('main'); else closeModal('modal-settings'); }
 function renderSetRows() {
   const S = S_(), isM = me.gender === 'M', isS = me.gender === 'S', th = isM ? (me.bf_theme === 'gamja' ? '감자돌이' : '짬타이거') : (me.gf_theme === 'cat' ? '꽃냥이' : '곰신 베어');
   const row = (ic, label, val, go, red) => `<button onclick="${go}" class="w-full flex items-center gap-4 px-5 py-4 border-b border-[#F2F3F5] active:bg-[#F5F6F8]"><span class="text-xl w-7">${ic}</span><span class="flex-1 text-left text-[15px] font-semibold ${red ? 'text-[#E5484D]' : ''}">${label}</span><span class="text-[13px] text-[#8B95A1] max-w-[45%] truncate">${esc(val || '')}</span><span class="text-[#B0B8C1]">›</span></button>`, gap = '<div class="h-2.5 bg-[#F5F6F8]"></div>';
   q('set-name').innerText = me.nickname || (isM ? '🪖 군인' : me.gender === 'S' ? '⭐ 팬' : '💕 곰신');
-  q('set-rows').innerHTML = gap + row('✏️', '프로필 (이름·별명)', me.nickname || '미설정', "setGo('profile')") + row('⭐', 'MY스타', myStars.length ? myStars.map(r => (starK[r.id] || {}).n).join(', ') : '미등록', "closeModal('modal-settings');" + (myStars.length ? "openStar('my')" : 'starFlow()')) + (isS ? '' : row('💕', '커플 연동', me.partner_id ? (me.love_date ? '연동 중 · ' + me.love_date.replace(/-/g, '.') : '연동 중') : '미연동', "setGo('couple')")) + row('👤', '계정', '', "setGo('account')") + gap
+  q('set-rows').innerHTML = gap + row('✏️', '프로필 (이름·별명)', me.nickname || '미설정', "setGo('profile')") + row('⭐', 'MY스타', myStars.length ? myStars.map(r => (starK[r.id] || {}).n).join(', ') : '미등록', "closeModal('modal-settings');" + (myStars.length ? "openStar('my')" : 'starFlow()')) + (isS ? '' : row('💕', '커플 연동', me.partner_id ? (me.love_date ? '연동 중 · ' + me.love_date.replace(/-/g, '.') : '연동 중') : '미연동', "setGo('couple')")) + (window.ZTD && ZTD.ok ? row('📷', '일상 공유', ZTD.label(), 'ZTD.settings()') : window.ZTD && ZTD.tried && me.is_admin ? row('📷', '일상 공유', 'schema_plus45.sql 실행 필요', "showAlert('일상 공유', 'Supabase SQL Editor에서 <b>schema_plus45.sql</b> 파일을 한 번 실행하면 켜져요.')") : '') + row('👤', '계정', '', "setGo('account')") + gap
     + (isS ? '' : row('🪖', '복무 정보', isM ? (BR[me.branch] || BR.army).k : '군인 계정에서 설정', "setGo('service')") + row('📍', me.gender === 'F' ? '자대 · 내 지역' : '자대 등록', me.gender === 'F' ? ((S && S.unit_name) || '자대 미등록') + ' · ' + (me.home_addr ? homeShort(me.home_addr) : '내 지역 미등록') : ((S && S.unit_name) || '미등록'), "setGo('unit')") + row('🎭', '캐릭터 테마', th, "setGo('theme')") + (typeof ztThemePick === 'function' ? row('🎨', '색상 테마', ztThemeName() + ' · 집으로 가기 · 식단표', 'ztThemePick()') : ''))
     + (isS && typeof zpSlot === 'function' ? row('🖼', '홈 화면 카드', zpSlot() === 'q' ? '오늘의 질문' : '포토카드', 'zpSlotPick()') : '')
     + (typeof zpWxOn === 'function' ? row('☀', '날씨 표시', zpWxOn() ? '켜짐' : '꺼짐', 'zpWxToggle()') : '') + (!isS && typeof mtViewName === 'function' ? row('🍱', '식단표 표시', mtViewName(), 'mtViewPick()') : '') + gap
@@ -2125,7 +2130,7 @@ function introClose(silent) { const el = document.getElementById('intro'); if (!
   dots.innerHTML = Array.from({ length: n }, (_, i) => `<i style="width:${i ? 8 : 22}px;height:8px;border-radius:99px;background:${i ? '#D5DAE0' : '#191F28'};transition:all .25s"></i>`).join('');
   const paint = () => { [...dots.children].forEach((d, i) => { d.style.width = i === cur ? '22px' : '8px'; d.style.background = i === cur ? '#191F28' : '#D5DAE0'; }); btn.innerText = cur === n - 1 ? '시작하기' : '다음'; };
   pg.addEventListener('scroll', () => { const i = Math.round(pg.scrollLeft / pg.clientWidth); if (i !== cur) { cur = i; paint(); } }, { passive: true });
-  window.introNext = () => { if (cur >= n - 1) return introClose(); pg.scrollTo({ left: (cur + 1) * pg.clientWidth, behavior: 'smooth' }); };
+  window.introNext = () => { if (cur >= n - 1) { introClose(); if (window.ztPerm) setTimeout(ztPerm, 200); return; } pg.scrollTo({ left: (cur + 1) * pg.clientWidth, behavior: 'smooth' }); };
   const g = document.getElementById('intro-cal'); if (g) { let h = ''; '일월화수목금토'.split('').forEach((d, i) => h += `<div style="color:${i === 0 ? '#E5484D' : i === 6 ? '#3B82F6' : '#8B95A1'};font-size:10px">${d}</div>`); for (let i = 0; i < 7; i++) h += '<div></div>'.repeat(i === 0 ? 0 : 0); for (let d = 1; d <= 30; d++) { const on = d === 14 || d === 15, dow = (d - 1) % 7; h += `<div style="height:30px;display:flex;align-items:center;justify-content:center"><span style="width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;${on ? 'background:#7C6BC9;color:#fff' : 'color:' + (dow === 0 ? '#E5484D' : dow === 6 ? '#3B82F6' : '#191F28')}">${d}</span></div>`; } g.innerHTML = h; }
 })();
 /* ---------- 친구 ---------- */

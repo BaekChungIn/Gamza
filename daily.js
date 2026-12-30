@@ -1,0 +1,449 @@
+/* =====================================================================
+   daily.js — 일상 공유
+   · 1시간마다 사진 · 움짤 · 글을 올리면 연인과 고른 친구의 홈 프로필에 그 시간의 일상이 보여요
+   · 홈 프로필에 보이는 방식 : 반으로 접기 / 전체 / 위아래로 넘기기 (연인 · 친구 따로, 설정 → 일상 공유)
+   · 프로필 왼쪽 위 픽토그램 : 커플 ↔ 친구
+   · 그 시간에 안 올렸으면 낮에는 '열심히 일상생활 중', 저녁부터는 자는 이모티콘
+   · 누르면 전체화면 : 나 + 그룹 사람들의 일상을 1시간 단위로 같이 보기
+   · 앱 접근권한 안내 화면도 여기에 있어요
+   · 서버 : schema_plus45.sql · 카메라/저장은 memory.js 를 같이 써요
+   ===================================================================== */
+(function () {
+  'use strict';
+  const Z = window.ZTM; if (!Z) return;
+  const { IC, svg, E, FF, KO, ymdL, pdL, hm, sleep, toast, alertX, errHTML, ME, PT, who, vacOn, onBase } = Z;
+  const $ = id => document.getElementById(id);
+  const D = window.ZTD = { ok: false, tried: false, uid: null, set: { couple: false, friends: false }, inc: [], from: [], partner: false, rows: {}, mode: 'c' };
+  const LG = k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, LSet = (k, v) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { } };
+  const T = () => ymdL(new Date()), HH = () => new Date().getHours(), calm = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
+  const FL = () => { try { return (typeof friends !== 'undefined' && Array.isArray(friends) ? friends : []).filter(x => x.direction === 'friend'); } catch (e) { return []; } };
+  const VIEWS = { half: '반으로 접기', full: '전체 화면', flip: '위아래로 넘기기' }, viewOf = g => { const v = LG('zt_dy_view:' + g); return VIEWS[v] ? v : 'half'; };
+
+  /* ================= 서버 ================= */
+  function take(d) { D.ok = true; D.set = { couple: !!d.couple, friends: !!d.friends }; D.inc = d.inc || []; D.partner = !!d.partner; D.from = d.from || []; }
+  async function boot() {
+    const r = await sb.rpc('daily_boot'); if (r.error) { if (/PGRST202|42883|could not find|does not exist/i.test(`${r.error.code} ${r.error.message}`)) { D.ok = false; D.tried = true; } return; }
+    if (r.data && r.data.v >= 45) take(r.data); D.tried = true;
+  }
+  async function loadDay(day) {
+    const { data, error } = await sb.from('memories').select('id,user_id,day,taken_at,caption,path,thumb,clip,txt,bg,to_couple,to_friends,kind').eq('day', day).order('taken_at', { ascending: true }).limit(1000);
+    if (error) throw error; D.rows[day] = data || []; return D.rows[day];
+  }
+  async function save(u) {
+    const s = Object.assign({}, D.set, u), r = await sb.rpc('daily_save', { p_couple: !!s.couple, p_friends: !!s.friends, p_inc: u.inc || null }); if (r.error) throw r.error; take(r.data); Z.refreshHome(); return true;
+  }
+  let busy = null, again = false;
+  function refresh(full) {
+    if (busy) { again = true; return busy; }
+    return (busy = (async () => {
+      try { if (full || !D.ok) await boot(); if (D.ok && (D.on() || D.partner || D.from.length || D.rows[T()])) await loadDay(T()); } catch (e) { console.warn('daily', e); }
+    })().finally(() => { busy = null; Z.refreshHome(); if (D.onData) D.onData(); if (again) { again = false; refresh(false); } }));
+  }
+  let pt = 0; window.dailyPing = () => { clearTimeout(pt); pt = setTimeout(() => { if (D.uid) refresh(false); }, 300); };   // 새 일상이 올라왔다는 신호(실시간)
+  let lastH = -1, lastR = 0, timed = false;
+  function timers() {
+    if (timed) return; timed = true; lastH = HH();
+    setInterval(() => { if (document.hidden || !D.uid) return; if (HH() !== lastH) { lastH = HH(); Z.refreshHome(); if (D.onHour) D.onHour(); if (D.ok) refresh(false); } else if (Date.now() - lastR > 180e3) { lastR = Date.now(); refresh(true); } }, 10000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && D.uid) { lastR = Date.now(); refresh(true); } });
+  }
+
+  /* ---------- 누가 · 언제 ---------- */
+  const rowsOf = (uid, day, h, g) => (D.rows[day] || []).filter(x => x.user_id === uid && (h == null || new Date(x.taken_at).getHours() === h) && (g === 'c' ? x.to_couple !== false : g === 'f' ? !!x.to_friends : true));
+  const shares = (uid, g) => { const p = PT(); return g === 'c' ? !!(p && p.id === uid && D.partner) : D.from.includes(uid); };
+  D.nFriends = () => FL().length;
+  D.on = () => !!((D.set.couple && PT()) || (D.set.friends && D.inc.length));
+  D.postedNow = () => { const m = ME(); return !!m && rowsOf(m.id, T(), HH()).length > 0; };
+  D.invite = () => { const m = ME(); return !!(D.ok && m && !D.on() && (PT() || FL().length) && !LG('zt_dy_hide:' + m.id)); };
+  D.dismiss = () => { const m = ME(); if (m) LSet('zt_dy_hide:' + m.id, '1'); toast('설정 → 일상 공유에서 언제든 켤 수 있어요'); };
+  const hasF = () => D.ok && FL().length > 0 && (D.set.friends || D.from.length > 0);
+  const mode = () => !hasF() ? 'c' : !PT() ? 'f' : D.mode;
+  /* memory.js 가 저장 · 삭제 · 공개범위 변경 뒤에 알려줘요 */
+  const order = L => L.sort((a, b) => (a.taken_at < b.taken_at ? -1 : 1));
+  D.added = x => { order((D.rows[x.day] = D.rows[x.day] || [])).push(x); order(D.rows[x.day]); if (D.onData) D.onData(); };
+  D.gone = id => { Object.keys(D.rows).forEach(k => { D.rows[k] = D.rows[k].filter(x => x.id !== id); }); if (D.onData) D.onData(); };
+  D.changed = (id, u) => { Object.values(D.rows).forEach(L => L.forEach(x => { if (x.id === id) Object.assign(x, u); })); if (D.onData) D.onData(); };
+  D.posted = (vis, v) => { if (!v && vis.c && PT() && !D.set.couple) save({ couple: true }).catch(() => { }); };
+
+  /* ================= 우리 이모티콘 (직접 그린 그림) : 쿨쿨 / 열심히 ================= */
+  function emo(kind, st) {
+    const O = '#22262B', W = 3, sleep = st === 'z', girl = kind === 'bear' || kind === 'cat', cap = girl ? '#F4A0B9' : '#6B7B5C';
+    const S = `fill="none" stroke="${O}" stroke-width="${W}" stroke-linecap="round" stroke-linejoin="round"`, F = c => `fill="${c}" stroke="${O}" stroke-width="${W}" stroke-linejoin="round"`;
+    const skin = { tiger: '#FFFFFF', gamja: '#ECCB86', bear: '#B98159', cat: '#4D4C55' }[kind];
+    const ears = {
+      tiger: `<circle cx="37" cy="36" r="9.5" ${F(skin)}/><circle cx="83" cy="36" r="9.5" ${F(skin)}/><circle cx="37" cy="37" r="4.4" fill="#D7DBE0"/><circle cx="83" cy="37" r="4.4" fill="#D7DBE0"/>`,
+      gamja: '',
+      bear: `<circle cx="37" cy="36" r="10" ${F(skin)}/><circle cx="83" cy="36" r="10" ${F(skin)}/><circle cx="37" cy="37" r="4.8" fill="#EBBE9C"/><circle cx="83" cy="37" r="4.8" fill="#EBBE9C"/>`,
+      cat: `<path d="M33 48 31 23q0-3 3-1.4L52 33z" ${F(skin)}/><path d="M87 48l2-25q0-3-3-1.4L68 33z" ${F(skin)}/><path d="m36 39-1-10 8 5z" fill="#F2A0AE"/><path d="m84 39 1-10-8 5z" fill="#F2A0AE"/>`
+    }[kind];
+    const head = kind === 'gamja' ? `<path d="M60 27c18 0 31 13 31 32 0 20-13 32-31 32S29 79 29 59c0-19 13-32 31-32z" ${F(skin)}/>` : `<path d="M60 29c19 0 33 12 33 31 0 18-14 30-33 30S27 78 27 60c0-19 14-31 33-31z" ${F(skin)}/>`;
+    const mark = {
+      tiger: `<g ${S} stroke-width="3.6"><path d="M29.5 59h7M30.5 67.5l6.5-1.2M90.5 59h-7M89.5 67.5l-6.5-1.2"/></g>`,
+      gamja: `<g fill="#CFA45A"><ellipse cx="38" cy="50" rx="2.4" ry="1.8"/><ellipse cx="82" cy="73" rx="2.8" ry="2"/><ellipse cx="44" cy="80" rx="1.9" ry="1.5"/><ellipse cx="77" cy="45" rx="1.8" ry="1.4"/></g>`,
+      bear: `<ellipse cx="60" cy="71" rx="13" ry="9.6" fill="#F3D9C0"/>`,
+      cat: `<path d="M60 31c3.4 8 5 15 8.6 21 5 7 13.4 8 18.4 12.4C84 80 74 88.4 60 88.4S36 80 33 64.4C38 60 46.4 59 51.4 52 55 46 56.6 39 60 31z" fill="#FFF7EE"/>`
+    }[kind];
+    const ey = kind === 'cat' ? '#22262B' : O, eyes = sleep ? `<g fill="none" stroke="${ey}" stroke-width="3.3" stroke-linecap="round"><path d="M42.5 61.5q5 5.4 10 0M67.5 61.5q5 5.4 10 0"/></g>`
+      : `<g fill="${ey}"><ellipse cx="47.5" cy="60" rx="3.5" ry="4.3"/><ellipse cx="72.5" cy="60" rx="3.5" ry="4.3"/></g><g fill="#fff"><circle cx="48.8" cy="58.4" r="1.2"/><circle cx="73.8" cy="58.4" r="1.2"/></g><g fill="none" stroke="${ey}" stroke-width="2.6" stroke-linecap="round"><path d="M43 52.6l6.2 .7M77 52.6l-6.2 .7"/></g>`;
+    const nose = kind === 'gamja' ? '' : `<path d="M56.2 66.4h7.6q1.3 0 .6 1.2l-3.2 3q-1.2 1-2.4 0l-3.2-3q-.7-1.2.6-1.2z" fill="${kind === 'cat' ? '#F08FA2' : O}"/>`;
+    const mouth = sleep ? (kind === 'gamja' ? `<ellipse cx="60" cy="72" rx="3" ry="3.6" fill="${O}"/>` : `<ellipse cx="60" cy="77" rx="3" ry="3.4" fill="${O}"/>`)
+      : kind === 'gamja' ? `<path d="M53.5 69.5q6.5 8 13 0z" fill="${O}" stroke="${O}" stroke-width="2.6" stroke-linejoin="round"/>` : `<path d="M54 73.4q6 7.4 12 0z" fill="${O}" stroke="${O}" stroke-width="2.2" stroke-linejoin="round"/>`;
+    const cheek = `<g fill="#F58FA6" opacity="${kind === 'tiger' ? .5 : .62}"><ellipse cx="39.5" cy="69.5" rx="4.8" ry="3"/><ellipse cx="80.5" cy="69.5" rx="4.8" ry="3"/></g>`;
+    if (sleep) {
+      const night = `<path d="M29.5 49C31 32 44 21 61 21c13 0 23 5 31.5 14 6 6.4 12 11 16.6 13.6-6 2.6-13.6 1.2-19.4-3.4-1 1.6-1 2.4-.6 4.4-18-8.4-41-8.8-59.6-.6z" ${F(cap)}/><path d="M27.6 53.5c-2-4 .2-7.6 4-9C49 38 72 38 88.6 44.6c3.8 1.5 5.8 5 3.8 9-19.6-9-45.2-9-64.8-.1z" ${F('#FFFFFF')}/><circle cx="109.5" cy="49.5" r="6" ${F('#FFFFFF')}/>`;
+      const z = (x, y, s, c) => `<path class="z" d="M${x} ${y}h${s}l-${s} ${s * 1.06}h${s}" fill="none" stroke="#FFFFFF" stroke-width="${s * .62}" stroke-linecap="round" stroke-linejoin="round"/><path class="z" d="M${x} ${y}h${s}l-${s} ${s * 1.06}h${s}" fill="none" stroke="${c}" stroke-width="${s * .3}" stroke-linecap="round" stroke-linejoin="round"/>`;
+      return `<svg viewBox="0 0 132 120" class="emo z" aria-hidden="true"><rect x="8" y="60" width="104" height="42" rx="19" ${F('#EEF2FA')}/><g class="hd">${ears}${head}${mark}${cheek}${eyes}${nose}${mouth}${night}</g><g class="bb"><circle cx="68.5" cy="${kind === 'gamja' ? 69 : 74}" r="6" fill="rgba(190,222,255,.75)" stroke="#8DB8EA" stroke-width="1.8"/></g><path d="M4 95c10-7 24-8 34-3.5 9 4 16 4 24 0 9-4.5 20-4.5 28-.5 9 4.5 18 3 26-1v23a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z" ${F(cap)}/><path d="M4 95c10-7 24-8 34-3.5 9 4 16 4 24 0 9-4.5 20-4.5 28-.5 9 4.5 18 3 26-1v8c-8 4-17 5.5-26 1-8-4-19-4-28 .5-8 4-15 4-24 0-10-4.5-24-3.5-34 3.5z" ${F('#FFFFFF')}/><g class="zs">${z(94, 26, 8, '#5F7FE0')}${z(106, 11, 11.5, '#5F7FE0')}${z(90, 7, 5.5, '#5F7FE0')}</g></svg>`;
+    }
+    const bc = girl ? '#EE7E9B' : '#7C8C6B', sc = girl ? '#F9BECD' : '#6B7B5C';
+    const band = `<path d="M91 45.5l12.5-7.5M91 47l14.5 3" ${S} stroke-width="8.6"/><path d="M91 45.5l12.5-7.5M91 47l14.5 3" fill="none" stroke="${bc}" stroke-width="3.2" stroke-linecap="round"/><path d="M28.6 52C31 45 35 40.5 40 37.5c12-5.5 28-5.5 40 0 5 3 9 7.5 11.4 14.5-19-7.6-44-7.6-62.8 0z" ${F(bc)}/><path d="M38 43.8c13-5.8 31-5.8 44 0" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="2.2" stroke-linecap="round"/>`;
+    const arm = (a, b, x, y, f) => `<g class="fs${f}"><path d="M${a} ${b}Q${f === 1 ? x - 1 : x + 1} ${b - 1} ${x} ${y}" fill="none" stroke="${O}" stroke-width="16" stroke-linecap="round"/><path d="M${a} ${b}Q${f === 1 ? x - 1 : x + 1} ${b - 1} ${x} ${y}" fill="none" stroke="${sc}" stroke-width="10" stroke-linecap="round"/><circle cx="${x}" cy="${y - 5}" r="8.8" ${F(kind === 'cat' ? '#FFF7EE' : skin)}/><path d="M${x - 3} ${y - 9.5}v4M${x + 2} ${y - 9.5}v4" ${S} stroke-width="2.2"/></g>`;
+    return `<svg viewBox="0 0 132 120" class="emo d" aria-hidden="true"><path d="M34 120c0-22 10-34 26-34s26 12 26 34z" ${F(sc)}/>${arm(40, 111, 20, 92, 1)}${arm(80, 111, 100, 92, 2)}<g class="hd">${ears}${head}${mark}${cheek}${eyes}${nose}${mouth}${band}</g><g class="sp" fill="none" stroke="#F2B53C" stroke-width="3.4" stroke-linecap="round"><path d="M15 42l-7-3.5M18 29l-5-6.5M108 24l4.5-6.5M116 68l7.5 .8"/></g><g class="sw" fill="#8FC4F5" stroke="#5E9FE0" stroke-width="1.6"><path d="M19 57c2.6 3.4 3.8 5.2 3.8 7a3.8 3.8 0 0 1-7.6 0c0-1.8 1.2-3.6 3.8-7z"/></g></svg>`;
+  }
+  const kindEmo = P => P.gender === 'F' ? (P.gf_theme === 'cat' ? 'cat' : 'bear') : P.bf_theme === 'gamja' ? 'gamja' : 'tiger';
+  const isNight = h => h >= 19 || h < 6;
+  function words(P, h, day) {
+    if (isNight(h)) return h >= 22 || h < 6 ? '쿨쿨 자는 중' : '편하게 쉬는 중';
+    if (P.gender === 'M' && P.enlist_date && P.discharge_date) { const d = day || T(), S = typeof S_ === 'function' ? S_() : null; if (S && S.id === (P.id || P.uid) && vacOn(d)) return '신나게 휴가 중'; if (d >= String(P.enlist_date).slice(0, 10) && d <= String(P.discharge_date).slice(0, 10)) return '열심히 군생활 중'; }
+    return '열심히 일상생활 중';
+  }
+  const empty = (P, h, day) => `<div class="dy-em ${isNight(h) ? 'n' : 'd'}">${emo(kindEmo(P), isNight(h) ? 'z' : 'd')}<b>${words(P, h, day)}</b></div>`;
+  const media = (x, big) => !x.path ? Z.txHTML(x) : `<img data-p="${E(big || x.clip ? x.path : x.thumb || x.path)}" alt="">${x.clip ? `<video muted loop playsinline webkit-playsinline preload="none" data-c="${E(x.clip)}"></video>` : ''}`;
+  const ava = P => { try { return frAvatar(P); } catch (e) { return ''; } };
+  const nameOf = P => P.nickname || (P.gender === 'F' ? (P.gf_theme === 'cat' ? '꽃냥이' : '곰신 베어') : P.gender === 'M' ? '군인' : '친구');
+
+  /* ================= 스타일 ================= */
+  function css() {
+    if ($('dy-css')) return; Z.css(); const st = document.createElement('style'); st.id = 'dy-css'; st.textContent = `
+/* 커플 · 친구 픽토그램 */
+#dy-grp{position:absolute;left:22px;bottom:15px;z-index:2;display:flex;gap:2px;padding:2px;border:1px solid #E5E8EB;border-radius:999px;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.04)}
+#dy-grp button{position:relative;width:36px;height:24px;border:0;border-radius:999px;background:none;color:#B0B8C1;display:flex;align-items:center;justify-content:center;padding:0;transition:background .18s,color .18s;-webkit-tap-highlight-color:transparent}
+#dy-grp button::before{content:'';position:absolute;inset:-9px 0}#dy-grp button.on{background:var(--mil-green);color:#fff}#dy-grp svg{display:block}
+#dy-grp u{position:absolute;right:4px;top:-1px;width:7px;height:7px;border-radius:50%;background:#F04452;border:1.5px solid #fff}
+body.dy-g #zp-coin-row{min-height:30px;align-items:center}body:has(#tab-home.hidden) #dy-grp{display:none}
+/* 친구 프로필 넘기기 */
+#profile-container.dy-f #heart-divider{display:none!important}#profile-container.dy-f.me-M #gf-profile-card,#profile-container.dy-f.me-F #soldier-card{display:none!important}
+.dy-fp{position:relative;margin-left:20px}.dy-fp>.pcard{position:absolute!important;inset:0;height:auto}
+#dy-dots{display:flex;justify-content:center;align-items:center;gap:6px;margin-top:-6px!important;min-height:8px}#dy-dots i{width:8px;height:8px;border-radius:50%;background:#D5D9DE;transition:background .2s}#dy-dots i.on{background:var(--mil-green)}#dy-dots span{font:700 12px ${FF};color:#8B95A1;font-variant-numeric:tabular-nums}
+/* 카드 위에 얹는 일상 (카드 크기는 그대로) */
+.dy{position:absolute;inset:0;z-index:8;border-radius:inherit;overflow:hidden;background:inherit;color:inherit;font-family:${FF};-webkit-tap-highlight-color:transparent}
+.dy.flip{background:none}.dy.pre{visibility:hidden;pointer-events:none}.dy.pre .emo *{animation-play-state:paused}.dy img,.dy video,.dv-t img,.dv-t video,.dv-m img,.dv-m video{pointer-events:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}.dy *{box-sizing:border-box}
+.dy .l{position:absolute;left:0;top:0;width:50%;height:100%;padding:12px 10px 12px 18px;display:flex;flex-direction:column;justify-content:center;cursor:pointer;overflow:hidden}
+.dy .l .av{width:52px;height:52px;border-radius:50%;overflow:hidden;display:flex;align-items:center;justify-content:center;flex:none;background:#E1E1E1;box-shadow:0 0 0 2px rgba(255,255,255,.28)}.dy .l .av.f{background:rgba(255,255,255,.45);box-shadow:0 0 0 2px rgba(255,255,255,.7)}
+.dy .l .s{margin-top:9px;font-size:11.5px;font-weight:700;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:5px;min-height:15px}
+.dy .l .n{font-size:20px;font-weight:800;letter-spacing:-.4px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dy .l .p{height:6px;border-radius:3px;background:var(--ztrk,rgba(255,255,255,.18));margin-top:8px;overflow:hidden}.dy .l .p i{display:block;height:100%;border-radius:3px;background:var(--zbar,var(--mil-t1,#9CAEA4))}
+.dy .l .d{display:flex;align-items:baseline;justify-content:space-between;gap:6px;margin-top:5px;font-size:11px;font-weight:700;opacity:.9;font-variant-numeric:tabular-nums}.dy .l .d b{font-size:15px;font-weight:900;white-space:nowrap}
+.dy .l .m{margin-top:6px;font-size:11px;font-weight:700;opacity:.72}
+.dy .r,.dy .pane{position:absolute;top:0;bottom:0;right:0;overflow:hidden;cursor:pointer;background:#1A1F18;color:#fff}.dy .r{width:50%}.dy .pane{left:0}
+.dy .r>img,.dy .r>video,.dy .pane>img,.dy .pane>video,.dv-t>img,.dv-t>video,.dv-m>img,.dv-m>video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;max-width:none}
+.dy img[data-p]{opacity:0;transition:opacity .22s}.dy img[data-p].ok{opacity:1}.dy video,.dv-t>video,.dv-m>video{opacity:0;transition:opacity .22s}.dy video.on,.dv-t>video.on,.dv-m>video.on{opacity:1}
+.dy.half::after{content:'';position:absolute;left:50%;top:0;bottom:0;width:36px;margin-left:-18px;pointer-events:none;z-index:4;background:linear-gradient(90deg,rgba(0,0,0,0),rgba(0,0,0,.13) 46%,rgba(0,0,0,.36) 50%,rgba(255,255,255,.22) 51.5%,rgba(255,255,255,0) 78%)}
+.dy-hc{position:absolute;left:10px;top:10px;z-index:3;height:24px;padding:0 9px;border-radius:999px;background:rgba(18,22,16,.58);color:#fff;font:800 12px ${FF};display:flex;align-items:center;gap:5px;pointer-events:none}.dy-hc small{font-size:10.5px;font-weight:700;opacity:.75}
+.dy-cp{position:absolute;left:0;right:0;bottom:0;z-index:2;padding:26px 12px 11px;font-size:13px;font-weight:700;color:#fff;background:linear-gradient(rgba(0,0,0,0),rgba(0,0,0,.58));white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
+.dy-who{position:absolute;left:12px;top:12px;z-index:3;display:flex;align-items:center;gap:8px;height:36px;padding:0 14px 0 4px;border-radius:999px;background:rgba(18,22,16,.55);color:#fff;font-size:14px;font-weight:800;max-width:62%}.dy-who .av{width:28px;height:28px;border-radius:50%;overflow:hidden;background:#E1E1E1;flex:none;display:flex;align-items:center;justify-content:center}.dy-who b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dy .pane .dy-hc{left:auto;right:12px;top:18px}.dy.half .dy-cp{padding-left:23px}
+.dy-em{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-align:center}.dy-em.d{background:#fff;color:#4E5968;box-shadow:inset 0 0 0 1px #E4E8EC;border-radius:inherit}.dy .r{border-radius:0 26px 26px 0}.dy .pane{border-radius:26px}.dy-em.n{background:linear-gradient(180deg,#1A2140,#2E3965);color:#DCE4FF}
+.dy-em svg{width:min(64%,150px);height:auto;max-height:66%}.dy-em b{font-size:13px;font-weight:800;letter-spacing:-.2px;padding:0 8px;word-break:keep-all}
+.pane .dy-em svg{max-height:70%}.pane .dy-em b{font-size:15px}
+.emo{overflow:visible}.emo .hd,.emo .zs path,.emo .bb,.emo .sp,.emo .sw,.emo .fs1,.emo .fs2{transform-box:fill-box;transform-origin:50% 100%}
+.emo.z .hd{animation:dyBr 3.4s ease-in-out infinite}.emo.z .bb{transform-origin:0 100%;animation:dyBb 3.4s ease-in-out infinite}.emo .zs path{animation:dyZ 3.4s ease-in-out infinite}.emo .zs path:nth-child(3),.emo .zs path:nth-child(4){animation-delay:.35s}.emo .zs path:nth-child(5),.emo .zs path:nth-child(6){animation-delay:.7s}
+.emo.d .hd{animation:dyNod 1.5s ease-in-out infinite}.emo.d .fs1,.emo.d .fs2{animation:dyFs 1.5s ease-in-out infinite}.emo.d .fs2{animation-delay:.18s}.emo.d .sp{animation:dySp 1.5s ease-in-out infinite}.emo.d .sw{animation:dySw 1.5s ease-in infinite}
+@keyframes dyBr{50%{transform:scale(1.02,1.035)}}@keyframes dyBb{0%,100%{transform:scale(.55)}50%{transform:scale(1.18)}}@keyframes dyZ{0%,100%{transform:translate(0,3px);opacity:.35}50%{transform:translate(2px,-3px);opacity:1}}
+@keyframes dyNod{50%{transform:translateY(-2.5px)}}@keyframes dyFs{50%{transform:translateY(-5px)}}@keyframes dySp{0%,100%{opacity:.25}50%{opacity:1}}@keyframes dySw{0%{opacity:0;transform:translateY(-4px)}30%{opacity:1}100%{opacity:0;transform:translateY(9px)}}
+/* 접었다 펴는 버튼 */
+.dy-tg{position:absolute;z-index:9;width:28px;height:28px;border:0;border-radius:50%;padding:0;background:#fff;color:#4E5968;box-shadow:0 2px 9px rgba(0,0,0,.26);display:flex;align-items:center;justify-content:center;-webkit-tap-highlight-color:transparent}.dy-tg::before{content:'';position:absolute;inset:-9px}
+.dy-tg.mid{left:50%;bottom:10px;margin-left:-14px}.dy-tg.cor{right:12px;bottom:12px}.dy-tg.side{right:-3px;top:50%;margin-top:-17px;width:26px;height:34px;border-radius:13px 0 0 13px}
+/* 접히는 종이 */
+.dy-st{position:absolute;inset:0;z-index:6;perspective:1300px;perspective-origin:50% 50%}.dy-st .hl{position:absolute;left:0;top:0;width:50%;height:100%;overflow:hidden}
+.dy-st .fl{position:absolute;left:50%;top:0;width:50%;height:100%;transform-style:preserve-3d;transform-origin:0 50%;will-change:transform}
+.dy-st .fa,.dy-st .fb{position:absolute;inset:0;overflow:hidden;-webkit-backface-visibility:hidden;backface-visibility:hidden}.dy-st .fb{transform:rotateY(180deg)}
+.dy-st .sh{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none}.dy-st .cl{position:absolute!important;top:0;margin:0!important;pointer-events:none}
+@media (prefers-reduced-motion:reduce){.emo *{animation:none!important}}
+`; document.head.appendChild(st);
+  }
+
+  /* ================= 홈 : 커플 · 친구 픽토그램 ================= */
+  function pictos(show, md) {
+    let g = $('dy-grp'); document.body.classList.toggle('dy-g', show); if (!show) { if (g) g.remove(); return; }
+    const hd = document.querySelector('header'); if (!hd) return; const nw = FL().filter(f => D.from.includes(f.uid) && rowsOf(f.uid, T(), HH(), 'f').length).length, seen = LG('zt_dy_seen') === `${T()}-${HH()}-${nw}`;
+    if (!g) { g = document.createElement('div'); g.id = 'dy-grp'; g.innerHTML = `<button data-g="c" aria-label="연인 프로필 보기">${IC.cp(17)}</button><button data-g="f" aria-label="친구 프로필 보기">${IC.fr(17)}<u hidden></u></button>`; hd.appendChild(g); g.querySelectorAll('button').forEach(b => b.onclick = () => setMode(b.dataset.g)); }
+    g.querySelectorAll('button').forEach(b => { b.classList.toggle('on', b.dataset.g === md); b.setAttribute('aria-pressed', b.dataset.g === md); });
+    if (md === 'f' && nw) LSet('zt_dy_seen', `${T()}-${HH()}-${nw}`); g.querySelector('u').hidden = !(nw && md !== 'f' && !seen);
+  }
+  function setMode(g) {
+    const m = ME(), pc = $('profile-container'); if (!m || !pc) return; const same = mode() === g; D.mode = g; LSet('zt_dy_mode:' + m.id, g); paint();
+    const pgs = pages(pc); if (g === 'c') { if (!same) pc.scrollLeft = 0; else pc.scrollTo({ left: 0, behavior: 'smooth' }); settle(); return; }
+    if (pgs[1]) { if (!same) pc.scrollLeft = 0; requestAnimationFrame(() => pc.scrollTo({ left: pgs[1].offsetLeft - pgs[0].offsetLeft, behavior: 'smooth' })); }   // 친구를 누르면 첫 친구 프로필로
+  }
+  const pages = pc => [...pc.querySelectorAll('.pg')].filter(p => p.offsetWidth);
+  function current(pc) { const r = pc.getBoundingClientRect(), mid = r.left + r.width / 2; let best = null; pages(pc).forEach(p => { const b = p.getBoundingClientRect(), d = Math.abs(b.left + b.width / 2 - mid); if (!best || d < best.d) best = { p, d }; }); return best ? best.p : null; }
+
+  /* ================= 홈 : 친구 프로필 카드 ================= */
+  function info(P) {
+    const sol = P.gender === 'M' && P.enlist_date && P.discharge_date;
+    if (sol) {
+      const now = new Date(), I = milInfo(P), h = hoInfo(P, now), rk = rankOf(P, now).r, T0 = new Date(now.getFullYear(), now.getMonth(), now.getDate()), td = Math.round((I.dis - I.e) / 864e5) + 1, sd = Math.min(td, Math.max(0, Math.round((T0 - I.e) / 864e5) + 1));
+      return { sol, rk, ho: rk === '전역' ? '' : `${h.n}호봉`, k: I.b.k, e: I.e, dis: I.dis, dd: sd >= td ? '전역!' : `D-${td - sd}`, pct: Math.min(100, Math.max(0, (now - I.e) / (I.dis.getTime() + 864e5 - I.e.getTime()) * 100)) };
+    }
+    const m = ME(), p = PT(), mine = m && (P.id === m.id || (p && P.id === p.id)), ld = mine && ((m && m.love_date) || (p && p.love_date)); let love = ''; if (ld) { const n = Math.floor((pdL(T()) - pdL(ld)) / 864e5) + 1; love = n >= 1 ? `${n}일째` : `D-${1 - n}`; }
+    const g = mine && $('gf-rank-name'); return { sol: false, sub: P.gender === 'F' ? (g ? `${$('gf-rank-icon').textContent} 곰신 ${g.textContent}` : '곰신') : '친구', love };
+  }
+  const GRAD = P => P.gender === 'M' && P.enlist_date ? 'linear-gradient(155deg,var(--mil-dark) 0%,var(--mil-dark2) 100%)' : P.gender === 'F' ? 'linear-gradient(155deg,#F9BBCD 0%,#F4A0B9 55%,#EE8AA9 100%)' : 'linear-gradient(155deg,#5B6475,#3E4656)';
+  const dt = d => `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`;
+  function friendCard(P) {
+    const i = info(P), s = i.sol; let pal = ''; try { pal = s ? frPal(P.branch) : ''; } catch (e) { }
+    return `<div class="pcard${P.gender === 'F' ? ' pk' : ''}" style="${pal};background:${GRAD(P)}"><div class="flex items-center gap-3.5"><div class="w-[72px] h-[72px] rounded-full overflow-hidden flex items-center justify-center flex-shrink-0" style="background:${P.gender === 'F' ? 'rgba(255,255,255,.4);box-shadow:0 0 0 2px rgba(255,255,255,.7)' : '#E1E1E1;box-shadow:0 0 0 2px rgba(255,255,255,.25)'}">${ava(P)}</div><div class="flex-1 min-w-0"><div class="text-[11px] font-semibold opacity-70 truncate">${s ? `대한민국 ${i.k}` : '친구'}</div><div class="flex items-center gap-1.5 text-[13px] font-bold mt-0.5">${s ? `${rankMark(i.rk)}<span>${i.rk}</span><span class="opacity-70 font-semibold">${i.ho}</span>` : `<span>${P.gender === 'F' ? '곰신' : '짬타이거 친구'}</span>`}</div><div class="text-[25px] font-extrabold leading-tight tracking-tight truncate">${E(nameOf(P))}</div></div></div>
+     <div>${s ? `<div class="flex justify-between items-end mt-4 mb-1.5 text-[12px]"><span class="opacity-70 truncate">입대 <b class="text-white">${dt(i.e)}</b> · 전역 <b class="text-white">${dt(i.dis)}</b></span><b class="text-[16px] font-black">${i.dd}</b></div><div class="pbar"><div class="absolute inset-y-0 left-0" style="background:var(--mil-green);width:${i.pct}%"></div><div class="relative px-3.5 h-full flex items-center text-[17px] font-black tabular-nums">${i.pct.toFixed(4)}%</div></div>` : ''}<button class="w-full mt-3 text-[12px] font-bold opacity-80 flex items-center justify-center gap-1">자세히 보기 <span>›</span></button></div></div>`;
+  }
+  function openFriend(uid, card) {
+    if (typeof openFd !== 'function') return; openFd(uid, card); const t = setInterval(() => { const m = $('modal-fd'); if (!m || m.classList.contains('hidden')) return clearInterval(t); try { frTick(); } catch (e) { } }, 100);
+  }
+  /* 친구 순서 : 지금 올린 친구 → 일상을 보여주는 친구 → 나머지 */
+  const friendList = () => FL().map((f, i) => ({ f, i, s: D.from.includes(f.uid) ? 1 + rowsOf(f.uid, T(), null, 'f').length : 0 })).sort((a, b) => (b.s > 0) - (a.s > 0) || a.i - b.i).map(x => x.f);
+  function group(pc, md) {
+    const m = ME(), on = md === 'f'; pc.classList.toggle('me-M', m.gender === 'M'); pc.classList.toggle('me-F', m.gender === 'F');
+    const L = on ? friendList() : [], sig = L.map(f => [f.uid, f.nickname, f.avatar && f.avatar.length, f.bf_theme, f.gf_theme, f.branch, T()].join()).join('|');
+    if (on && (!pc.classList.contains('dy-f') || !pc._minh) && pc.offsetHeight) { pc.classList.remove('dy-f'); pc.style.minHeight = ''; pc._minh = pc.offsetHeight; pc.style.minHeight = pc._minh + 'px'; }   // 커플일 때 높이 그대로
+    if (!on && pc._minh) { pc.style.minHeight = ''; pc._minh = 0; } pc.classList.toggle('dy-f', on);
+    if (pc._sig !== sig) { pc._sig = sig; pc.querySelectorAll('.dy-fp').forEach(e => { const o = e.querySelector('.dy'); if (o) kill(o); e.remove(); }); L.forEach(P => { const e = document.createElement('div'); e.className = 'pg dy-fp'; e.dataset.u = P.uid; e.innerHTML = friendCard(P); const c = e.firstElementChild; c.onclick = ev => { if (!ev.target.closest('.dy,.dy-tg')) openFriend(P.uid, c); }; pc.appendChild(e); }); }
+    let d = $('dy-dots'); const n = L.length + 1, pd = $('pager-dots');
+    if (!on || n < 2) { if (d) d.remove(); if (pd) pd.style.display = on ? 'none' : ''; } else { if (!d) { d = document.createElement('div'); d.id = 'dy-dots'; pd.after(d); } pd.style.display = 'none'; dots(pc); }
+  }
+  function dots(pc) { const d = $('dy-dots'); if (!d) return; const L = pages(pc), i = Math.max(0, L.indexOf(current(pc))), h = L.length <= 8 ? L.map((_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('') : `<span>${i + 1} / ${L.length}</span>`; if (d._h !== h) { d._h = h; d.innerHTML = h; } }
+
+  /* ================= 홈 : 카드 위에 일상 얹기 ================= */
+  const TI = {
+    open: svg(15, 2.3, '<path d="m9 6-6 6 6 6"/><path d="m15 6 6 6-6 6"/>'), pic: svg(15, 2.2, '<rect x="3.5" y="4.5" width="17" height="15" rx="3.5"/><path d="m4 16.5 4.5-4.5 4 4 2.5-2.5 5 4.5"/><circle cx="15.5" cy="9.2" r="1.3"/>'),
+    per: svg(15, 2.2, '<circle cx="12" cy="8" r="4"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/>'), ud: svg(15, 2.4, '<path d="m7.5 9 4.5-4.5L16.5 9"/><path d="m7.5 15 4.5 4.5 4.5-4.5"/>')
+  };
+  function mini(P) {
+    const i = info(P), av = `<div class="av${i.sol ? '' : ' f'}">${ava(P)}</div>`;
+    return i.sol ? `${av}<div class="s">${rankMark(i.rk)}<span>${i.rk} ${i.ho}</span></div><div class="n">${E(nameOf(P))}</div><div class="p"><i style="width:${i.pct}%"></i></div><div class="d"><b>${i.dd}</b><span>${i.pct.toFixed(2)}%</span></div><div class="m">자세히 보기 ›</div>`
+      : `${av}<div class="s"><span>${E(i.sub)}</span></div><div class="n">${E(nameOf(P))}</div>${i.love ? `<div class="d"><b>${i.love}</b></div>` : ''}<div class="m">자세히 보기 ›</div>`;
+  }
+  function detail(P, card) { const m = ME(), p = PT(); if ((m && P.id === m.id) || (p && P.id === p.id)) { if (P.gender === 'M') openSd(); else openGd(); } else openFriend(P.uid, card); }
+  function kill(o) { if (o._io) o._io.disconnect(); if (o._il) o._il.disconnect(); if (o._bag) o._bag.free(); o.remove(); }
+  function undress(card) { const o = card._dy; if (o) kill(o); if (card._tg) card._tg.remove(); card._dy = card._tg = null; card._off = card._shown = false; card.style.touchAction = ''; }
+  function dress(card, P, g, self) {
+    const uid = P.id || P.uid, h = HH(), L = rowsOf(uid, T(), h, self ? '' : g), x = L[L.length - 1], view = viewOf(g); let o = card._dy;
+    if (!(self ? !!x : shares(uid, g))) { if (o) undress(card); return; }
+    const sig = [view, h, x ? x.id + x.caption : '-', L.length, nameOf(P), P.avatar && P.avatar.length, P.bf_theme, P.gf_theme, card.offsetHeight > 0].join('|'); if (o && o._sig === sig && o.isConnected) return;
+    const had = !!o && o._view === view, was = had && !o.classList.contains('pre'), same = had && o._x === (x ? x.id : '') && o._h === h; if (o) kill(o); if (card._tg) card._tg.remove();
+    if (!same) card._off = false; card.style.position = 'relative'; o = card._dy = document.createElement('div'); o.className = 'dy ' + view; o._sig = sig; o._view = view; o._x = x ? x.id : ''; o._h = h; o._bag = Z.bag(); o._P = P;
+    const chip = `<span class="dy-hc">${h}시${L.length > 1 ? `<small>${L.length}개</small>` : ''}</span>`, body = (x ? media(x) : empty(P, h)) + chip + (x && x.caption ? `<div class="dy-cp">${E(x.caption)}</div>` : '');
+    if (view === 'half') o.innerHTML = `<div class="l">${mini(P)}</div><div class="r" role="button" aria-label="일상 크게 보기">${body}</div>`;
+    else o.innerHTML = `<div class="pane" role="button" aria-label="일상 크게 보기"><div class="dy-who"><span class="av">${ava(P)}</span><b>${E(nameOf(P))}</b></div>${body}</div>`;
+    card.appendChild(o); const go = e => { e.stopPropagation(); view_({ g, day: T(), h, uid }); }, l = o.querySelector('.l'), w = o.querySelector('.dy-who'); (o.querySelector('.r') || o.querySelector('.pane')).onclick = go;
+    if (l) l.onclick = e => { e.stopPropagation(); detail(P, card); }; if (w) w.onclick = e => { e.stopPropagation(); detail(P, card); };
+    o._il = Z.lazy(o, o._bag, null); o._io = Z.playVisible(o, o._bag, null);
+    const t = card._tg = document.createElement('button'); t.type = 'button'; t.className = 'dy-tg'; t.onclick = e => { e.stopPropagation(); toggle(card); }; card.appendChild(t);
+    if (view === 'flip') { o._open = was && !card._off; wireFlip(card); place(o, o._open ? 0 : 1, false); } else if (view === 'half') { if (!was || card._off) o.classList.add('pre'); } else if (card._off) o.classList.add('pre');
+    tag(card);
+  }
+  /* 버튼 자리 : 접힌 선 가운데(펼치기) / 오른쪽 아래(일상 보기) / 오른쪽 옆(위아래로) */
+  function tag(card) {
+    const o = card._dy, t = card._tg; if (!o || !t) return; const pre = o.classList.contains('pre');
+    if (o._view === 'flip') { t.className = 'dy-tg side'; t.innerHTML = TI.ud; t.setAttribute('aria-label', '프로필과 일상 넘기기'); t.hidden = false; return; }
+    t.className = 'dy-tg ' + (pre ? 'cor' : o._view === 'half' ? 'mid' : 'cor'); t.innerHTML = pre ? TI.pic : o._view === 'half' ? TI.open : TI.per; t.setAttribute('aria-label', pre ? '일상 보기' : '프로필 보기'); t.hidden = pre && !card._off;
+  }
+  function toggle(card) {
+    const o = card._dy; if (!o || o._busy) return; if (o._view === 'flip') { o._open = !o._open; if (o._open) place(o, 1, false); requestAnimationFrame(() => requestAnimationFrame(() => place(o, o._open ? 0 : 1, true))); return; }
+    if (o.classList.contains('pre')) { card._off = false; if (o._view === 'half') fold(card, false); else { o.classList.remove('pre'); fadeIn(o); tag(card); } } else { card._off = true; if (o._view === 'half') fold(card, true); else { o.classList.add('pre'); tag(card); } }
+  }
+  const fadeIn = o => { if (o.animate && !calm()) o.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220 }); };
+
+  /* 종이처럼 반으로 접기 : 오른쪽 절반이 왼쪽으로 넘어가면서 그 자리에 일상이 보여요 */
+  function snap(card, W, H) {
+    const c = card.cloneNode(true); c.querySelectorAll('.dy,.dy-tg,video').forEach(e => e.remove()); c.querySelectorAll('[id]').forEach(e => e.removeAttribute('id')); c.removeAttribute('onclick'); c.classList.add('cl'); c.style.width = W + 'px'; c.style.height = H + 'px'; c.style.visibility = 'visible'; c.style.borderRadius = '0'; return c;
+  }
+  function fold(card, open) {
+    const o = card._dy; if (!o || o._busy) return; const fin = () => { o._busy = false; o.classList.toggle('pre', !!open); card._shown = !open; tag(card); };
+    if (!card.animate || calm() || !card.offsetWidth) return fin(); o._busy = true; card._tg.hidden = true;
+    const W = card.offsetWidth, H = card.offsetHeight, st = document.createElement('div'); st.className = 'dy-st'; st.innerHTML = '<div class="hl"></div><div class="fl"><div class="fa"></div><div class="fb"></div></div>';
+    const a = snap(card, W, H), b = snap(card, W, H), l = o.querySelector('.l').cloneNode(true), fl = st.querySelector('.fl'); a.style.left = '0'; b.style.left = `${-W / 2}px`; l.style.width = '100%'; const bk = document.createElement('div'); bk.style.cssText = `position:absolute;left:0;top:0;width:${W}px;height:${H}px`; bk.style.background = getComputedStyle(card).background;
+    st.querySelector('.hl').appendChild(a); const fa = st.querySelector('.fa'), fb = st.querySelector('.fb'), s1 = document.createElement('div'), s2 = s1.cloneNode(); s1.className = s2.className = 'sh'; fa.append(b, s1); fb.append(bk, l, s2); o.appendChild(st); o.classList.remove('pre'); const v = o.querySelector('.r video'); if (v && v._run && !open) v._run(true);
+    const D1 = open ? 520 : 720, K = [{ transform: 'rotateY(0deg)' }, { transform: 'rotateY(-180deg)' }], opt = { duration: D1, easing: 'cubic-bezier(.5,.05,.2,1)', fill: 'both' }; if (open) K.reverse();
+    const an = fl.animate(K, opt); s1.animate(open ? [{ opacity: .35 }, { opacity: .35, offset: .5 }, { opacity: 0 }] : [{ opacity: 0 }, { opacity: .35, offset: .5 }, { opacity: .35 }], opt); s2.animate(open ? [{ opacity: 0 }, { opacity: .3, offset: .5 }, { opacity: .3 }] : [{ opacity: .3 }, { opacity: .3, offset: .4 }, { opacity: 0 }], opt);
+    let end = false; const done = () => { if (end) return; end = true; if (open) o.classList.add('pre'); st.remove(); fin(); }; an.finished.then(done, done); setTimeout(done, D1 + 400);
+  }
+
+  /* 위아래로 넘기기 : 손가락을 따라 일상 화면이 카드 위로 올라와요 (at : 0 = 다 보임, 1 = 아래로 숨음, -1 = 위로 숨음) */
+  function place(o, at, anim) { const p = o.querySelector('.pane'); if (!p) return; p.style.transition = anim && !calm() ? 'transform .32s cubic-bezier(.2,.8,.2,1)' : 'none'; p.style.transform = `translate3d(0,${at * 101}%,0)`; o.style.pointerEvents = at ? 'none' : ''; clearTimeout(o._pt); const hide = () => { p.style.visibility = 'hidden'; }; if (at) { if (Math.abs(at) === 1) o._pt = setTimeout(hide, anim ? 330 : 0); } else p.style.visibility = ''; if (Math.abs(at) < 1) p.style.visibility = ''; }
+  function wireFlip(card) {
+    card.style.touchAction = 'pan-x'; if (card._fl) return; card._fl = true; let s = null; const on = () => card._dy && card._dy._view === 'flip';
+    card.addEventListener('touchstart', e => { s = on() && e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now(), a: '', d: 0 } : null; }, { passive: true });
+    card.addEventListener('touchmove', e => {
+      if (!s || !on()) return; const t = e.touches[0], dx = t.clientX - s.x, dy = t.clientY - s.y; if (!s.a) { if (Math.abs(dx) < 7 && Math.abs(dy) < 7) return; s.a = Math.abs(dy) > Math.abs(dx) ? 'y' : 'x'; } if (s.a !== 'y') return; if (e.cancelable) e.preventDefault();
+      s.d = dy; const H = card.offsetHeight || 1, o = card._dy; place(o, o._open ? dy / H : dy < 0 ? Math.max(0, 1 + dy / H) : Math.min(0, -1 + dy / H), false);
+    }, { passive: false });
+    const up = () => { if (!s || s.a !== 'y' || !on()) { s = null; return; } const o = card._dy, d = s.d, far = Math.abs(d) > 46 || (Math.abs(d) > 18 && Date.now() - s.t < 220); s = null; if (o._open) { if (far) { o._open = false; place(o, d < 0 ? -1 : 1, true); } else place(o, 0, true); } else if (far) { o._open = true; place(o, 0, true); } else place(o, d < 0 ? 1 : -1, true); };
+    card.addEventListener('touchend', up); card.addEventListener('touchcancel', up);
+  }
+
+  /* 넘기던 게 멈추면 : 지금 보이는 카드는 접고, 지나간 카드는 다시 펼쳐 둬요 */
+  let sT = 0, fT = 0; function settle(wait) {
+    const pc = $('profile-container'); if (!pc) return; dots(pc); clearTimeout(fT);
+    fT = setTimeout(() => {
+      const cur = current(pc); if (!cur || !pc.offsetWidth) return;
+      pages(pc).forEach(p => { const c = p.querySelector('.pcard'), o = c && c._dy; if (!o) return; if (p !== cur) { card_reset(c, o); return; } if (o._view === 'half' && o.classList.contains('pre') && !c._off && !o._busy) fold(c, false); });
+    }, wait || 0);
+  }
+  function card_reset(c, o) { if (o._busy) return; c._off = false; if (o._view === 'half') o.classList.add('pre'); else if (o._view === 'flip') { if (o._open) { o._open = false; place(o, 1, false); } } else o.classList.remove('pre'); tag(c); }
+
+  function paint() {
+    const m = ME(), pc = $('profile-container'); if (!m || !pc) return; frBtn(); if (m.gender !== 'M' && m.gender !== 'F') return;
+    if (!D.ok) { if (pc._sig) group(pc, 'c'); pictos(false); return; } css();
+    const p = PT(), md = mode(); pictos(!!p && hasF(), md); group(pc, md);
+    const own = document.querySelector(m.gender === 'M' ? '#soldier-card .pcard' : '#gf-profile-card .pcard'), oth = document.querySelector(m.gender === 'M' ? '#gf-profile-card .pcard' : '#soldier-card .pcard'); if (own && !own.closest('.cl')) dress(own, m, md, true); if (oth) { if (p && md === 'c') dress(oth, p, 'c', false); else if (oth._dy) undress(oth); }
+    if (md === 'f') pc.querySelectorAll('.dy-fp').forEach(e => { const P = FL().find(f => f.uid === e.dataset.u); if (P) dress(e.firstElementChild, P, 'f', false); });
+    if (!pc._dyS) { pc._dyS = true; pc.addEventListener('scroll', () => { clearTimeout(sT); sT = setTimeout(() => settle(), 120); dots(pc); }, { passive: true }); window.addEventListener('resize', () => { if (pc._minh) { pc._minh = 0; paint(); } }); if (window.IntersectionObserver) new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { if (pc.classList.contains('dy-f') && !pc._minh) paint(); settle(160); } }, { threshold: .2 }).observe(pc); }
+    settle(own && own._dy && !own._shown ? 650 : 60);
+  }
+  D.home = function () {
+    const m = ME(); if (!m) return;
+    if (D.uid !== m.id) { D.uid = m.id; D.ok = D.tried = false; D.rows = {}; D.from = []; D.inc = []; D.mode = LG('zt_dy_mode:' + m.id) === 'f' ? 'f' : 'c'; lastR = Date.now(); refresh(true); timers(); }
+    paint();
+  };
+  /* 친구 화면 : '친구들 일상 보기' */
+  function frBtn() { const b = $('fr-daily'); if (!b) return; const show = D.ok && FL().length > 0; b.classList.toggle('hidden', !show); if (!show) return; const n = new Set((D.rows[T()] || []).filter(x => D.from.includes(x.user_id) && x.to_friends).map(x => x.user_id)).size, t = b.querySelector('[data-t]'); if (t) t.textContent = n ? `오늘 친구 ${n}명이 올렸어요` : D.from.length ? '친구들이 지금 뭐 하는지 시간별로 봐요' : '친구와 일상을 공유해 보세요'; }
+  D.fromFriends = () => { if (D.from.length || D.set.friends) view_({ g: 'f' }); else D.settings(); };
+
+  /* ================= 전체화면 : 1시간 단위로 같이 보기 ================= */
+  function css2() {
+    if ($('dv-css')) return; const st = document.createElement('style'); st.id = 'dv-css'; st.textContent = `
+.dv-hd{flex:none;display:flex;align-items:center;gap:8px;padding:max(12px,env(safe-area-inset-top)) 14px 6px}
+.dv-seg{flex:1;display:flex;justify-content:center}.dv-seg>div{display:flex;gap:2px;background:rgba(255,255,255,.1);border-radius:999px;padding:3px}.dv-seg button{display:flex;align-items:center;gap:6px;height:34px;border:0;border-radius:999px;background:none;padding:0 16px 0 13px;font-size:14px;font-weight:800;color:rgba(255,255,255,.55);transition:background .18s}.mm-ov .dv-seg button.on{background:var(--mil-green);color:#fff}.dv-seg b{font-size:17px;font-weight:800}
+.dv-ti{flex:none;display:flex;align-items:center;justify-content:center;gap:18px;padding:4px 0 10px}.dv-ti>div{text-align:center;min-width:176px}.dv-ti b{display:block;font-size:34px;font-weight:900;letter-spacing:-1px;line-height:1.1}.dv-ti span{display:block;margin-top:3px;font-size:12.5px;font-weight:600;color:rgba(255,255,255,.6)}
+.mm-ov .dv-ar{width:38px;height:38px;border:0;border-radius:50%;background:rgba(255,255,255,.1);font-size:18px;font-weight:800;display:flex;align-items:center;justify-content:center;padding:0;color:#fff}.dv-ar:disabled{opacity:.22}
+.dv-bd{flex:1;min-height:0;overflow-y:auto;padding:0 14px;scrollbar-width:none;-webkit-overflow-scrolling:touch}.dv-bd::-webkit-scrollbar{display:none}
+.dv-g{display:grid;gap:8px;height:100%;max-width:560px;margin:0 auto;grid-template-columns:minmax(0,1fr);grid-auto-rows:minmax(0,1fr)}.dv-g.n3,.dv-g.n4{grid-template-columns:repeat(2,minmax(0,1fr))}.dv-g.n3>:first-child{grid-column:1/3}
+.dv-g.nx{grid-template-columns:repeat(2,minmax(0,1fr));height:auto;grid-auto-rows:auto;padding-bottom:8px}.dv-g.nx .dv-t{aspect-ratio:4/5}
+.dv-t{position:relative;border-radius:24px;overflow:hidden;background:#1A1F18;cursor:pointer;min-height:0}.dv-t::before{content:'';position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(180deg,rgba(0,0,0,.34),rgba(0,0,0,0) 30%)}.dv-t.no::before,.dv-t.tx::before{display:none}
+.dv-n{position:absolute;left:10px;top:10px;z-index:3;display:flex;align-items:center;gap:7px;height:34px;padding:0 12px 0 4px;border-radius:999px;background:rgba(18,22,16,.5);color:#fff;font-size:13.5px;font-weight:800;max-width:calc(100% - 20px)}.dv-n .av{width:26px;height:26px;border-radius:50%;overflow:hidden;background:#E1E1E1;flex:none;display:flex;align-items:center;justify-content:center}.dv-n b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dv-n small{font-size:12px;font-weight:700;opacity:.8;font-variant-numeric:tabular-nums;flex:none}
+.dv-c{position:absolute;left:0;right:0;bottom:0;z-index:2;padding:34px 16px 14px;font-size:15px;font-weight:700;color:#fff;background:linear-gradient(rgba(0,0,0,0),rgba(0,0,0,.6));word-break:keep-all}
+.dv-k{position:absolute;right:12px;top:15px;z-index:3;height:24px;padding:0 9px;border-radius:999px;background:rgba(18,22,16,.5);color:#fff;font-size:12px;font-weight:800;display:flex;align-items:center}
+.dv-off{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:8px;padding:30px 16px 8px;background:#1A1F18;color:rgba(255,255,255,.62);font-size:13.5px;font-weight:600;line-height:1.55;word-break:keep-all}.dv-off b{color:#fff;font-size:16px;font-weight:800}.dv-off .mm-ci{background:rgba(255,255,255,.1);color:var(--mil-t1)}
+.dv-t.add .dv-off{border:1.5px dashed rgba(255,255,255,.26);border-radius:24px;background:rgba(255,255,255,.04)}.dv-t .dy-em{padding-top:20px}.dv-t .dy-em.d{background:#F4F6F1;box-shadow:none}.dv-t .dy-em svg{width:min(46%,170px);max-height:62%}.dv-t .dy-em b{font-size:15px}
+.dv-hs{flex:none;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:12px 14px calc(12px + env(safe-area-inset-bottom));-webkit-overflow-scrolling:touch}.dv-hs::-webkit-scrollbar{display:none}
+.mm-ov .dv-hs button{flex:none;height:46px;min-width:46px;border:0;border-radius:15px;background:rgba(255,255,255,.08);color:rgba(255,255,255,.62);font-size:15px;font-weight:800;padding:0 8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-variant-numeric:tabular-nums}
+.mm-ov .dv-hs button.on{background:#fff;color:#191F28}.mm-ov .dv-hs button.dd{font-size:12.5px;font-weight:700;padding:0 12px;background:none;color:rgba(255,255,255,.6)}.dv-hs i{display:flex;gap:3px;height:5px}.dv-hs i u{width:5px;height:5px;border-radius:50%;background:var(--mil-t1)}.dv-hs i u.p{background:#F49AB3}
+.dv1{background:#0A0D09!important}.dv-sg{flex:none;display:flex;gap:4px;padding:max(12px,env(safe-area-inset-top)) 16px 0}.dv-sg i{flex:1;height:3px;border-radius:2px;background:rgba(255,255,255,.28)}.dv-sg i.on{background:#fff}
+.dv-oh{flex:none;display:flex;align-items:center;gap:10px;padding:12px 16px}.dv-oh .av{width:40px;height:40px;border-radius:50%;overflow:hidden;background:#E1E1E1;display:flex;align-items:center;justify-content:center;flex:none}.dv-oh>div{flex:1;min-width:0}.dv-oh b{display:block;font-size:16px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dv-oh small{display:block;font-size:12.5px;font-weight:600;color:rgba(255,255,255,.62);margin-top:1px}
+.dv-ob{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:0 12px}.dv-m{position:relative;width:min(100%,520px,calc((100vh - 210px)*.8));width:min(100%,520px,calc((100dvh - 210px)*.8));aspect-ratio:4/5;border-radius:26px;overflow:hidden;background:#1A1F18}
+.dv-oc{flex:none;min-height:64px;padding:16px 22px calc(18px + env(safe-area-inset-bottom));text-align:center;font-size:18px;font-weight:700;word-break:keep-all}
+/* 설정 */
+.ds{padding:4px 18px calc(30px + env(safe-area-inset-bottom))}.ds h4{margin:24px 4px 10px;font-size:14px;font-weight:800;color:#4E5968}.ds-c{background:#fff;border:1px solid #EEF0F2;border-radius:22px;overflow:hidden}
+.ds-r{display:flex;align-items:center;gap:13px;width:100%;min-height:70px;padding:12px 16px;border:0;background:none;text-align:left;font-size:16px;font-weight:800}.ds-r+.ds-r,.ds-r+.ds-s{border-top:1px solid #F2F4F6}.ds-r .ic{width:42px;height:42px;border-radius:14px;display:flex;align-items:center;justify-content:center;background:var(--mil-soft);color:var(--mil-green);flex:none}.ds-r .ic.p{background:#FFF0F4;color:#E9718F}.ds-r .tx{flex:1;min-width:0}.ds-r small{display:block;margin-top:2px;font-size:12.5px;font-weight:600;color:#8B95A1;word-break:keep-all}
+.sw{position:relative;width:50px;height:30px;border-radius:15px;background:#D8DCE1;flex:none;transition:background .2s}.sw::after{content:'';position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.2);transition:transform .2s}.sw.on{background:var(--mil-green)}.sw.on::after{transform:translateX(20px)}
+.ds-s{display:flex;align-items:center;justify-content:space-between;width:100%;height:50px;padding:0 16px 0 71px;border:0;background:none;font-size:14px;font-weight:700;color:#4E5968}
+.ds-v{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}.ds-v button{border:2px solid #E8EBEE;border-radius:18px;background:#fff;padding:9px 7px 11px;font-size:12.5px;font-weight:800;color:#6B7684;letter-spacing:-.3px}.ds-v button.on{border-color:var(--mil-green);color:#191F28}.ds-v svg{display:block;width:100%;height:auto;margin-bottom:8px}
+.ds p.n{margin:14px 6px 0;font-size:12.5px;line-height:1.65;color:#8B95A1;font-weight:500;word-break:keep-all}.ds p.n b{color:#4E5968}
+.pk-l{max-height:46vh;overflow-y:auto;margin:6px -6px 0}.pk-l button{display:flex;align-items:center;gap:12px;width:100%;padding:9px 6px;border:0;background:none;text-align:left;font-size:15px;font-weight:800}.pk-l .av{width:44px;height:44px;border-radius:50%;overflow:hidden;background:#F2F4F6;display:flex;align-items:center;justify-content:center;flex:none}.pk-l span.t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pk-l small{display:block;font-size:12px;font-weight:600;color:#8B95A1}.pk-l i{width:26px;height:26px;border-radius:50%;border:2px solid #D8DCE1;flex:none;display:flex;align-items:center;justify-content:center;color:transparent}.pk-l .on i{background:var(--mil-green);border-color:var(--mil-green);color:#fff}
+.pm{position:fixed;inset:0;z-index:141;background:#fff;color:#191F28;font-family:${FF};display:flex;flex-direction:column;opacity:0;transition:opacity .2s}.pm.in{opacity:1}.pm .bd{flex:1;min-height:0;overflow-y:auto;width:100%;max-width:448px;margin:0 auto;box-sizing:border-box;padding:max(46px,calc(env(safe-area-inset-top) + 30px)) 24px 16px}.pm h3{margin:0;font-size:26px;font-weight:900;letter-spacing:-.7px;line-height:1.3}.pm .sb{margin:10px 0 22px;font-size:14.5px;line-height:1.6;color:#6B7684;font-weight:500;word-break:keep-all}
+.pm .it{display:flex;gap:14px;align-items:center;padding:13px 0;border-top:1px solid #F2F4F6}.pm .it:first-of-type{border:0}.pm .ic{width:46px;height:46px;border-radius:16px;background:var(--mil-soft);color:var(--mil-green);display:flex;align-items:center;justify-content:center;flex:none}.pm .it b{font-size:16px;font-weight:800}.pm .it em{font-style:normal;font-size:11px;font-weight:800;color:#6B7684;background:#F2F4F6;border-radius:7px;padding:3px 7px;margin-left:6px;vertical-align:1px}.pm .it p{margin:3px 0 0;font-size:13px;line-height:1.5;color:#6B7684;font-weight:500;word-break:keep-all}
+.pm .nt{margin:16px 0 0;padding:14px 16px;border-radius:16px;background:#F7F8F9;font-size:12.5px;line-height:1.65;color:#6B7684;font-weight:500;word-break:keep-all}.pm .ft{flex:none;width:100%;max-width:448px;margin:0 auto;box-sizing:border-box;padding:10px 20px calc(16px + env(safe-area-inset-bottom))}.pm .ft button{width:100%;height:56px;border:0;border-radius:18px;background:#191F28;color:#fff;font:800 16px ${FF}}
+`; document.head.appendChild(st);
+  }
+  const idOf = P => P.id || P.uid;
+  function people(g) { const m = ME(), p = PT(); if (g === 'c') return [p, m].filter(Boolean); return friendList().filter(f => D.from.includes(f.uid)).concat([m]); }
+  function view_(opt) {
+    opt = opt || {}; const m = ME(); if (!m) return; css(); css2();
+    const o = Z.ov('dk dv'), hc = !!PT(), hf = hasF(), S = { g: opt.g || mode(), day: opt.day || T(), h: opt.h == null ? HH() : opt.h, live: opt.h == null || opt.h === HH() }; if (S.g === 'f' && !hf) S.g = 'c'; if (S.g === 'c' && !hc && hf) S.g = 'f';
+    let B = null, io = null, il = null, sig = '';
+    o.innerHTML = `<div class="dv-hd"><button class="mm-bk" aria-label="닫기">✕</button><div class="dv-seg">${hc && hf ? `<div><button data-g="c">${IC.cp(17)}연인</button><button data-g="f">${IC.fr(17)}친구</button></div>` : `<b>${hf ? '친구들의 일상' : '우리의 일상'}</b>`}</div><button class="mm-bk" data-x="set" aria-label="일상 공유 설정">${svg(19, 2, '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/>')}</button></div>
+      <div class="dv-ti"><button class="dv-ar" data-n="-1" aria-label="이전 시간">‹</button><div><b></b><span></span></div><button class="dv-ar" data-n="1" aria-label="다음 시간">›</button></div><div class="dv-bd"></div><div class="dv-hs"></div>`;
+    const bd = o.querySelector('.dv-bd'), hs = o.querySelector('.dv-hs'), ar = o.querySelectorAll('.dv-ar'), clean = () => { if (io) io.disconnect(); if (il) il.disconnect(); if (B) { const x = B; setTimeout(x.free, 500); } io = il = B = null; };
+    const last = () => S.day === T() ? HH() : 23, nowOn = () => S.day === T() && S.h === HH(), canPost = () => nowOn() && (S.g === 'f' ? D.set.friends && D.inc.length > 0 : D.set.couple || !!vacOn(T()));
+    async function go(h, day) {
+      if (day && day !== S.day) { if (day > T()) return; S.day = day; if (h > last()) h = last(); if (!D.rows[day]) { bd.innerHTML = '<div class="mm-empty" style="color:rgba(255,255,255,.6)">불러오는 중…</div>'; sig = ''; try { await loadDay(day); } catch (e) { bd.innerHTML = `<div class="mm-empty" style="color:rgba(255,255,255,.6)">${errHTML(e)}</div>`; return; } if (o._closed) return; } }
+      S.h = Math.max(0, Math.min(last(), h)); S.live = nowOn(); paintV(true);
+    }
+    const step = n => { if (n < 0 && S.h === 0) { const d = pdL(S.day); d.setDate(d.getDate() - 1); return go(23, ymdL(d)); } if (n > 0 && S.h >= last()) { if (S.day >= T()) return; const d = pdL(S.day); d.setDate(d.getDate() + 1); return go(0, ymdL(d)); } go(S.h + n); };
+    function tile(P) {
+      const mine = P.id === m.id, L = rowsOf(idOf(P), S.day, S.h, S.g), x = L[L.length - 1], nm = `<div class="dv-n"><span class="av">${ava(P)}</span><b>${E(mine ? '나' : nameOf(P))}</b>${x ? `<small>${hm(new Date(x.taken_at))}</small>` : ''}</div>`;
+      if (x) return `<div class="dv-t${x.path ? '' : ' tx'}" data-u="${idOf(P)}">${media(x)}${nm}${L.length > 1 ? `<span class="dv-k">${L.length}개</span>` : ''}${x.caption ? `<div class="dv-c">${E(x.caption)}</div>` : ''}</div>`;
+      if (mine && nowOn()) return canPost() ? `<div class="dv-t no add" data-add="1"><div class="dv-off"><span class="mm-ci">${onBase() ? IC.aa(26) : IC.cam(25)}</span><b>${S.h}시 일상 올리기</b><span>${onBase() ? '배경을 골라 글로 남겨요' : '움짤 · 사진 · 글로 남길 수 있어요'}</span></div>${nm}</div>` : `<div class="dv-t no add" data-set="1"><div class="dv-off"><span class="mm-ci">${IC.cam(25)}</span><b>나도 일상 공유하기</b><span>${S.g === 'c' ? '연인' : '친구'}에게 내 일상도 보여줄 수 있어요</span></div>${nm}</div>`;
+      if (!mine && !shares(idOf(P), S.g) && !(D.rows[S.day] || []).some(y => y.user_id === idOf(P))) return `<div class="dv-t no"><div class="dv-off"><b>아직 일상 공유를 안 켰어요</b><span>${E(nameOf(P))}님이 켜면 여기에 보여요</span></div>${nm}</div>`;
+      return `<div class="dv-t no">${empty(P, S.h, S.day)}${nm}</div>`;
+    }
+    function paintV(force) {
+      if (o._closed) return; if (S.live && S.day === T() && S.h !== HH()) S.h = HH(); const P = people(S.g), d = pdL(S.day), df = Math.round((pdL(T()) - d) / 864e5);
+      o.querySelectorAll('[data-g]').forEach(b => b.classList.toggle('on', b.dataset.g === S.g)); o.querySelector('.dv-ti b').textContent = `${S.h}시`; o.querySelector('.dv-ti span').textContent = `${df === 0 ? '오늘 · ' : df === 1 ? '어제 · ' : ''}${d.getMonth() + 1}월 ${d.getDate()}일 ${KO[d.getDay()]}요일`; ar[1].disabled = S.day >= T() && S.h >= last();
+      const p = PT(), ids = P.map(idOf); hs.innerHTML = `<button class="dd" data-dd="-1">‹ ${df === 0 ? '어제' : '전날'}</button>${Array.from({ length: last() + 1 }, (_, h) => { const L = (D.rows[S.day] || []).filter(x => ids.includes(x.user_id) && new Date(x.taken_at).getHours() === h && (S.g === 'c' ? x.to_couple !== false : x.to_friends)), us = [...new Set(L.map(x => x.user_id))].slice(0, 3); return `<button data-h="${h}" class="${h === S.h ? 'on' : ''}" aria-label="${h}시${us.length ? ' · 올라온 일상 있음' : ''}">${h}<i>${us.map(u => `<u class="${p && u === p.id && S.g === 'c' ? 'p' : ''}"></u>`).join('')}</i></button>`; }).join('')}${df > 0 ? `<button class="dd" data-dd="1">${df === 1 ? '오늘' : '다음날'} ›</button>` : ''}`;
+      const on = hs.querySelector('.on'); if (on) hs.scrollLeft = on.offsetLeft - hs.clientWidth / 2 + on.offsetWidth / 2; hs.querySelectorAll('[data-h]').forEach(b => b.onclick = () => go(+b.dataset.h)); hs.querySelectorAll('[data-dd]').forEach(b => b.onclick = () => { const q = pdL(S.day); q.setDate(q.getDate() + +b.dataset.dd); const k = ymdL(q); go(k >= T() ? HH() : 23, k); });
+      const s = [S.g, S.day, S.h, nowOn(), canPost(), ...P.map(q => { const L = rowsOf(idOf(q), S.day, S.h, S.g); return idOf(q) + L.map(x => x.id).join('.') + shares(idOf(q), S.g); })].join('|'); if (s === sig && !force) return; const chg = s !== sig; sig = s; if (!chg) return; clean(); B = Z.bag();
+      bd.innerHTML = P.length > 1 || S.g === 'c' ? `<div class="dv-g ${P.length <= 4 ? 'n' + P.length : 'nx'}">${P.map(tile).join('')}</div>` : `<div class="dv-g n1"><div class="dv-t no"><div class="dv-off"><b>아직 일상을 보여주는 친구가 없어요</b><span>친구가 나를 골라서 일상 공유를 켜면<br>여기에 보여요</span></div></div></div>`;
+      il = Z.lazy(bd, B, bd); io = Z.playVisible(bd, B, bd); if (bd.firstElementChild.animate && !calm()) bd.firstElementChild.animate([{ opacity: .2 }, { opacity: 1 }], { duration: 200 });
+      bd.querySelectorAll('.dv-t').forEach(t => t.onclick = () => { if (t.dataset.add) return Z.postNow(() => paintV()); if (t.dataset.set) return S.g === 'f' && FL().length ? askName().then(ok => { if (ok) D.pickFriends(() => paintV()); }) : D.settings(); if (!t.dataset.u) return; const q = P.find(y => idOf(y) === t.dataset.u), L = rowsOf(t.dataset.u, S.day, S.h, S.g); if (L.length) one(L, L.length - 1, q, () => paintV()); });
+    }
+    let tx = null; bd.addEventListener('touchstart', e => { tx = e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null; }, { passive: true }); bd.addEventListener('touchend', e => { if (!tx) return; const t = e.changedTouches[0], dx = t.clientX - tx.x, dy = t.clientY - tx.y; tx = null; if (Math.abs(dx) > 56 && Math.abs(dx) > Math.abs(dy) * 1.6) step(dx < 0 ? 1 : -1); }, { passive: true });
+    o.querySelectorAll('[data-g]').forEach(b => b.onclick = () => { S.g = b.dataset.g; if (PT() && hasF()) setMode_(S.g); paintV(true); }); ar.forEach(b => b.onclick = () => step(+b.dataset.n)); o.querySelector('.mm-bk').onclick = () => Z.closeOv(o); o.querySelector('[data-x=set]').onclick = () => D.settings();
+    D.onData = D.onHour = () => paintV(); o._onClose = () => { clean(); if (document.querySelectorAll('.mm-ov.dv:not(.dv1)').length <= 1) D.onData = D.onHour = null; }; paintV(true); refresh(false); return o;
+  }
+  const setMode_ = g => { const m = ME(); D.mode = g; if (m) LSet('zt_dy_mode:' + m.id, g); paint(); };
+  D.hold = on => document.querySelectorAll('.dy video').forEach(v => { try { if (on) v.pause(); else if (v._on && v.src) v.play().catch(() => { }); } catch (e) { } });   // 전체화면이 떠 있는 동안 홈 움짤은 멈춰요
+  D.open = view_;
+
+  /* 하나 크게 보기 */
+  function one(L, i, P, done) {
+    const o = Z.ov('dk dv dv1'), m = ME(), mine = P.id === m.id; let B = null, io = null, il = null; const clean = () => { if (io) io.disconnect(); if (il) il.disconnect(); if (B) { const x = B; setTimeout(x.free, 400); } };
+    o.innerHTML = `<div class="dv-sg"></div><div class="dv-oh"><span class="av">${ava(P)}</span><div><b>${E(mine ? '나' : nameOf(P))}</b><small></small></div><button class="mm-bk" data-x="more" aria-label="더보기">⋯</button><button class="mm-bk" data-x="x" aria-label="닫기">✕</button></div><div class="dv-ob"><div class="dv-m"></div></div><div class="dv-oc"></div>`;
+    const mb = o.querySelector('.dv-m'), more = o.querySelector('[data-x=more]'); if (!mine && D.from.includes(idOf(P)) && !(PT() && PT().id === P.id)) more.style.visibility = 'hidden';
+    const draw = () => { const x = L[i], t = new Date(x.taken_at), d = pdL(x.day); clean(); B = Z.bag(); o.querySelector('.dv-sg').innerHTML = L.length > 1 ? L.map((_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('') : ''; o.querySelector('small').textContent = `${d.getMonth() + 1}월 ${d.getDate()}일 ${KO[d.getDay()]}요일 ${hm(t)}`; mb.innerHTML = media(x, true); o.querySelector('.dv-oc').textContent = x.caption || ''; il = Z.lazy(mb, B, null); io = Z.playVisible(mb, B, null); };
+    mb.onclick = e => { const r = mb.getBoundingClientRect(), n = e.clientX < r.left + r.width * .35 ? -1 : 1; if (L.length < 2) return; const k = i + n; if (k < 0) return; if (k >= L.length) return Z.closeOv(o); i = k; draw(); };
+    more.onclick = () => Z.moreMenu(o, L[i], gone => { if (gone) { L = L.filter((_, k) => k !== i); if (!L.length) return Z.closeOv(o); i = Math.min(i, L.length - 1); draw(); } }); o.querySelector('[data-x=x]').onclick = () => Z.closeOv(o); o._onClose = () => { clean(); if (done) done(); }; draw();
+  }
+
+  /* ================= 설정 → 일상 공유 ================= */
+  const VP = {   // 어떻게 보이는지 그림으로
+    half: `<rect x="1" y="1" width="98" height="58" rx="12" fill="var(--mil-dark)"/><path d="M50 1h37a12 12 0 0 1 12 12v34a12 12 0 0 1-12 12H50z" fill="#F6C9D5"/><circle cx="24" cy="21" r="9" fill="#fff" fill-opacity=".85"/><rect x="11" y="36" width="26" height="4.6" rx="2.3" fill="#fff" fill-opacity=".8"/><rect x="11" y="45" width="18" height="4.6" rx="2.3" fill="#fff" fill-opacity=".4"/><path d="m54 50 12-14 8 9 6-6 12 11z" fill="#E9718F"/><circle cx="82" cy="20" r="5.5" fill="#fff"/><path d="M50 1v58" stroke="#000" stroke-opacity=".28" stroke-width="2"/>`,
+    full: `<rect x="1" y="1" width="98" height="58" rx="12" fill="#F6C9D5"/><path d="m8 52 24-27 16 18 11-12 32 21q-2 7-6 7H15q-6 0-7-7z" fill="#E9718F"/><circle cx="78" cy="17" r="7" fill="#fff"/><rect x="7" y="7" width="30" height="13" rx="6.5" fill="#191F28" fill-opacity=".6"/><circle cx="13.5" cy="13.5" r="4.5" fill="#fff"/><rect x="21" y="11.5" width="11" height="4" rx="2" fill="#fff" fill-opacity=".85"/>`,
+    flip: `<rect x="1" y="1" width="98" height="58" rx="12" fill="var(--mil-dark)"/><circle cx="19" cy="17" r="8" fill="#fff" fill-opacity=".85"/><rect x="33" y="10" width="30" height="4.6" rx="2.3" fill="#fff" fill-opacity=".8"/><rect x="33" y="19" width="20" height="4.6" rx="2.3" fill="#fff" fill-opacity=".4"/><path d="M1 34h98v13a12 12 0 0 1-12 12H13A12 12 0 0 1 1 47z" fill="#F6C9D5"/><path d="m16 56 14-13 9 8 6-5 13 10z" fill="#E9718F"/><circle cx="84" cy="31" r="11" fill="#fff" stroke="var(--mil-green)" stroke-width="2"/><path d="m80 28.5 4-4 4 4M80 33.5l4 4 4-4" fill="none" stroke="var(--mil-green)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>`
+  };
+  async function askName() {   // 친구에게 '이름 없음' 으로 보이지 않게
+    const m = ME(); if (!m || m.nickname || typeof zPrompt !== 'function') return true; const v = (await zPrompt('이름을 적어주세요\n연인과 친구에게 이 이름으로 보여요', '', { ok: '저장', ph: '예) 백충인, 감자돌이', max: 12 }) || '').trim().slice(0, 12); if (!v) return false;
+    const r = await sb.from('profiles').update({ nickname: v }).eq('id', m.id); if (r.error) { alertX('저장하지 못했어요', E(r.error.message)); return false; } m.nickname = v; try { render(false); } catch (e) { } return true;
+  }
+  D.label = () => { const a = []; if (D.set.couple && PT()) a.push('연인'); if (D.set.friends && D.inc.length) a.push(`친구 ${D.inc.length}명`); return a.join(' · ') || '꺼짐'; };
+  D.settings = function () {
+    if (!D.ok) return alertX('일상 공유', errHTML({ message: 'daily_boot' })); css(); css2(); const o = Z.ov('ds-o'); let vg = mode();
+    o.innerHTML = `<div class="mm-hd"><button class="mm-bk" aria-label="뒤로">‹</button><div class="mm-ht">일상 공유</div><span style="width:40px;flex:none"></span></div><div class="mm-bd" style="padding:0"><div class="ds"></div></div>`; o.querySelector('.mm-bk').onclick = () => Z.closeOv(o); const bx = o.querySelector('.ds');
+    async function set(u, msg) { try { await save(u); if (msg) toast(msg); } catch (e) { alertX('바꾸지 못했어요', errHTML(e)); } draw(); }
+    function draw() {
+      const p = PT(), n = FL().length, c = D.set.couple && !!p, f = D.set.friends && D.inc.length > 0, vh = viewOf(vg), base = ME() && ME().gender === 'M';
+      bx.innerHTML = `<div class="mm-hero" style="min-height:128px"><h2 style="margin-top:0">1시간마다<br>서로의 일상을 봐요</h2><p>지금 시간에 올린 사진과<br>움짤, 글이 프로필에 보여요</p><div style="position:absolute;right:14px;bottom:8px;width:118px">${emo(kindEmo(ME() || {}), 'd')}</div></div>
+        <h4>누구에게 보여줄까요?</h4><div class="ds-c"><button class="ds-r" data-a="c"><span class="ic p">${IC.cp(22)}</span><span class="tx">연인<small>${!p ? '커플 연동을 먼저 해주세요' : c ? `${E(nameOf(p))}님에게 내 일상이 보여요` : `${E(nameOf(p))}님에게 내 일상 보여주기`}</small></span><span class="sw${c ? ' on' : ''}" role="switch" aria-checked="${c}"></span></button><button class="ds-r" data-a="f"><span class="ic">${IC.fr(22)}</span><span class="tx">친구<small>${!n ? '친구를 먼저 추가해 주세요' : f ? `고른 친구 ${D.inc.length}명에게만 보여요` : '보여줄 친구를 골라요'}</small></span><span class="sw${f ? ' on' : ''}" role="switch" aria-checked="${f}"></span></button>${f ? `<button class="ds-s" data-a="pick"><span>보여줄 친구 고르기</span><span style="color:#B0B8C1">›</span></button>` : ''}</div>
+        <h4>프로필에 어떻게 보일까요?</h4><div class="mm-seg" style="width:max-content"><button data-g="c" class="${vg === 'c' ? 'on' : ''}">연인</button><button data-g="f" class="${vg === 'f' ? 'on' : ''}">친구</button></div><div class="ds-v">${Object.keys(VIEWS).map(k => `<button data-v="${k}" class="${k === vh ? 'on' : ''}"><svg viewBox="0 0 100 60" aria-hidden="true">${VP[k]}</svg>${VIEWS[k]}</button>`).join('')}</div>
+        <p class="n">${{ half: '프로필을 넘기면 반으로 접히면서 절반에 일상이 보여요.', full: '프로필 자리 전체에 일상이 크게 보여요.', flip: '평소엔 프로필이 보이고, 위나 아래로 넘기면 일상이 나와요.' }[vh]} 내가 올린 게 있으면 내 프로필에도 똑같이 보여요.</p>
+        <p class="n">· 올린 일상은 <b>자동으로 지워지지 않고</b> 캘린더 → 추억에 날짜별로 남아요.<br>· 올릴 때마다 연인 · 친구 · 나만 보기 중에 고를 수 있어요.<br>· 새로 넣은 친구는 전에 ‘친구’ 공개로 올린 일상도 볼 수 있어요.${base ? '<br>· 휴가 · 외박 · 외출이 아닌 날에는 부대 안 촬영이 안 돼서 <b>글로만</b> 올릴 수 있어요.' : ''}</p>`;
+      bx.querySelectorAll('[data-g]').forEach(b => b.onclick = () => { vg = b.dataset.g; draw(); }); bx.querySelectorAll('[data-v]').forEach(b => b.onclick = () => { LSet('zt_dy_view:' + vg, b.dataset.v); document.querySelectorAll('.pcard').forEach(c => { if (c._dy) undress(c); }); draw(); paint(); });
+      bx.querySelectorAll('[data-a]').forEach(b => b.onclick = async () => {
+        const a = b.dataset.a; if (a === 'c') { if (!p) { Z.closeOv(o); try { openSettings(); setGo('couple'); } catch (e) { } return; } if (!c && !(await askName())) return; return set({ couple: !c }, !c ? `이제 ${nameOf(p)}님에게 내 일상이 보여요` : '연인에게 공유를 껐어요'); }
+        if (a === 'f' && !n) { Z.closeOv(o); try { closeModal('modal-settings'); openFriends(); } catch (e) { } return; } if (a === 'f' && f) return set({ friends: false }, '친구에게 공유를 껐어요'); if (!(await askName())) return; D.pickFriends(() => draw());
+      });
+    }
+    D._draw = () => { if (o.isConnected && !o._closed) draw(); }; o._onClose = () => { D._draw = null; Z.refreshHome(); try { if (!$('modal-settings').classList.contains('hidden')) renderSetRows(); } catch (e) { } }; draw(); refresh(true).then(() => { if (D._draw) D._draw(); }); return o;
+  };
+  /* 보여줄 친구 고르기 */
+  D.pickFriends = function (cb) {
+    css(); css2(); const L = FL(), sel = new Set(D.inc.filter(u => L.some(f => f.uid === u))), d = document.createElement('div'); d.className = 'mm-ask';
+    d.innerHTML = `<div role="dialog" aria-modal="true"><h3>보여줄 친구 고르기</h3><p class="sb" style="margin-bottom:8px">고른 친구만 내 일상을 볼 수 있어요.</p><div class="pk-l">${L.map(f => `<button data-u="${E(f.uid)}"><span class="av">${ava(f)}</span><span class="t">${E(nameOf(f))}<small>${f.gender === 'F' ? '곰신' : f.gender === 'M' ? '군인' : '팬'}</small></span><i>${svg(15, 3.2, '<path d="m5 12.5 4.5 4.5L19 7.5"/>')}</i></button>`).join('') || '<div style="text-align:center;padding:26px 0;color:#8B95A1;font-size:14px">아직 친구가 없어요</div>'}</div><button class="ok"></button><button class="no">닫기</button></div>`; document.body.appendChild(d); requestAnimationFrame(() => requestAnimationFrame(() => d.classList.add('in')));
+    const ok = d.querySelector('.ok'), shut = v => { d.classList.remove('in'); setTimeout(() => d.remove(), 240); if (cb) cb(v); }, draw = () => { d.querySelectorAll('[data-u]').forEach(b => { b.classList.toggle('on', sel.has(b.dataset.u)); b.setAttribute('aria-pressed', sel.has(b.dataset.u)); }); const off = !sel.size && !(D.set.friends && D.inc.length); ok.disabled = off; ok.style.opacity = off ? .4 : ''; ok.textContent = sel.size ? `${sel.size}명에게 보여주기` : off ? '보여줄 친구를 골라주세요' : '친구에게 공유 끄기'; };
+    d.querySelectorAll('[data-u]').forEach(b => b.onclick = () => { const u = b.dataset.u; if (sel.has(u)) sel.delete(u); else sel.add(u); draw(); }); d.onclick = e => { if (e.target === d) shut(false); }; d.querySelector('.no').onclick = () => shut(false);
+    ok.onclick = async () => { ok.disabled = true; try { await save({ friends: sel.size > 0, inc: [...sel] }); toast(sel.size ? `친구 ${sel.size}명에게 일상이 보여요` : '친구에게 공유를 껐어요'); shut(sel.size > 0); } catch (e) { ok.disabled = false; alertX('저장하지 못했어요', errHTML(e)); } }; draw();
+  };
+
+  /* ================= 앱 접근권한 안내 (모두 선택 · 그 기능을 쓸 때만 물어봐요) ================= */
+  window.ztPerm = function (cb) {
+    css2(); if (document.querySelector('.pm')) return; const d = document.createElement('div'); d.className = 'pm'; d.setAttribute('role', 'dialog');
+    const L = [[IC.cam(23), '카메라', '추억 · 일상을 찍을 때'], [IC.pics(23), '사진', '앨범에서 사진 · 영상을 고르거나 프로필 사진을 바꿀 때'], [svg(23, 2, '<path d="M20 10c0 6.5-8 12-8 12s-8-5.5-8-12a8 8 0 0 1 16 0z"/><circle cx="12" cy="10" r="2.9"/>'), '위치', '집으로 가기 길찾기, 가까운 곳 찾기, 친구 위치 공유를 켰을 때']];
+    d.innerHTML = `<div class="bd"><h3>앱 접근권한 안내</h3><p class="sb">꼭 허용해야 하는 권한은 없어요.<br>아래 권한은 그 기능을 쓸 때만 물어봐요.</p>${L.map(x => `<div class="it"><span class="ic">${x[0]}</span><div><b>${x[1]}</b><em>선택</em><p>${x[2]}</p></div></div>`).join('')}<p class="nt">허용하지 않아도 앱을 쓸 수 있고, 그 기능만 쓸 수 없어요. 마이크(소리)는 쓰지 않아요.<br>허용한 권한은 휴대폰 설정이나 브라우저 설정에서 언제든 바꿀 수 있어요.</p></div><div class="ft"><button>확인</button></div>`;
+    document.body.appendChild(d); requestAnimationFrame(() => requestAnimationFrame(() => d.classList.add('in'))); d.querySelector('.ft button').onclick = () => { d.classList.remove('in'); setTimeout(() => d.remove(), 220); if (typeof cb === 'function') cb(); };
+  };
+  /* 설정 → 계정 : 사진 · 영상 동의 상태 · 철회 */
+  D.account = function () {
+    const b = $('set-media'); if (!b) return; const on = Z.mediaOK(), at = ME() && ME().agree_media_at;
+    b.innerHTML = `<div class="bg-[#F5F6F8] rounded-xl p-4 mb-3 flex items-center gap-3"><div class="flex-1 min-w-0"><div class="text-[14px] font-bold">사진 · 영상 저장 동의 <span class="text-[11px] text-[#8B95A1]">(선택)</span></div><div class="text-[12px] text-[#8B95A1] mt-0.5">${on ? `동의함${at ? ' · ' + dt(new Date(at)) : ''}` : '아직 동의하지 않았어요 · 처음 올릴 때 물어봐요'}</div></div>${on ? '<button data-x="off" class="text-[12px] font-bold bg-white border border-[#E5E8EB] rounded-full px-3.5 py-1.5">철회</button>' : ''}</div><button data-x="perm" class="w-full bg-[#F5F6F8] rounded-xl p-4 mb-5 flex items-center justify-between text-[14px] font-bold"><span>앱 접근권한 안내</span><span class="text-[#B0B8C1]">›</span></button>`;
+    b.querySelector('[data-x=perm]').onclick = () => window.ztPerm(); const off = b.querySelector('[data-x=off]');
+    if (off) off.onclick = async () => { if (!(await zConfirm('동의를 철회할까요?\n지금까지 올린 추억과 일상(사진 · 움짤 · 글)이 모두 지워지고 되돌릴 수 없어요.', { ok: '지우고 철회', danger: true }))) return; off.disabled = true; try { await window.memWipe(); await Z.setMedia(false); D.rows = {}; toast('동의를 철회하고 모두 지웠어요'); Z.refreshHome(); } catch (e) { alertX('지우지 못했어요', errHTML(e)); } D.account(); };
+  };
+})();
