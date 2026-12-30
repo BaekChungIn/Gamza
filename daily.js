@@ -4,6 +4,7 @@
    · 홈 프로필에 보이는 방식 : 반으로 접기 / 전체 / 위아래로 넘기기 (연인 · 친구 따로, 설정 → 일상 공유)
    · 프로필 왼쪽 위 픽토그램 : 커플 ↔ 친구
    · 그 시간에 안 올렸으면 낮에는 '열심히 일상생활 중', 저녁부터는 자는 이모티콘
+   · 올리기 : 내 프로필 사진 옆 + (스토리처럼)
    · 누르면 전체화면 : 나 + 그룹 사람들의 일상을 1시간 단위로 같이 보기
    · 앱 접근권한 안내 화면도 여기에 있어요
    · 서버 : schema_plus45.sql · 카메라/저장은 memory.js 를 같이 써요
@@ -26,8 +27,8 @@
     if (r.data && r.data.v >= 45) take(r.data); D.tried = true;
   }
   async function loadDay(day) {
-    const { data, error } = await sb.from('memories').select('id,user_id,day,taken_at,caption,path,thumb,clip,txt,bg,to_couple,to_friends,kind').eq('day', day).order('taken_at', { ascending: true }).limit(1000);
-    if (error) throw error; D.rows[day] = data || []; return D.rows[day];
+    const t0 = performance.now(), { data, error } = await sb.from('memories').select('id,user_id,day,taken_at,caption,path,thumb,clip,txt,bg,to_couple,to_friends,kind').eq('day', day).order('taken_at', { ascending: true }).limit(1000);
+    if (error) throw error; D.rows[day] = data || []; if (day === T()) D.at = t0; return D.rows[day];
   }
   async function save(u) {
     const s = Object.assign({}, D.set, u), r = await sb.rpc('daily_save', { p_couple: !!s.couple, p_friends: !!s.friends, p_inc: u.inc || null }); if (r.error) throw r.error; take(r.data); Z.refreshHome(); return true;
@@ -36,7 +37,7 @@
   function refresh(full) {
     if (busy) { again = true; return busy; }
     return (busy = (async () => {
-      try { if (full || !D.ok) await boot(); if (D.ok && (D.on() || D.partner || D.from.length || D.rows[T()])) await loadDay(T()); } catch (e) { console.warn('daily', e); }
+      try { if (full || !D.ok) await boot(); if (D.ok && (D.on() || D.partner || D.from.length || D.rows[T()] || vacOn(T()))) await loadDay(T()); } catch (e) { console.warn('daily', e); }
     })().finally(() => { busy = null; Z.refreshHome(); if (D.onData) D.onData(); if (again) { again = false; refresh(false); } }));
   }
   let pt = 0; window.dailyPing = () => { clearTimeout(pt); pt = setTimeout(() => { if (D.uid) refresh(false); }, 300); };   // 새 일상이 올라왔다는 신호(실시간)
@@ -139,9 +140,10 @@ body.dy-g #zp-coin-row{min-height:30px;align-items:center}body:has(#tab-home.hid
 .dy.half::after{content:'';position:absolute;left:50%;top:0;bottom:0;width:36px;margin-left:-18px;pointer-events:none;z-index:4;background:linear-gradient(90deg,rgba(0,0,0,0),rgba(0,0,0,.13) 46%,rgba(0,0,0,.36) 50%,rgba(255,255,255,.22) 51.5%,rgba(255,255,255,0) 78%)}
 .dy-hc{position:absolute;left:10px;top:10px;z-index:3;height:24px;padding:0 9px;border-radius:999px;background:rgba(18,22,16,.58);color:#fff;font:800 12px ${FF};display:flex;align-items:center;gap:5px;pointer-events:none}.dy-hc small{font-size:10.5px;font-weight:700;opacity:.75}
 .dy-cp{position:absolute;left:0;right:0;bottom:0;z-index:2;padding:26px 12px 11px;font-size:13px;font-weight:700;color:#fff;background:linear-gradient(rgba(0,0,0,0),rgba(0,0,0,.58));white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
-.dy-who{position:absolute;left:12px;top:12px;z-index:3;display:flex;align-items:center;gap:8px;height:36px;padding:0 14px 0 4px;border-radius:999px;background:rgba(18,22,16,.55);color:#fff;font-size:14px;font-weight:800;max-width:62%}.dy-who .av{width:28px;height:28px;border-radius:50%;overflow:hidden;background:#E1E1E1;flex:none;display:flex;align-items:center;justify-content:center}.dy-who b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dy-who{display:flex;min-width:0;align-items:center;gap:8px;height:36px;padding:0 14px 0 4px;border-radius:999px;background:rgba(18,22,16,.55);color:#fff;font-size:14px;font-weight:800}.dy-who .av{width:28px;height:28px;border-radius:50%;overflow:hidden;background:#E1E1E1;flex:none;display:flex;align-items:center;justify-content:center}.dy-who b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dy.half:not(.fd),.dy.full{overflow:visible}.dy.half .r{top:-.6px;bottom:-.6px;right:-.6px;width:calc(50% + .6px)}.dy.full .pane{inset:-.6px}.dy .r::after,.dy .pane::after{content:'';position:absolute;inset:0;z-index:1;border-radius:inherit;box-shadow:inset 0 0 0 1px rgba(25,31,40,.07);pointer-events:none}
 .dy .pane .dy-hc{left:auto;right:12px;top:18px}.dy.half .dy-cp{padding-left:23px}
-.dy-em{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-align:center}.dy-em.d{background:#fff;color:#4E5968;box-shadow:inset 0 0 0 1px #E4E8EC;border-radius:inherit}.dy .r{border-radius:0 26px 26px 0}.dy .pane{border-radius:26px}.dy-em.n{background:linear-gradient(180deg,#1A2140,#2E3965);color:#DCE4FF}
+.dy-em{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-align:center}.dy-em.d{background:#fff;color:#4E5968;box-shadow:inset 0 0 0 1px #E4E8EC;border-radius:inherit}.dy .r{border-radius:0 26.6px 26.6px 0}.dy .pane{border-radius:26px}.dy.full .pane{border-radius:26.6px}.dy-em.n{background:linear-gradient(180deg,#1A2140,#2E3965);color:#DCE4FF}
 .dy-em svg{width:min(64%,150px);height:auto;max-height:66%}.dy-em b{font-size:13px;font-weight:800;letter-spacing:-.2px;padding:0 8px;word-break:keep-all}
 .pane .dy-em svg{max-height:70%}.pane .dy-em b{font-size:15px}
 .emo{overflow:visible}.emo .hd,.emo .zs path,.emo .bb,.emo .sp,.emo .sw,.emo .fs1,.emo .fs2{transform-box:fill-box;transform-origin:50% 100%}
@@ -150,11 +152,16 @@ body.dy-g #zp-coin-row{min-height:30px;align-items:center}body:has(#tab-home.hid
 @keyframes dyBr{50%{transform:scale(1.02,1.035)}}@keyframes dyBb{0%,100%{transform:scale(.55)}50%{transform:scale(1.18)}}@keyframes dyZ{0%,100%{transform:translate(0,3px);opacity:.35}50%{transform:translate(2px,-3px);opacity:1}}
 @keyframes dyNod{50%{transform:translateY(-2.5px)}}@keyframes dyFs{50%{transform:translateY(-5px)}}@keyframes dySp{0%,100%{opacity:.25}50%{opacity:1}}@keyframes dySw{0%{opacity:0;transform:translateY(-4px)}30%{opacity:1}100%{opacity:0;transform:translateY(9px)}}
 /* 접었다 펴는 버튼 */
-.dy-tg{position:absolute;z-index:9;width:28px;height:28px;border:0;border-radius:50%;padding:0;background:#fff;color:#4E5968;box-shadow:0 2px 9px rgba(0,0,0,.26);display:flex;align-items:center;justify-content:center;-webkit-tap-highlight-color:transparent}.dy-tg::before{content:'';position:absolute;inset:-9px}
-.dy-tg.mid{left:50%;bottom:10px;margin-left:-14px}.dy-tg.cor{right:12px;bottom:12px}.dy-tg.side{right:-3px;top:50%;margin-top:-17px;width:26px;height:34px;border-radius:13px 0 0 13px}
+.dy-tg{position:absolute;z-index:9;width:26px;height:26px;border:0;border-radius:50%;padding:0;background:rgba(18,22,16,.5);color:#fff;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;-webkit-tap-highlight-color:transparent;transition:background .2s}.dy-tg::before{content:'';position:absolute;inset:-10px}
+.dy-tg.on{background:rgba(255,255,255,.2);-webkit-backdrop-filter:none;backdrop-filter:none}.pk>.dy-tg.on{background:rgba(255,255,255,.36)}
+.dy-tg.mid{left:50%;bottom:11px;margin-left:-13px}.dy-tg.cor{right:15px;bottom:14px;width:28px;height:28px}.dy-tg.side{right:0;top:50%;margin-top:-41px;width:16px;height:38px;border-radius:10px 0 0 10px}.dy-tg.side svg{width:12px;height:12px}.dy-tg.side::before{inset:-12px -2px -12px -18px}
+/* 내 프로필 사진 옆 + */
+.dy-add{position:absolute;z-index:3;right:-5px;bottom:-4px;width:22px;height:22px;border:2px solid #fff;border-radius:50%;padding:0;background:var(--mil-green);color:#fff;display:flex;align-items:center;justify-content:center;-webkit-tap-highlight-color:transparent;transition:transform .12s}.dy-add::before{content:'';position:absolute;inset:-11px}.dy-add:active{transform:scale(.88)}
+.dy-add.c{left:49px;right:auto;top:calc(50% + 12px);bottom:auto;width:26px;height:26px;border-width:2.5px}.pk .dy-add{background:#E8718F}.dy .l .aw{position:relative;width:52px;flex:none}
+.dy-wr{position:absolute;left:12px;top:12px;z-index:3;display:flex;align-items:center;gap:6px;max-width:72%}.dy-add.p{position:relative;right:auto;bottom:auto;flex:none;width:36px;height:36px;border:0;background:rgba(18,22,16,.55)}.dy-add.p::before{inset:-6px}
 /* 접히는 종이 */
-.dy-st{position:absolute;inset:0;z-index:6;perspective:1300px;perspective-origin:50% 50%}.dy-st .hl{position:absolute;left:0;top:0;width:50%;height:100%;overflow:hidden}
-.dy-st .fl{position:absolute;left:50%;top:0;width:50%;height:100%;transform-style:preserve-3d;transform-origin:0 50%;will-change:transform}
+.dy-st{position:absolute;inset:0;z-index:6;perspective:1300px;perspective-origin:50% 50%}.dy-st .hl{z-index:0;position:absolute;left:0;top:0;width:50%;height:100%;overflow:hidden}
+.dy-st .fl{z-index:1;position:absolute;left:50%;top:0;width:50%;height:100%;transform-style:preserve-3d;transform-origin:0 50%;will-change:transform}
 .dy-st .fa,.dy-st .fb{position:absolute;inset:0;overflow:hidden;-webkit-backface-visibility:hidden;backface-visibility:hidden}.dy-st .fb{transform:rotateY(180deg)}
 .dy-st .sh{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none}.dy-st .cl{position:absolute!important;top:0;margin:0!important;pointer-events:none}
 @media (prefers-reduced-motion:reduce){.emo *{animation:none!important}}
@@ -210,13 +217,25 @@ body.dy-g #zp-coin-row{min-height:30px;align-items:center}body:has(#tab-home.hid
   }
   function dots(pc) { const d = $('dy-dots'); if (!d) return; const L = pages(pc), i = Math.max(0, L.indexOf(current(pc))), h = L.length <= 8 ? L.map((_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('') : `<span>${i + 1} / ${L.length}</span>`; if (d._h !== h) { d._h = h; d.innerHTML = h; } }
 
+  /* ================= 홈 : 내 프로필 사진 옆 + (일상 올리기) ================= */
+  const PLUS = n => svg(n, 3.1, '<path d="M12 5.2v13.6M5.2 12h13.6"/>');
+  const canAdd = () => D.ok && (D.on() || !!vacOn(T()));   // 지금 올릴 수 있는 날 (공유를 켰거나 휴가 · 외박 · 외출)
+  function tapAdd(e) { e.stopPropagation(); if (canAdd()) Z.postNow(() => Z.refreshHome()); else D.settings(); }
+  function addBtn(card) {
+    let b = card.querySelector('.dy-add.c'); if (!(D.on() || (D.invite() && !vacOn(T())))) { if (b) b.remove(); return; }
+    const im = card.querySelector('#bf-img-container,#gf-img-container'), row = im && (im.id === 'gf-img-container' ? im.parentNode : im).parentNode; if (!row) return;
+    if (!b) { b = document.createElement('button'); b.type = 'button'; b.className = 'dy-add c'; b.innerHTML = PLUS(13); b.onclick = tapAdd; } if (b.parentNode !== row) { row.style.position = 'relative'; row.appendChild(b); }
+    b.setAttribute('aria-label', D.on() ? `${HH()}시 일상 올리기` : '일상 공유하기');
+    if (D.on() && !vacOn(T()) && !LG('zt_dy_tip')) { LSet('zt_dy_tip', '1'); setTimeout(() => toast('프로필 사진 옆 + 로 일상을 올릴 수 있어요'), 1500); }
+  }
+
   /* ================= 홈 : 카드 위에 일상 얹기 ================= */
   const TI = {
-    open: svg(15, 2.3, '<path d="m9 6-6 6 6 6"/><path d="m15 6 6 6-6 6"/>'), pic: svg(15, 2.2, '<rect x="3.5" y="4.5" width="17" height="15" rx="3.5"/><path d="m4 16.5 4.5-4.5 4 4 2.5-2.5 5 4.5"/><circle cx="15.5" cy="9.2" r="1.3"/>'),
+    open: svg(14, 2.4, '<path d="m9 6-6 6 6 6"/><path d="m15 6 6 6-6 6"/>'), pic: svg(15, 2.2, '<rect x="3.5" y="4.5" width="17" height="15" rx="3.5"/><path d="m4 16.5 4.5-4.5 4 4 2.5-2.5 5 4.5"/><circle cx="15.5" cy="9.2" r="1.3"/>'),
     per: svg(15, 2.2, '<circle cx="12" cy="8" r="4"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/>'), ud: svg(15, 2.4, '<path d="m7.5 9 4.5-4.5L16.5 9"/><path d="m7.5 15 4.5 4.5 4.5-4.5"/>')
   };
-  function mini(P) {
-    const i = info(P), av = `<div class="av${i.sol ? '' : ' f'}">${ava(P)}</div>`;
+  function mini(P, self) {
+    const i = info(P), av = `<div class="aw"><div class="av${i.sol ? '' : ' f'}">${ava(P)}</div>${self && canAdd() ? `<button type="button" class="dy-add" aria-label="일상 올리기">${PLUS(11)}</button>` : ''}</div>`;
     return i.sol ? `${av}<div class="s">${rankMark(i.rk)}<span>${i.rk} ${i.ho}</span></div><div class="n">${E(nameOf(P))}</div><div class="p"><i style="width:${i.pct}%"></i></div><div class="d"><b>${i.dd}</b><span>${i.pct.toFixed(2)}%</span></div><div class="m">자세히 보기 ›</div>`
       : `${av}<div class="s"><span>${E(i.sub)}</span></div><div class="n">${E(nameOf(P))}</div>${i.love ? `<div class="d"><b>${i.love}</b></div>` : ''}<div class="m">자세히 보기 ›</div>`;
   }
@@ -226,13 +245,13 @@ body.dy-g #zp-coin-row{min-height:30px;align-items:center}body:has(#tab-home.hid
   function dress(card, P, g, self) {
     const uid = P.id || P.uid, h = HH(), L = rowsOf(uid, T(), h, self ? '' : g), x = L[L.length - 1], view = viewOf(g); let o = card._dy;
     if (!(self ? !!x : shares(uid, g))) { if (o) undress(card); return; }
-    const sig = [view, h, x ? x.id + x.caption : '-', L.length, nameOf(P), P.avatar && P.avatar.length, P.bf_theme, P.gf_theme, card.offsetHeight > 0].join('|'); if (o && o._sig === sig && o.isConnected) return;
+    const sig = [view, h, self && canAdd(), x ? x.id + x.caption : '-', L.length, nameOf(P), P.avatar && P.avatar.length, P.bf_theme, P.gf_theme, card.offsetHeight > 0].join('|'); if (o && o._sig === sig && o.isConnected) return;
     const had = !!o && o._view === view, was = had && !o.classList.contains('pre'), same = had && o._x === (x ? x.id : '') && o._h === h; if (o) kill(o); if (card._tg) card._tg.remove();
     if (!same) card._off = false; card.style.position = 'relative'; o = card._dy = document.createElement('div'); o.className = 'dy ' + view; o._sig = sig; o._view = view; o._x = x ? x.id : ''; o._h = h; o._bag = Z.bag(); o._P = P;
     const chip = `<span class="dy-hc">${h}시${L.length > 1 ? `<small>${L.length}개</small>` : ''}</span>`, body = (x ? media(x) : empty(P, h)) + chip + (x && x.caption ? `<div class="dy-cp">${E(x.caption)}</div>` : '');
-    if (view === 'half') o.innerHTML = `<div class="l">${mini(P)}</div><div class="r" role="button" aria-label="일상 크게 보기">${body}</div>`;
-    else o.innerHTML = `<div class="pane" role="button" aria-label="일상 크게 보기"><div class="dy-who"><span class="av">${ava(P)}</span><b>${E(nameOf(P))}</b></div>${body}</div>`;
-    card.appendChild(o); const go = e => { e.stopPropagation(); view_({ g, day: T(), h, uid }); }, l = o.querySelector('.l'), w = o.querySelector('.dy-who'); (o.querySelector('.r') || o.querySelector('.pane')).onclick = go;
+    if (view === 'half') o.innerHTML = `<div class="l">${mini(P, self)}</div><div class="r" role="button" aria-label="일상 크게 보기">${body}</div>`;
+    else o.innerHTML = `<div class="pane" role="button" aria-label="일상 크게 보기"><div class="dy-wr"><div class="dy-who"><span class="av">${ava(P)}</span><b>${E(nameOf(P))}</b></div>${self && canAdd() ? `<button type="button" class="dy-add p" aria-label="일상 올리기">${PLUS(15)}</button>` : ''}</div>${body}</div>`;
+    card.appendChild(o); const go = e => { e.stopPropagation(); view_({ g, day: T(), h, uid }); }, l = o.querySelector('.l'), w = o.querySelector('.dy-who'), ad = o.querySelector('.dy-add'); if (ad) ad.onclick = tapAdd; (o.querySelector('.r') || o.querySelector('.pane')).onclick = go;
     if (l) l.onclick = e => { e.stopPropagation(); detail(P, card); }; if (w) w.onclick = e => { e.stopPropagation(); detail(P, card); };
     o._il = Z.lazy(o, o._bag, null); o._io = Z.playVisible(o, o._bag, null);
     const t = card._tg = document.createElement('button'); t.type = 'button'; t.className = 'dy-tg'; t.onclick = e => { e.stopPropagation(); toggle(card); }; card.appendChild(t);
@@ -242,11 +261,11 @@ body.dy-g #zp-coin-row{min-height:30px;align-items:center}body:has(#tab-home.hid
   /* 버튼 자리 : 접힌 선 가운데(펼치기) / 오른쪽 아래(일상 보기) / 오른쪽 옆(위아래로) */
   function tag(card) {
     const o = card._dy, t = card._tg; if (!o || !t) return; const pre = o.classList.contains('pre');
-    if (o._view === 'flip') { t.className = 'dy-tg side'; t.innerHTML = TI.ud; t.setAttribute('aria-label', '프로필과 일상 넘기기'); t.hidden = false; return; }
-    t.className = 'dy-tg ' + (pre ? 'cor' : o._view === 'half' ? 'mid' : 'cor'); t.innerHTML = pre ? TI.pic : o._view === 'half' ? TI.open : TI.per; t.setAttribute('aria-label', pre ? '일상 보기' : '프로필 보기'); t.hidden = pre && !card._off;
+    if (o._view === 'flip') { t.className = 'dy-tg side' + (o._open ? '' : ' on'); t.innerHTML = TI.ud; t.setAttribute('aria-label', '프로필과 일상 넘기기'); t.hidden = false; return; }
+    t.className = 'dy-tg ' + (pre ? 'cor on' : o._view === 'half' ? 'mid' : 'cor'); t.innerHTML = pre ? TI.pic : o._view === 'half' ? TI.open : TI.per; t.setAttribute('aria-label', pre ? '일상 보기' : '프로필 보기'); t.hidden = pre && !card._off;
   }
   function toggle(card) {
-    const o = card._dy; if (!o || o._busy) return; if (o._view === 'flip') { o._open = !o._open; if (o._open) place(o, 1, false); requestAnimationFrame(() => requestAnimationFrame(() => place(o, o._open ? 0 : 1, true))); return; }
+    const o = card._dy; if (!o || o._busy) return; if (o._view === 'flip') { o._open = !o._open; tag(card); if (o._open) place(o, 1, false); requestAnimationFrame(() => requestAnimationFrame(() => place(o, o._open ? 0 : 1, true))); return; }
     if (o.classList.contains('pre')) { card._off = false; if (o._view === 'half') fold(card, false); else { o.classList.remove('pre'); fadeIn(o); tag(card); } } else { card._off = true; if (o._view === 'half') fold(card, true); else { o.classList.add('pre'); tag(card); } }
   }
   const fadeIn = o => { if (o.animate && !calm()) o.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220 }); };
@@ -256,8 +275,8 @@ body.dy-g #zp-coin-row{min-height:30px;align-items:center}body:has(#tab-home.hid
     const c = card.cloneNode(true); c.querySelectorAll('.dy,.dy-tg,video').forEach(e => e.remove()); c.querySelectorAll('[id]').forEach(e => e.removeAttribute('id')); c.removeAttribute('onclick'); c.classList.add('cl'); c.style.width = W + 'px'; c.style.height = H + 'px'; c.style.visibility = 'visible'; c.style.borderRadius = '0'; return c;
   }
   function fold(card, open) {
-    const o = card._dy; if (!o || o._busy) return; const fin = () => { o._busy = false; o.classList.toggle('pre', !!open); card._shown = !open; tag(card); };
-    if (!card.animate || calm() || !card.offsetWidth) return fin(); o._busy = true; card._tg.hidden = true;
+    const o = card._dy; if (!o || o._busy) return; const fin = () => { o._busy = false; o.classList.remove('fd'); o.classList.toggle('pre', !!open); card._shown = !open; tag(card); };
+    if (!card.animate || calm() || !card.offsetWidth) return fin(); o._busy = true; o.classList.add('fd'); card._tg.hidden = true;
     const W = card.offsetWidth, H = card.offsetHeight, st = document.createElement('div'); st.className = 'dy-st'; st.innerHTML = '<div class="hl"></div><div class="fl"><div class="fa"></div><div class="fb"></div></div>';
     const a = snap(card, W, H), b = snap(card, W, H), l = o.querySelector('.l').cloneNode(true), fl = st.querySelector('.fl'); a.style.left = '0'; b.style.left = `${-W / 2}px`; l.style.width = '100%'; const bk = document.createElement('div'); bk.style.cssText = `position:absolute;left:0;top:0;width:${W}px;height:${H}px`; bk.style.background = getComputedStyle(card).background;
     st.querySelector('.hl').appendChild(a); const fa = st.querySelector('.fa'), fb = st.querySelector('.fb'), s1 = document.createElement('div'), s2 = s1.cloneNode(); s1.className = s2.className = 'sh'; fa.append(b, s1); fb.append(bk, l, s2); o.appendChild(st); o.classList.remove('pre'); const v = o.querySelector('.r video'); if (v && v._run && !open) v._run(true);
@@ -275,7 +294,7 @@ body.dy-g #zp-coin-row{min-height:30px;align-items:center}body:has(#tab-home.hid
       if (!s || !on()) return; const t = e.touches[0], dx = t.clientX - s.x, dy = t.clientY - s.y; if (!s.a) { if (Math.abs(dx) < 7 && Math.abs(dy) < 7) return; s.a = Math.abs(dy) > Math.abs(dx) ? 'y' : 'x'; } if (s.a !== 'y') return; if (e.cancelable) e.preventDefault();
       s.d = dy; const H = card.offsetHeight || 1, o = card._dy; place(o, o._open ? dy / H : dy < 0 ? Math.max(0, 1 + dy / H) : Math.min(0, -1 + dy / H), false);
     }, { passive: false });
-    const up = () => { if (!s || s.a !== 'y' || !on()) { s = null; return; } const o = card._dy, d = s.d, far = Math.abs(d) > 46 || (Math.abs(d) > 18 && Date.now() - s.t < 220); s = null; if (o._open) { if (far) { o._open = false; place(o, d < 0 ? -1 : 1, true); } else place(o, 0, true); } else if (far) { o._open = true; place(o, 0, true); } else place(o, d < 0 ? 1 : -1, true); };
+    const up = () => { if (!s || s.a !== 'y' || !on()) { s = null; return; } const o = card._dy, d = s.d, far = Math.abs(d) > 46 || (Math.abs(d) > 18 && Date.now() - s.t < 220); s = null; if (o._open) { if (far) { o._open = false; place(o, d < 0 ? -1 : 1, true); } else place(o, 0, true); } else if (far) { o._open = true; place(o, 0, true); } else place(o, d < 0 ? 1 : -1, true); tag(card); };
     card.addEventListener('touchend', up); card.addEventListener('touchcancel', up);
   }
 
@@ -293,7 +312,7 @@ body.dy-g #zp-coin-row{min-height:30px;align-items:center}body:has(#tab-home.hid
     const m = ME(), pc = $('profile-container'); if (!m || !pc) return; frBtn(); if (m.gender !== 'M' && m.gender !== 'F') return;
     if (!D.ok) { if (pc._sig) group(pc, 'c'); pictos(false); return; } css();
     const p = PT(), md = mode(); pictos(!!p && hasF(), md); group(pc, md);
-    const own = document.querySelector(m.gender === 'M' ? '#soldier-card .pcard' : '#gf-profile-card .pcard'), oth = document.querySelector(m.gender === 'M' ? '#gf-profile-card .pcard' : '#soldier-card .pcard'); if (own && !own.closest('.cl')) dress(own, m, md, true); if (oth) { if (p && md === 'c') dress(oth, p, 'c', false); else if (oth._dy) undress(oth); }
+    const own = document.querySelector(m.gender === 'M' ? '#soldier-card .pcard' : '#gf-profile-card .pcard'), oth = document.querySelector(m.gender === 'M' ? '#gf-profile-card .pcard' : '#soldier-card .pcard'); if (own && !own.closest('.cl')) { addBtn(own); dress(own, m, md, true); } if (oth) { if (p && md === 'c') dress(oth, p, 'c', false); else if (oth._dy) undress(oth); }
     if (md === 'f') pc.querySelectorAll('.dy-fp').forEach(e => { const P = FL().find(f => f.uid === e.dataset.u); if (P) dress(e.firstElementChild, P, 'f', false); });
     if (!pc._dyS) { pc._dyS = true; pc.addEventListener('scroll', () => { clearTimeout(sT); sT = setTimeout(() => settle(), 120); dots(pc); }, { passive: true }); window.addEventListener('resize', () => { if (pc._minh) { pc._minh = 0; paint(); } }); if (window.IntersectionObserver) new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { if (pc.classList.contains('dy-f') && !pc._minh) paint(); settle(160); } }, { threshold: .2 }).observe(pc); }
     settle(own && own._dy && !own._shown ? 650 : 60);
@@ -336,7 +355,7 @@ body.dy-g #zp-coin-row{min-height:30px;align-items:center}body:has(#tab-home.hid
 .sw{position:relative;width:50px;height:30px;border-radius:15px;background:#D8DCE1;flex:none;transition:background .2s}.sw::after{content:'';position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.2);transition:transform .2s}.sw.on{background:var(--mil-green)}.sw.on::after{transform:translateX(20px)}
 .ds-s{display:flex;align-items:center;justify-content:space-between;width:100%;height:50px;padding:0 16px 0 71px;border:0;background:none;font-size:14px;font-weight:700;color:#4E5968}
 .ds-v{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}.ds-v button{border:2px solid #E8EBEE;border-radius:18px;background:#fff;padding:9px 7px 11px;font-size:12.5px;font-weight:800;color:#6B7684;letter-spacing:-.3px}.ds-v button.on{border-color:var(--mil-green);color:#191F28}.ds-v svg{display:block;width:100%;height:auto;margin-bottom:8px}
-.ds p.n{margin:14px 6px 0;font-size:12.5px;line-height:1.65;color:#8B95A1;font-weight:500;word-break:keep-all}.ds p.n b{color:#4E5968}
+.ds p.n{margin:14px 6px 0;font-size:12.5px;line-height:1.65;color:#8B95A1;font-weight:500;word-break:keep-all}.ds p.n b{color:#4E5968}.ds-h{display:block;margin:22px auto 0;padding:9px 14px;border:0;background:none;font-size:13px;font-weight:700;color:#8B95A1;text-decoration:underline;text-underline-offset:3px}
 .pk-l{max-height:46vh;overflow-y:auto;margin:6px -6px 0}.pk-l button{display:flex;align-items:center;gap:12px;width:100%;padding:9px 6px;border:0;background:none;text-align:left;font-size:15px;font-weight:800}.pk-l .av{width:44px;height:44px;border-radius:50%;overflow:hidden;background:#F2F4F6;display:flex;align-items:center;justify-content:center;flex:none}.pk-l span.t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pk-l small{display:block;font-size:12px;font-weight:600;color:#8B95A1}.pk-l i{width:26px;height:26px;border-radius:50%;border:2px solid #D8DCE1;flex:none;display:flex;align-items:center;justify-content:center;color:transparent}.pk-l .on i{background:var(--mil-green);border-color:var(--mil-green);color:#fff}
 .pm{position:fixed;inset:0;z-index:141;background:#fff;color:#191F28;font-family:${FF};display:flex;flex-direction:column;opacity:0;transition:opacity .2s}.pm.in{opacity:1}.pm .bd{flex:1;min-height:0;overflow-y:auto;width:100%;max-width:448px;margin:0 auto;box-sizing:border-box;padding:max(46px,calc(env(safe-area-inset-top) + 30px)) 24px 16px}.pm h3{margin:0;font-size:26px;font-weight:900;letter-spacing:-.7px;line-height:1.3}.pm .sb{margin:10px 0 22px;font-size:14.5px;line-height:1.6;color:#6B7684;font-weight:500;word-break:keep-all}
 .pm .it{display:flex;gap:14px;align-items:center;padding:13px 0;border-top:1px solid #F2F4F6}.pm .it:first-of-type{border:0}.pm .ic{width:46px;height:46px;border-radius:16px;background:var(--mil-soft);color:var(--mil-green);display:flex;align-items:center;justify-content:center;flex:none}.pm .it b{font-size:16px;font-weight:800}.pm .it em{font-style:normal;font-size:11px;font-weight:800;color:#6B7684;background:#F2F4F6;border-radius:7px;padding:3px 7px;margin-left:6px;vertical-align:1px}.pm .it p{margin:3px 0 0;font-size:13px;line-height:1.5;color:#6B7684;font-weight:500;word-break:keep-all}
@@ -410,14 +429,14 @@ body.dy-g #zp-coin-row{min-height:30px;align-items:center}body:has(#tab-home.hid
     async function set(u, msg) { try { await save(u); if (msg) toast(msg); } catch (e) { alertX('바꾸지 못했어요', errHTML(e)); } draw(); }
     function draw() {
       const p = PT(), n = FL().length, c = D.set.couple && !!p, f = D.set.friends && D.inc.length > 0, vh = viewOf(vg), base = ME() && ME().gender === 'M';
-      bx.innerHTML = `<div class="mm-hero" style="min-height:128px"><h2 style="margin-top:0">1시간마다<br>서로의 일상을 봐요</h2><p>지금 시간에 올린 사진과<br>움짤, 글이 프로필에 보여요</p><div style="position:absolute;right:14px;bottom:8px;width:118px">${emo(kindEmo(ME() || {}), 'd')}</div></div>
+      bx.innerHTML = `<div class="mm-hero" style="min-height:128px"><h2 style="margin-top:0">1시간마다<br>서로의 일상을 봐요</h2><p>내 프로필 사진 옆 <b style="color:#fff">+</b> 로<br>사진 · 움짤 · 글을 올려요</p><div style="position:absolute;right:14px;bottom:8px;width:118px">${emo(kindEmo(ME() || {}), 'd')}</div></div>
         <h4>누구에게 보여줄까요?</h4><div class="ds-c"><button class="ds-r" data-a="c"><span class="ic p">${IC.cp(22)}</span><span class="tx">연인<small>${!p ? '커플 연동을 먼저 해주세요' : c ? `${E(nameOf(p))}님에게 내 일상이 보여요` : `${E(nameOf(p))}님에게 내 일상 보여주기`}</small></span><span class="sw${c ? ' on' : ''}" role="switch" aria-checked="${c}"></span></button><button class="ds-r" data-a="f"><span class="ic">${IC.fr(22)}</span><span class="tx">친구<small>${!n ? '친구를 먼저 추가해 주세요' : f ? `고른 친구 ${D.inc.length}명에게만 보여요` : '보여줄 친구를 골라요'}</small></span><span class="sw${f ? ' on' : ''}" role="switch" aria-checked="${f}"></span></button>${f ? `<button class="ds-s" data-a="pick"><span>보여줄 친구 고르기</span><span style="color:#B0B8C1">›</span></button>` : ''}</div>
         <h4>프로필에 어떻게 보일까요?</h4><div class="mm-seg" style="width:max-content"><button data-g="c" class="${vg === 'c' ? 'on' : ''}">연인</button><button data-g="f" class="${vg === 'f' ? 'on' : ''}">친구</button></div><div class="ds-v">${Object.keys(VIEWS).map(k => `<button data-v="${k}" class="${k === vh ? 'on' : ''}"><svg viewBox="0 0 100 60" aria-hidden="true">${VP[k]}</svg>${VIEWS[k]}</button>`).join('')}</div>
         <p class="n">${{ half: '프로필을 넘기면 반으로 접히면서 절반에 일상이 보여요.', full: '프로필 자리 전체에 일상이 크게 보여요.', flip: '평소엔 프로필이 보이고, 위나 아래로 넘기면 일상이 나와요.' }[vh]} 내가 올린 게 있으면 내 프로필에도 똑같이 보여요.</p>
-        <p class="n">· 올린 일상은 <b>자동으로 지워지지 않고</b> 캘린더 → 추억에 날짜별로 남아요.<br>· 올릴 때마다 연인 · 친구 · 나만 보기 중에 고를 수 있어요.<br>· 새로 넣은 친구는 전에 ‘친구’ 공개로 올린 일상도 볼 수 있어요.${base ? '<br>· 휴가 · 외박 · 외출이 아닌 날에는 부대 안 촬영이 안 돼서 <b>글로만</b> 올릴 수 있어요.' : ''}</p>`;
+        <p class="n">· 올린 일상은 <b>자동으로 지워지지 않고</b> 캘린더에 날짜별로 남아요.<br>· 올릴 때마다 연인 · 친구 · 나만 보기 중에 고를 수 있어요.<br>· 새로 넣은 친구는 전에 ‘친구’ 공개로 올린 일상도 볼 수 있어요.${base ? '<br>· 휴가 · 외박 · 외출이 아닌 날에는 부대 안 촬영이 안 돼서 <b>글로만</b> 올릴 수 있어요.' : ''}</p>${D.invite() ? '<button type="button" class="ds-h" data-a="hide">안 쓸래요 · 홈 프로필의 + 숨기기</button>' : ''}`;
       bx.querySelectorAll('[data-g]').forEach(b => b.onclick = () => { vg = b.dataset.g; draw(); }); bx.querySelectorAll('[data-v]').forEach(b => b.onclick = () => { LSet('zt_dy_view:' + vg, b.dataset.v); document.querySelectorAll('.pcard').forEach(c => { if (c._dy) undress(c); }); draw(); paint(); });
       bx.querySelectorAll('[data-a]').forEach(b => b.onclick = async () => {
-        const a = b.dataset.a; if (a === 'c') { if (!p) { Z.closeOv(o); try { openSettings(); setGo('couple'); } catch (e) { } return; } if (!c && !(await askName())) return; return set({ couple: !c }, !c ? `이제 ${nameOf(p)}님에게 내 일상이 보여요` : '연인에게 공유를 껐어요'); }
+        const a = b.dataset.a; if (a === 'hide') { D.dismiss(); Z.refreshHome(); return draw(); } if (a === 'c') { if (!p) { Z.closeOv(o); try { openSettings(); setGo('couple'); } catch (e) { } return; } if (!c && !(await askName())) return; return set({ couple: !c }, !c ? `이제 ${nameOf(p)}님에게 내 일상이 보여요` : '연인에게 공유를 껐어요'); }
         if (a === 'f' && !n) { Z.closeOv(o); try { closeModal('modal-settings'); openFriends(); } catch (e) { } return; } if (a === 'f' && f) return set({ friends: false }, '친구에게 공유를 껐어요'); if (!(await askName())) return; D.pickFriends(() => draw());
       });
     }

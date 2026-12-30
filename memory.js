@@ -4,7 +4,9 @@
    · 용량 : 서버에는 "앞으로 가는 절반"만 작게 저장하고(약 0.25MB), 거꾸로 가는 절반은 보는 폰에서 만들어요
    · 한 번 본 사진 · 움짤은 폰에 저장해 두고 다시 내려받지 않아요 (파일 이름 기준 캐시)
    · 글 : 사진 없이 배경을 골라 글만 올릴 수 있어요
-   · 브이로그 · 네컷 · 움짤 저장/공유, 캘린더 → 추억 (날짜별 / 달력)
+   · 브이로그 · 네컷 · 움짤 저장/공유, 추억 모아보기 (날짜별 / 달력 / 휴가별)
+   · 추억이 보이는 곳 : 캘린더 날짜 칸 · 등록한 일정 · 홈 캘린더 카드 · Q&A(그날의 추억, 지난 질문 달력)
+   · 휴가 · 외박 · 외출 날에는 선물 상자처럼 프로필 위에 카메라가 떠요
    · 저장 : memories 테이블 + memories 비공개 버킷 (schema_plus43 · 44 · 45.sql)
    · 일상 공유(홈 프로필 · 전체화면 · 설정)는 daily.js 에 있어요
    ===================================================================== */
@@ -47,6 +49,7 @@
   /* ---------- 휴가 · 외박 · 외출 ---------- */
   function sid() { try { const S = typeof S_ === 'function' ? S_() : null; if (S) return S.id; } catch (e) { } const m = ME(); return m && m.id; }
   function vacOn(day) {
+    if (typeof leaveOn === 'function') return leaveOn(day);   // index.html 의 휴가 날 질문과 같은 일정을 봐요
     try {
       if (typeof vacs === 'undefined' || !Array.isArray(vacs)) return null; const s = sid();
       return vacs.filter(v => (!v.created_by || v.created_by === s) && v.start_date <= day && v.end_date >= day).sort((a, b) => (a.start_date < b.start_date ? 1 : -1))[0] || null;
@@ -85,7 +88,7 @@
       try {
         const m = ME(), p = PT(), ids = [m && m.id, p && p.id].filter(Boolean); if (!ids.length) return (M.list = []);
         const { data, error } = await sb.from('memories').select('*').in('user_id', ids).order('taken_at', { ascending: false }).limit(3000);
-        if (error) throw error; M.list = (data || []).reverse(); if (M.list.length < 3000) sweep(ids, M.list); return M.list;
+        if (error) throw error; const was = M.list && M.list.length; M.list = (data || []).reverse(); M.at = performance.now(); if (M.list.length < 3000) sweep(ids, M.list); if (was !== M.list.length) touch(); return M.list;
       } finally { M.loading = null; }
     })();
     return M.loading;
@@ -103,7 +106,7 @@
   /* ---------- 폰에 저장해 두기 : 한 번 받은 파일은 다시 받지 않아요 ----------
      비공개 파일은 볼 때마다 주소(토큰)가 바뀌어서 주소로 저장하면 매번 새로 받게 돼요. 그래서 파일 이름으로 저장해요. */
   const CN = 'zz-media-1', ck = p => `${location.origin}/__mem/${encodeURI(p)}`, cp = u => { try { return decodeURI(new URL(u).pathname).replace(/^\/__mem\//, ''); } catch (e) { return ''; } };
-  let cacheP = null; const cache = () => { try { return window.caches ? (cacheP = cacheP || caches.open(CN).catch(() => null)) : Promise.resolve(null); } catch (e) { return Promise.resolve(null); } };
+  let cacheP = null; const cache = () => { try { return window.caches && !M.out ? (cacheP = cacheP || caches.open(CN).catch(() => null)) : Promise.resolve(null); } catch (e) { return Promise.resolve(null); } };
   async function cGet(p) { try { const c = await cache(), r = c && await c.match(ck(p)); return r ? await r.blob() : null; } catch (e) { return null; } }
   async function cPut(p, b) { try { const c = await cache(); if (c && b && b.size) await c.put(ck(p), new Response(b, { headers: { 'Content-Type': b.type || 'application/octet-stream' } })); } catch (e) { } }
   async function cEach(fn) { try { const c = await cache(); if (!c) return; for (const r of await c.keys()) if (fn(cp(r.url))) await c.delete(r); } catch (e) { } }
@@ -388,13 +391,13 @@
       else if (o.clip) { const c = await shrink(o.still, 640, .72, 6e4); row.clip = await up(`${base}_h.${extOf(o.clip)}`, o.clip); if (o.loop) cPut(row.clip + '.loop', o.loop); row.path = await up(`${base}.${ext(c.b)}`, c.b); row.w = c.w; row.h = c.h; }
       else { const b = await shrink(o.still, 1350, .78, 38e4), t = await shrink(o.still, 560, .7, 7e4); row.path = await up(`${base}.${ext(b.b)}`, b.b); row.thumb = await up(`${base}_t.${ext(t.b)}`, t.b); row.w = b.w; row.h = b.h; }
       const ins = await sb.from('memories').insert(row).select().single(); if (ins.error) throw ins.error;
-      M.list = (M.list || []).concat([ins.data]).sort((a, b) => (a.taken_at < b.taken_at ? -1 : 1)); if (DY() && DY().added) DY().added(ins.data); return ins.data;
+      M.list = (M.list || []).concat([ins.data]).sort((a, b) => (a.taken_at < b.taken_at ? -1 : 1)); M.at = performance.now(); if (DY() && DY().added) DY().added(ins.data); touch(); return ins.data;
     } catch (e) { if (done.length) { try { await sto.remove(done); } catch (x) { } cDel(done); } throw e; }
   }
   async function delMem(x) {
     const r = await sb.from('memories').delete().eq('id', x.id); if (r.error) throw r.error; const fs = [x.path, x.thumb, x.clip].filter(Boolean);
     if (fs.length) { try { await sb.storage.from(BK).remove(fs); } catch (e) { } cDel(fs); }
-    M.list = (M.list || []).filter(y => y.id !== x.id); if (DY() && DY().gone) DY().gone(x.id);
+    M.list = (M.list || []).filter(y => y.id !== x.id); M.at = performance.now(); if (DY() && DY().gone) DY().gone(x.id); touch();
   }
   async function visMem(x, vis) {   // 공개범위 바꾸기
     const u = { to_couple: !!vis.c, to_friends: !!vis.f }, r = await sb.from('memories').update(u).eq('id', x.id); if (r.error) throw r.error; Object.assign(x, u);
@@ -404,21 +407,49 @@
   window.memWipe = async function () {
     const m = ME(); if (!m) return 0; const { data, error } = await sb.from('memories').select('id,path,thumb,clip').eq('user_id', m.id).limit(20000); if (error) { if (/42P01|PGRST205|does not exist|schema cache/i.test(etext(error))) return 0; throw error; }
     const L = data || [], fs = L.flatMap(x => [x.path, x.thumb, x.clip]).filter(Boolean); for (let i = 0; i < fs.length; i += 100) { const r = await sb.storage.from(BK).remove(fs.slice(i, i + 100)); if (r && r.error) throw r.error; }
-    if (L.length) { const r = await sb.from('memories').delete().eq('user_id', m.id); if (r.error) throw r.error; } M.list = null; await cEach(p => p.startsWith(m.id)); return L.length;
+    if (L.length) { const r = await sb.from('memories').delete().eq('user_id', m.id); if (r.error) throw r.error; } M.list = null; M.tried = false; await cEach(p => p.startsWith(m.id)); touch(); return L.length;
   };
-  window.memOut = async function () { try { cacheP = null; if (window.caches) await caches.delete(CN); } catch (e) { } };   // 로그아웃하면 이 폰에 저장해 둔 사본을 비워요
+  window.memOut = async function () { try { M.out = 1; cacheP = null; if (window.caches) await caches.delete(CN); } catch (e) { } };   // 로그아웃하면 이 폰에 저장해 둔 사본을 비워요
   function byDay(L) { const g = {}; L.forEach(x => { (g[x.day] = g[x.day] || []).push(x); }); return Object.keys(g).sort().reverse().map(d => ({ day: d, items: g[d].sort((a, b) => (a.taken_at < b.taken_at ? -1 : 1)) })); }
 
   /* ================= 스타일 (앱 색 변수 --mil-* 사용) ================= */
   function css() {
     if (document.getElementById('mm-css')) return;
     const st = document.createElement('style'); st.id = 'mm-css'; st.textContent = `
-#mem-pill{display:inline-flex;align-items:center;gap:7px;height:36px;padding:0 13px 0 12px;border:1px solid #E5E8EB;border-radius:999px;background:#fff;color:#191F28;font:800 13px ${FF};letter-spacing:-.2px;box-shadow:0 2px 8px rgba(0,0,0,.04);white-space:nowrap;pointer-events:auto;-webkit-tap-highlight-color:transparent;transition:transform .12s}
-#mem-pill:active{transform:scale(.96)}#mem-pill svg{flex:none}#mem-pill .ic{display:flex;color:var(--mil-green)}#mem-pill .go{color:#B0B8C1;display:flex;margin-left:-2px}
-#mem-pill em{font-style:normal;font-size:12px;font-weight:800;color:var(--mil-green);background:var(--mil-soft);border-radius:999px;padding:2px 8px}
-#menu-btn-row.mem-on.mv-tray{margin-top:56px!important}#menu-btn-row.mem-on.mv-tray #mem-pill{position:absolute;left:0;bottom:9px}
-#menu-btn-row.mem-on.mv-btn{align-items:center}#menu-btn-row.mem-on.mv-btn #mem-pill{order:-1;margin-right:auto}
-#menu-btn-row.mem-on.mv-bar #mem-pill{display:flex;margin-top:8px;width:max-content}#menu-btn-row.mem-on.mv-bar:has(+#zp-mil-wx){margin-bottom:-8px}
+/* 프로필 위에 떠 있는 카메라 (선물 상자와 같은 자리 규칙) */
+#mem-anchor{position:relative;height:0;margin:0!important;z-index:45;pointer-events:none}
+.mem-cam{position:absolute;right:24px;width:37px;height:37px;border:0;background:none;padding:0;pointer-events:auto;transform-origin:50% 90%;animation:mmWig 3.4s ease-in-out .9s infinite;filter:drop-shadow(0 3px 5px rgba(0,0,0,.22));transition:opacity .2s,right .25s;-webkit-tap-highlight-color:transparent}
+.mem-cam::before{content:'';position:absolute;inset:-7px}.mem-cam.off{opacity:0;pointer-events:none}.mem-cam svg{width:100%;height:100%;display:block;overflow:visible}
+.mem-cam .pr{animation:mmPr 3.4s ease-in-out .9s infinite}.mem-cam .fl{transform-box:fill-box;transform-origin:50% 50%;opacity:0;animation:mmFl 3.4s ease-in-out .9s infinite}
+.mem-cam i{position:absolute;top:0;right:-12px;min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:#191F28;color:#fff;font:800 10.5px/16px ${FF};font-style:normal;border:2px solid #fff;text-align:center;box-sizing:content-box;margin:-2px}
+@keyframes mmWig{0%,64%,100%{transform:rotate(0) translateY(0)}68%{transform:rotate(-9deg) translateY(-3px)}74%{transform:rotate(8deg) translateY(-3px)}80%{transform:rotate(-5deg) translateY(-2px)}87%{transform:rotate(3deg)}}
+@keyframes mmPr{0%,62%,100%{transform:translateY(0)}76%,90%{transform:translateY(-1.5px)}}@keyframes mmFl{0%,72%,86%,100%{opacity:0;transform:scale(.4)}78%{opacity:1;transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){.mem-cam,.mem-cam *{animation:none!important}}
+/* 캘린더 날짜 칸 · 지난 질문 달력 · 일정 · 홈 캘린더 카드 · Q&A 에 보이는 추억 */
+.mm-hr img[data-p],.mm-vr img[data-p],.mm-qm img[data-p],.mm-sc img[data-p],.cf-m img[data-p],.qc-n img[data-p]{opacity:0;transition:opacity .22s}.mm-hr img.ok,.mm-vr img.ok,.mm-qm img.ok,.mm-sc img.ok,.cf-m img.ok,.qc-n img.ok{opacity:1}
+#cf-grid .cf-m{position:relative}#cf-grid .cf-m>*{position:relative;z-index:1}#cf-grid .cf-m>.th{position:absolute;inset:2px;z-index:0;border-radius:9px;background:#E5E8EB;overflow:hidden}
+#cf-grid .cf-m>.th::after{content:'';position:absolute;inset:0;background:linear-gradient(rgba(0,0,0,.42),rgba(0,0,0,.04) 52%,rgba(0,0,0,.1))}#cf-grid .cf-m.tx>.th::after{background:none}#cf-grid .cf-m.tx>div:first-of-type>span:first-child:not([style]){background:rgba(255,255,255,.88);width:21px;height:21px;margin:1.5px}
+#cf-grid .cf-m:not(.tx)>div:first-of-type>span:first-child{color:#fff!important;text-shadow:0 1px 4px rgba(0,0,0,.55)}#cf-grid .cf-m.bg-\\[\\#FAFBFC\\]>.th{opacity:.45}
+#cf-grid .cf-m>em{position:absolute;right:5px;bottom:5px;font:900 10px/1 ${FF};color:#fff;background:rgba(0,0,0,.5);border-radius:99px;padding:3px 6px}
+.qc-n>.th{position:absolute;inset:0;border-radius:50%;overflow:hidden;background:#E5E8EB}.qc-n>.th::after{content:'';position:absolute;inset:0;background:rgba(0,0,0,.3)}.qc-n>b{position:relative;z-index:1;color:#fff;font-weight:800;text-shadow:0 1px 3px rgba(0,0,0,.45)}.qc-n.ph{border:0!important}.qc-n.ph.td{box-shadow:0 0 0 2px #fff,0 0 0 4px #191F28}.qc-n.ph.sl{box-shadow:0 0 0 2px #fff,0 0 0 4.5px var(--mil-green)}
+.qc-n>.th .mm-tx p,#cf-grid .cf-m .mm-tx p{display:none}.qc-n.sl+i,.qc-n.td+i{margin-top:8px}
+.mm-hr{display:flex;align-items:center;gap:12px;margin-top:14px;padding-top:14px;border-top:1px solid #F2F3F5;cursor:pointer;font-family:${FF};-webkit-tap-highlight-color:transparent}.mm-hr .st,.mm-vr .st{display:flex;flex:none}
+.mm-hr .th{width:42px;height:42px;border-radius:13px;border:2px solid #fff;margin-left:-14px;box-sizing:border-box;flex:none}.mm-hr .th:first-child{margin-left:-2px}.mm-hr .t{flex:1;min-width:0}.mm-hr .t b{display:block;font-size:14.5px;font-weight:800;color:#191F28;letter-spacing:-.2px}.mm-hr .t small{display:block;margin-top:1px;font-size:12px;font-weight:600;color:#8B95A1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mm-hr .go,.mm-vr .go{color:#B0B8C1;display:flex;flex:none}
+.mm-hr .th .mm-tx p,.mm-vr .th .mm-tx p{display:none}
+.mm-vr{display:flex;align-items:center;gap:9px;width:100%;margin-top:11px;padding:7px 10px 7px 7px;border:0;border-radius:13px;background:#fff;font-family:${FF};text-align:left;-webkit-tap-highlight-color:transparent}.mm-vr:active{background:#F9FAFB}.mm-vr .th{width:32px;height:32px;border-radius:9px;margin-right:4px;flex:none}.mm-vr b{flex:1;font-size:13px;font-weight:800;color:#333D4B}
+.mm-hr .th,.mm-vr .th{position:relative;display:block;overflow:hidden;background:#E5E8EB}
+.mm-qm{background:#fff;border-radius:28px;border:1px solid rgba(107,123,92,.05);box-shadow:0 8px 24px rgba(107,123,92,.04),0 2px 8px rgba(0,0,0,.02);padding:16px 18px 18px;font-family:${FF};overflow:hidden}
+.mm-qm .h{display:flex;align-items:center;gap:7px;margin-bottom:11px}.mm-qm .h b{font-size:14px;font-weight:800;color:#191F28}.mm-qm .h em{font-style:normal;font-size:12px;font-weight:800;color:var(--mil-green);background:var(--mil-soft);border-radius:99px;padding:2px 8px}.mm-qm .h button{margin-left:auto;border:0;background:none;padding:6px 0 6px 12px;font:700 12.5px ${FF};color:#8B95A1}
+.mm-qm .ln,.mm-ds .ln{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -18px;padding:0 18px;-webkit-overflow-scrolling:touch}.mm-qm .ln::-webkit-scrollbar,.mm-ds .ln::-webkit-scrollbar{display:none}
+.mm-sc{position:relative;flex:none;width:70px;aspect-ratio:4/5;border:0;padding:0;border-radius:16px;overflow:hidden;background:#E5E8EB;-webkit-tap-highlight-color:transparent}.mm-sc>.th{position:absolute;inset:0}.mm-sc:not(.tx)::after{content:'';position:absolute;inset:auto 0 0;height:46%;background:linear-gradient(rgba(0,0,0,0),rgba(0,0,0,.5))}
+.mm-sc i{position:absolute;left:8px;bottom:7px;z-index:1;font:800 11px ${FF};color:#fff;font-variant-numeric:tabular-nums}.mm-sc.tx i{color:var(--fg);opacity:.7}.mm-sc u{position:absolute;right:7px;top:7px;z-index:1;color:#fff;display:flex;filter:drop-shadow(0 1px 2px rgba(0,0,0,.4))}
+.mm-sc.add{border:1.5px dashed var(--mil-border);background:var(--mil-soft);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;color:var(--mil-green);font:800 12px ${FF}}.mm-sc.add::after{display:none}
+.mm-q1{display:flex;align-items:center;gap:12px;width:100%;border:0;background:none;padding:0;text-align:left;font-family:${FF};-webkit-tap-highlight-color:transparent}.mm-q1>svg{width:40px;height:40px;flex:none;overflow:visible}.mm-q1 .t{flex:1;min-width:0}.mm-q1 .t b{display:block;font-size:14.5px;font-weight:800;color:#191F28}.mm-q1 .t small{display:block;margin-top:2px;font-size:12.5px;font-weight:600;color:#8B95A1}.mm-q1 .b{flex:none;height:36px;padding:0 15px;border-radius:12px;background:var(--mil-green);color:#fff;font-size:13.5px;font-weight:800;display:flex;align-items:center}
+.mm-ds{position:fixed;inset:0;z-index:91;background:rgba(17,20,26,.5);display:flex;align-items:flex-end;justify-content:center;opacity:0;transition:opacity .2s;font-family:${FF};color:#191F28}.mm-ds.in{opacity:1}.mm-ds>div{width:100%;max-width:448px;max-height:92vh;max-height:92dvh;overflow-y:auto;box-sizing:border-box;background:#fff;border-radius:28px 28px 0 0;padding:22px 22px calc(18px + env(safe-area-inset-bottom));transform:translateY(40px);transition:transform .3s cubic-bezier(.2,.8,.2,1)}.mm-ds.in>div{transform:none}.mm-ds button{font-family:inherit}.mm-ds .hd{display:flex;align-items:flex-start;gap:10px;margin-bottom:14px}.mm-ds .hd>div{flex:1;min-width:0}.mm-ds .hd b{display:block;font-size:21px;font-weight:900;letter-spacing:-.5px}.mm-ds .mm-su{margin:6px 0 0}.mm-ds .x{width:36px;height:36px;border:0;border-radius:50%;background:#F2F4F6;color:#4E5968;font-size:14px;flex:none;display:flex;align-items:center;justify-content:center;padding:0}
+.mm-ds .ln{margin:0 -22px;padding:0 22px}.mm-ds .mm-sc{width:118px;border-radius:20px}.mm-ds .mm-sc i{left:11px;bottom:10px;font-size:13px}.mm-ds .mm-sc p{max-height:none}
+.mm-ds .q{display:block;width:100%;margin-top:10px;padding:13px 15px;border:0;border-radius:18px;background:#F7F8F9;text-align:left}.mm-ds .q small{display:flex;align-items:center;gap:4px;font-size:11.5px;font-weight:800;color:var(--mil-green)}.mm-ds .q strong{display:block;margin-top:4px;font-size:14px;font-weight:800;line-height:1.45;word-break:keep-all;color:#191F28}.mm-ds .q span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-top:6px;font-size:13px;font-weight:500;line-height:1.5;color:#4E5968}.mm-ds .q span em{font-style:normal;font-weight:800;color:#8B95A1;margin-right:6px}
+.mm-ds .ft{display:grid;grid-template-columns:1fr 1.5fr;gap:8px;margin-top:16px}.mm-ds .mm-btn.p{background:var(--mil-green);color:#fff}.mm-ds .mm-btn.s{background:#F2F4F6;color:#333D4B}
+.mm-vh{margin:2px 4px 16px}.mm-vh b{display:block;font-size:24px;font-weight:900;letter-spacing:-.6px}.mm-vh p{word-break:keep-all;margin:6px 0 0;font-size:13.5px;font-weight:600;color:#8B95A1}
 .mm-ov{position:fixed;inset:0;z-index:92;display:flex;flex-direction:column;background:var(--bg-main,#F7F8F9);color:#191F28;font-family:${FF};opacity:0;transform:translateY(28px);transition:opacity .25s,transform .32s cubic-bezier(.2,.8,.2,1);-webkit-tap-highlight-color:transparent}
 .mm-ov.in{opacity:1;transform:none}.mm-ov.dk{background:#0E120D;color:#fff}
 .mm-ov button{font-family:inherit;cursor:pointer;color:inherit}.mm-ov [hidden]{display:none!important}
@@ -543,7 +574,6 @@
 .mm-ask dl{margin:0;background:#F7F8F9;border-radius:18px;padding:4px 16px}.mm-ask dl div{display:flex;gap:14px;padding:12px 0;border-top:1px solid #ECEEF1;font-size:13.5px;line-height:1.5}.mm-ask dl div:first-child{border:0}.mm-ask dt{flex:none;width:58px;color:#8B95A1;font-weight:700}.mm-ask dd{margin:0;font-weight:700;color:#333D4B;word-break:keep-all}
 .mm-ask ul{margin:14px 2px 0;padding:0;list-style:none}.mm-ask li{position:relative;padding-left:13px;margin-top:6px;font-size:12.5px;line-height:1.55;color:#6B7684;font-weight:500;word-break:keep-all}.mm-ask li::before{content:'';position:absolute;left:2px;top:8px;width:4px;height:4px;border-radius:50%;background:#C4CBD3}.mm-ask li b{color:#333D4B}
 .mm-ask button{font-family:inherit}.mm-ask .ok{width:100%;height:54px;border:0;border-radius:17px;background:var(--mil-green);color:#fff;font-size:16px;font-weight:800;margin-top:18px}.mm-ask .no{width:100%;height:44px;border:0;background:none;color:#8B95A1;font-size:14px;font-weight:700;margin-top:4px}.mm-ask a{color:#4E5968;font-weight:700;text-decoration:underline}
-#mem-pill.inv{padding-right:6px}#mem-pill .x{display:flex;align-items:center;justify-content:center;width:26px;height:26px;margin:-4px 0 -4px -1px;color:#B0B8C1}
 `; document.head.appendChild(st);
   }
   const svg = (s, w, p) => `<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
@@ -628,41 +658,105 @@
   }
   const visIcon = x => !canVis() ? '' : `${x.to_couple !== false && PT() ? IC.cp(15) : ''}${x.to_friends ? IC.fr(15) : ''}${(x.to_couple === false || !PT()) && !x.to_friends ? IC.lock(14) : ''}`;
 
-  /* ================= 홈 : 날씨 칸 바로 위 버튼 ================= */
   const postNow = cb => { const T = ymdL(new Date()); return onBase(T) ? openText(T, cb) : openCam(T, cb); };
-  function paintPill(p, v, n) {
-    const D = DY(), on = D && D.ok && D.on(); let ic = IC.cam(17), t = '일상 공유하기', c = 0, inv = !v && !on;
-    if (v) { t = n ? '오늘의 추억' : `${VKX[kindOf(v)].n} 추억 남기기`; c = n; } else if (on) { if (D.postedNow()) { t = '오늘의 일상'; c = n; } else { t = `${new Date().getHours()}시 일상 올리기`; if (onBase()) ic = IC.aa(18); } }
-    const h = `<span class="ic">${ic}</span><span>${t}</span>${c ? `<em>${c}</em>` : ''}${inv ? `<span class="x" role="button" aria-label="숨기기">${IC.x(12)}</span>` : `<span class="go">${IC.go(13)}</span>`}`;
-    p.classList.toggle('inv', inv); if (p._h !== h) { p._h = h; p.innerHTML = h; } p.setAttribute('aria-label', c ? `${t} ${c}개` : t);
+  const el = id => document.getElementById(id), md = d => { const t = pdL(d); return `${t.getMonth() + 1}월 ${t.getDate()}일`; };
+
+  /* ================= 홈 : 휴가 · 외박 · 외출 날, 선물 상자처럼 프로필 위에 뜨는 카메라 ================= */
+  const CAM = '<svg viewBox="0 0 48 48" aria-hidden="true"><rect class="pr" x="14.5" y="4" width="19" height="19" rx="2.8" fill="#fff" stroke="#fff" stroke-width="6.6"/><rect x="4.4" y="15.4" width="39.2" height="28" rx="7.6" fill="#fff" stroke="#fff" stroke-width="6.6"/><g class="pr"><rect x="14.5" y="4" width="19" height="19" rx="2.8" fill="#fff" stroke="#191F28" stroke-width="2.4"/><path d="M17.8 7.4h12.4v8.2H17.8z" fill="#BFE0F5"/><path d="m17.8 15.6 4-4.4 2.8 2.9 2.2-2.1 3.4 3.6z" fill="#7C8C6B"/></g><rect x="4.4" y="15.4" width="39.2" height="28" rx="7.6" fill="#FBF4E2" stroke="#191F28" stroke-width="2.4"/><path d="M5.6 34h36.8v1.8a6.4 6.4 0 0 1-6.4 6.4H12a6.4 6.4 0 0 1-6.4-6.4z" fill="#7C8C6B"/><path d="M5 33.6h38" stroke="#191F28" stroke-width="2.2"/><circle cx="24" cy="29.4" r="9.2" fill="#fff" stroke="#191F28" stroke-width="2.4"/><circle cx="24" cy="29.4" r="5" fill="#3A4535"/><circle cx="22.2" cy="27.6" r="1.7" fill="#fff"/><rect x="33.2" y="19.4" width="6" height="4.8" rx="1.6" fill="#FFC43D" stroke="#191F28" stroke-width="1.9"/><circle cx="11" cy="21.8" r="2.1" fill="#F04452"/><path class="fl" d="M38.5 6.5l2.2 5.8 5.8 2.2-5.8 2.2-2.2 5.8-2.2-5.8-5.8-2.2 5.8-2.2z" fill="#FFD25E" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg>';
+  function floatCam(v, n) {
+    const pc = el('profile-container'), own = typeof giftCard === 'function' ? giftCard() : null, pad = () => { if (typeof homePad === 'function') homePad(); }; let an = el('mem-anchor');
+    if (!v || !pc || !own) { if (an) an.remove(); if (pc) pc._mcPlace = null; pad(); return; }
+    css(); if (!an) { an = document.createElement('div'); an.id = 'mem-anchor'; pc.parentNode.insertBefore(an, pc); } pad();
+    let b = an.firstElementChild; if (!b) { b = document.createElement('button'); b.type = 'button'; b.className = 'mem-cam'; an.appendChild(b); }
+    b.onclick = e => { e.stopPropagation(); const T = ymdL(new Date()); if ((M.list || []).some(x => x.day === T)) window.openMemDay(T); else postNow(() => { refreshHome(); window.openMemDay(T); }); };
+    const h = CAM + (n ? `<i>${n}</i>` : ''); if (b._h !== h) { b._h = h; b.innerHTML = h; } b.setAttribute('aria-label', n ? `오늘의 추억 ${n}개 보기` : `${VKX[kindOf(v)].n} 추억 남기기`);
+    const pg = own.closest('.pg'), place = pc._mcPlace = () => {
+      if (!b.isConnected) return; const r0 = pc.getBoundingClientRect(), r1 = pg && pg.getBoundingClientRect(), cr = el('zp-coin-row'), hb = cr ? cr.getBoundingClientRect().bottom : 0, g = document.querySelector('#gift-anchor .gift-box');
+      b.style.top = (r0.top - an.getBoundingClientRect().top - 22) + 'px'; b.style.right = (g ? 74 : 24) + 'px';
+      b.classList.toggle('off', !(pg && !pg.classList.contains('hidden') && Math.abs(r1.left - r0.left) < r0.width / 2 && r0.top - 22 >= hb - 4));
+    };
+    place(); requestAnimationFrame(place); setTimeout(place, 350); try { if (!localStorage.getItem('zt_mem_tip')) { localStorage.setItem('zt_mem_tip', '1'); setTimeout(() => toast(`${VKX[kindOf(v)].n} 추억은 프로필 위 카메라로 남겨요`), 1500); } } catch (e) { }
+    if (!pc._mcS) { pc._mcS = 1; const f = () => { if (pc._mcPlace) pc._mcPlace(); }; pc.addEventListener('scroll', f, { passive: true }); window.addEventListener('scroll', f, { passive: true }); window.addEventListener('resize', f, { passive: true }); }
   }
-  function tapPill(e) {
-    e.stopPropagation(); const T = ymdL(new Date()), D = DY(); if (e.target.closest('.x')) { D.dismiss(); return window.memHome(); }
-    if (vacOn(T)) return window.openMemDay(T); if (!D || !D.ok) return; if (!D.on()) return D.settings(); return D.postedNow() ? window.openMemDay(T) : postNow(() => refreshHome());
+  /* 실시간으로 받은 오늘 것(daily.js)을 추억 목록에도 합쳐요 */
+  function mergeToday(T) {
+    const D = DY(), R = D && D.ok && D.rows[T]; if (!M.list || !R || !(D.at > (M.at || 0))) return false; const m = ME(), p = PT(), ids = [m && m.id, p && p.id], N = R.filter(x => ids.includes(x.user_id)), K = L => L.map(x => x.id).sort().join();
+    if (K(N) === K(M.list.filter(x => x.day === T))) return false; const has = new Map(M.list.map(x => [x.id, x])); M.list = M.list.filter(x => x.day !== T).concat(N.map(x => has.get(x.id) || x)).sort((a, b) => (a.taken_at < b.taken_at ? -1 : 1)); return true;
   }
+  const ensure = () => { if (!M.list && !M.tried && ME()) { M.tried = true; load().then(touch).catch(() => { }); } };
   window.memHome = function () {
     try {
-      const m = ME(), T = ymdL(new Date()), mf = m && (m.gender === 'M' || m.gender === 'F'), v = mf ? vacOn(T) : null, D = DY(), dy = mf && D && D.ok && (D.on() || D.invite()), row = document.getElementById('menu-btn-row'), own = document.getElementById('mem-row'); let p = M.pill;
-      if (!v && !dy) { if (p) p.remove(); if (row) row.classList.remove('mem-on'); if (own) own.remove(); }
-      else {
-        css(); if (!p) { p = M.pill = document.createElement('button'); p.id = 'mem-pill'; p.type = 'button'; p.onclick = tapPill; }
-        const cnt = () => (M.list || []).filter(x => x.day === T && (v || x.user_id === m.id)).length; paintPill(p, v, cnt());
-        if (row && !row.classList.contains('hidden')) { row.classList.add('mem-on'); if (p.parentNode !== row) row.appendChild(p); if (own) own.remove(); }
-        else {
-          let r = own; if (!r) { const wx = document.getElementById('zp-mil-wx'), ref = document.getElementById('pager-dots') || document.getElementById('profile-container'); if (wx || ref) { r = document.createElement('div'); r.id = 'mem-row'; if (wx) wx.before(r); else ref.after(r); } }
-          if (r && p.parentNode !== r) r.appendChild(p);
-        }
-        if (!M.list && !M.loadTried) { M.loadTried = true; load().then(() => paintPill(p, v, cnt())).catch(() => { }); }
-      }
-      if (D && D.home) D.home();
+      const m = ME(), T = ymdL(new Date()), mf = !!m && (m.gender === 'M' || m.gender === 'F'), v = mf ? vacOn(T) : null, D = DY(); if (m && M.uid !== m.id) { M.uid = m.id; M.list = null; M.tried = false; }
+      if (mf) ensure(); if (mergeToday(T) && M.qd) window.memQna(M.qd); floatCam(v, (M.list || []).filter(x => x.day === T).length); window.memHomeRow(); if (D && D.home) D.home();
     } catch (e) { console.warn('memHome', e); }
   };
   const refreshHome = () => { try { window.memHome(); } catch (e) { } };
+  /* 추억이 늘거나 줄면 : 보이는 곳을 한꺼번에 새로 그려요 */
+  let tq = 0; function touch() {
+    clearTimeout(tq); tq = setTimeout(() => {
+      refreshHome(); if (M.qd) try { window.memQna(M.qd); } catch (e) { } const c = el('modal-mycal'), k = el('modal-qcal');
+      if (c && !c.classList.contains('hidden') && typeof renderCalF === 'function') try { renderCalF(); } catch (e) { } if (k && !k.classList.contains('hidden') && typeof renderQcal === 'function') try { renderQcal(); } catch (e) { }
+    }, 40);
+  }
 
-  /* ================= 추억 모아보기 (캘린더 → 추억) ================= */
-  window.openMemories = async function () {
-    const o = ov('mm-gal'), now = new Date(), cal = { y: now.getFullYear(), m: now.getMonth() };
-    o.innerHTML = `<div class="mm-hd"><button class="mm-bk" aria-label="뒤로">‹</button><div class="mm-tt">추억</div><div class="mm-seg"><button data-v="list">날짜별</button><button data-v="cal">달력</button></div></div><div class="mm-bd"><div class="mm-empty">불러오는 중…</div></div>`;
+  /* ================= 앱 곳곳에 보이는 추억 ================= */
+  /* 이 칸에 있는 사진 불러오기 (다시 그리면 앞에 쓰던 임시 주소는 비워요) */
+  function fill(r) { if (r._il) r._il.disconnect(); if (r._bag) setTimeout(r._bag.free, 600); r._bag = bag(); r._il = lazy(r, r._bag, null); }
+  window.memFill = r => { if (r && r.querySelector('img[data-p]')) fill(r); };
+  const byDate = () => { const g = {}; (M.list || []).forEach(x => { (g[x.day] = g[x.day] || []).push(x); }); return g; }, coverOf = L => L.find(x => x.path) || L[0], inVac = v => (M.list || []).filter(x => x.day >= v.start_date && x.day <= v.end_date);
+  const cell = x => `<button type="button" class="mm-sc${x.path ? '' : ' tx'}" data-id="${E(x.id)}"${x.path ? '' : ` style="--fg:${bgOf(x.bg).fg}"`} aria-label="${hm(new Date(x.taken_at))} 추억 보기">${thumb(x)}<i>${hm(new Date(x.taken_at))}</i>${x.clip ? `<u>${IC.loop(13)}</u>` : ''}</button>`;
+  /* 캘린더 : 날짜 칸에 그날의 사진 */
+  window.memCal = function (g) {
+    css(); if (!M.list) return ensure(); const by = byDate();
+    g.querySelectorAll('[data-x]').forEach(c => { const L = by[c.dataset.x]; if (!L) return; const u = coverOf(L); c.classList.add('cf-m'); if (!u.path) c.classList.add('tx'); c.insertAdjacentHTML('afterbegin', thumb(u)); if (L.length > 1) c.insertAdjacentHTML('beforeend', `<em>${L.length}</em>`); }); fill(g);
+  };
+  /* 지난 질문 달력 : 추억이 있는 날은 날짜 동그라미에 사진 */
+  window.memQcal = function (g) {
+    css(); const lg = el('qc-lgm'); if (lg) lg.classList.add('hidden'); if (!M.list) return ensure(); const by = byDate(), T = ymdL(new Date()); let n = 0;
+    g.querySelectorAll('button[data-x]:not([disabled])').forEach(c => { const L = by[c.dataset.x], s = c.querySelector('.qc-n'); if (!L || !s) return; n++; const sel = s.classList.contains('text-white'); s.classList.add('ph'); if (sel) { s.classList.add('sl'); s.style.background = ''; } else if (c.dataset.x === T) s.classList.add('td'); s.innerHTML = `${thumb(coverOf(L))}<b>${E(s.textContent)}</b>`; }); if (lg) lg.classList.toggle('hidden', !n); fill(g);
+  };
+  /* 등록한 일정 : 그 휴가 · 외박 · 외출의 추억 */
+  window.memVacRow = function (v) { css(); const L = inVac(v); return L.length ? `<button type="button" class="mm-vr" onclick="event.stopPropagation();openMemVac('${E(v.id)}')"><span class="st">${pick4(L).map(thumb).join('')}</span><b>추억 ${L.length}개</b><span class="go">${IC.go(14)}</span></button>` : ''; };
+  window.openMemVac = id => { const v = (typeof vacs !== 'undefined' && Array.isArray(vacs) ? vacs : []).find(x => String(x.id) === String(id)); if (v) window.openMemories({ v }); };
+  /* 홈 캘린더 카드 : 최근 추억 한 줄 */
+  window.memHomeRow = function () {
+    const box = el('vacation-list'), A = M.list || [], m = ME(); if (!box) return; if (!A.length || !m) { if (M.hr) M.hr.remove(); return; } css();
+    let r = M.hr; if (!r) { r = M.hr = document.createElement('div'); r.className = 'mm-hr'; r.setAttribute('role', 'button'); r.onclick = e => { e.stopPropagation(); window.openMemories(); }; }
+    const T = ymdL(new Date()), x = A[A.length - 1], v = vacOn(x.day), S = A.slice(-3).reverse(), s = [A.length, x.id, x.day === T, v && v.id].join('|');
+    if (r._s !== s) { r._s = s; r.innerHTML = `<span class="st">${S.map(thumb).join('')}</span><span class="t"><b>추억 ${A.length}개</b><small>${x.day === T ? '오늘' : `최근 ${md(x.day)}`} · ${E(vacLabel(v, x.day))}</small></span><span class="go">${IC.go(15)}</span>`; fill(r); }
+    if (box.lastElementChild !== r) box.appendChild(r);
+  };
+  /* Q&A : 그날 질문 아래에 그날의 추억 (휴가 날 오늘은 여기서도 바로 찍을 수 있어요) */
+  window.memQna = function (day) {
+    const b = el('qna-mem'), m = ME(); if (!b || !m) return; M.qd = day; ensure(); const T = ymdL(new Date()), v = vacOn(day), L = (M.list || []).filter(x => x.day === day), live = day === T && !!v, s = [day, live, v && v.id, L.map(x => x.id).join()].join('|');
+    b.classList.toggle('hidden', !L.length && !live); if (b._s === s) return; b._s = s; if (!L.length && !live) { b.innerHTML = ''; return; } css();
+    const add = () => postNow(() => { refreshHome(); window.memQna(M.qd); });
+    b.innerHTML = L.length ? `<div class="mm-qm"><div class="h"><b>${day === T ? '오늘의' : '그날의'} ${v ? '추억' : '일상'}</b><em>${L.length}</em><button type="button" data-a="all">크게 보기 ›</button></div><div class="ln">${live ? `<button type="button" class="mm-sc add" data-a="add">${IC.cam(22)}<span>남기기</span></button>` : ''}${L.map(cell).join('')}</div></div>`
+      : `<div class="mm-qm" style="padding:15px 16px 15px 18px"><button type="button" class="mm-q1" data-a="add">${CAM}<span class="t"><b>오늘의 순간도 남겨보세요</b><small>이 질문과 함께 남아요</small></span><span class="b">찍기</span></button></div>`;
+    b.querySelectorAll('[data-a=add]').forEach(x => x.onclick = add); const al = b.querySelector('[data-a=all]'); if (al) al.onclick = () => window.openMemDay(day); b.querySelectorAll('.mm-sc[data-id]').forEach(c => c.onclick = () => window.openMemDay(day, { at: c.dataset.id })); fill(b);
+  };
+  /* 캘린더에서 추억이 있는 날을 누르면 : 그날의 추억 + 그날 답한 질문 */
+  window.memPick = function (day) { if (!(M.list || []).some(x => x.day === day)) return false; daySheet(day); return true; };
+  function daySheet(day) {
+    css(); const d = document.createElement('div'), dt = pdL(day), v = vacOn(day), K = chipOf(v); d.className = 'mm-ds'; d.innerHTML = '<div role="dialog" aria-modal="true"></div>'; const bx = d.firstElementChild; let gone = false;
+    const shut = () => { if (gone) return; gone = true; d.classList.remove('in'); if (bx._il) bx._il.disconnect(); setTimeout(() => { d.remove(); if (bx._bag) bx._bag.free(); }, 260); };
+    function draw(Q) {
+      const L = (M.list || []).filter(x => x.day === day); if (!L.length) return shut(); const sc = bx.querySelector('.ln'), sl = sc ? sc.scrollLeft : 0;
+      bx.innerHTML = `<div class="hd"><div><b>${md(day)} ${KO[dt.getDay()]}요일</b><div class="mm-su"><span class="mm-chip" style="--vc:${K.c}">${K.n}</span><span>${v ? E(vacLabel(v, day)) + ' · ' : ''}${cntText(L)}</span></div></div><button type="button" class="x" aria-label="닫기">✕</button></div><div class="ln">${L.map(cell).join('')}</div>
+        <div class="qs">${(Q || []).slice(0, 2).map((q, i) => `<button type="button" class="q" data-q="${i}"><small>${q.couple ? '그날의 커플 질문' : `${IC.lock(12)} 그날의 일기`}</small><strong>${E(q.q)}</strong><span><em>나</em>${E(q.me)}</span>${q.pt ? `<span><em>${E((PT() || {}).nickname || '상대')}</em>${E(q.pt)}</span>` : ''}</button>`).join('')}</div>
+        <div class="ft"><button type="button" class="mm-btn s" data-a="plan">일정 등록</button><button type="button" class="mm-btn p" data-a="all">크게 보기</button></div>`;
+      bx.querySelector('.ln').scrollLeft = sl; fill(bx); const open = at => window.openMemDay(day, { at, onBack: () => { if (!gone) draw(Q); } });
+      bx.querySelector('.x').onclick = shut; bx.querySelector('[data-a=plan]').onclick = () => { shut(); openVac(day); }; bx.querySelector('[data-a=all]').onclick = () => open(); bx.querySelectorAll('.mm-sc').forEach(c => c.onclick = () => open(c.dataset.id));
+      bx.querySelectorAll('[data-q]').forEach(b => b.onclick = () => { shut(); qnaOpen(Q[+b.dataset.q].k); });
+    }
+    d.onclick = e => { if (e.target === d) shut(); }; document.body.appendChild(d); draw(null); requestAnimationFrame(() => requestAnimationFrame(() => d.classList.add('in')));
+    if (typeof qnaOf === 'function') qnaOf(day).then(Q => { if (!gone && Q && Q.length) draw(Q); });
+  }
+
+  /* ================= 추억 모아보기 (캘린더 → 추억 · 홈 캘린더 카드 · 일정마다 opt.v) ================= */
+  window.openMemories = async function (opt) {
+    const V = opt && opt.v, o = ov('mm-gal'), now = new Date(), cal = { y: now.getFullYear(), m: now.getMonth() };
+    o.innerHTML = `<div class="mm-hd"><button class="mm-bk" aria-label="뒤로">‹</button>${V ? '<div class="mm-ht">추억</div><span style="width:40px;flex:none"></span>' : '<div class="mm-tt">추억</div><div class="mm-seg"><button data-v="list">날짜별</button><button data-v="cal">달력</button></div>'}</div><div class="mm-bd"><div class="mm-empty">불러오는 중…</div></div>`;
     o.querySelector('.mm-bk').onclick = () => closeOv(o);
     const bd = o.querySelector('.mm-bd'), B = bag(); let L = null, err = null, io = null; o._onClose = () => { if (io) io.disconnect(); setTimeout(B.free, 400); };
     o.querySelectorAll('.mm-seg button').forEach(b => b.onclick = () => { M.view = b.dataset.v; paint(); });
@@ -670,14 +764,15 @@
       o.querySelectorAll('.mm-seg button').forEach(b => b.classList.toggle('on', b.dataset.v === M.view));
       if (err) { bd.innerHTML = `<div class="mm-empty"><div class="mm-ci">${IC.pics(26)}</div><b>추억을 불러오지 못했어요</b>${errHTML(err)}</div>`; return; }
       if (!L) return;
-      const days = byDay(L), T = ymdL(new Date()), vt = vacOn(T) || (canVis() && DY().on()); if (io) io.disconnect(); io = null;
-      if (M.view === 'cal') { paintCal(bd, days, cal, paint); io = lazy(bd, B, bd); return; }
-      if (vt && !days.some(d => d.day === T)) days.unshift({ day: T, items: [] });
-      if (!days.length) { bd.innerHTML = `<div class="mm-empty"><img src="${charSrc()}" alt=""><b>아직 남긴 추억이 없어요</b>휴가 · 외박 · 외출 날이나 일상 공유를 켜면<br>홈 화면 날씨 위에 올리기 버튼이 생겨요</div>`; return; }
+      const T = ymdL(new Date()), inV = d => !V || (d >= V.start_date && d <= V.end_date), days = byDay(L.filter(x => inV(x.day))), vt = inV(T) && (vacOn(T) || (canVis() && DY().on())); if (V) days.reverse(); if (io) io.disconnect(); io = null;
+      if (M.view === 'cal' && !V) { paintCal(bd, days, cal, paint); io = lazy(bd, B, bd); return; }
+      if (vt && !days.some(d => d.day === T)) days[V ? 'push' : 'unshift']({ day: T, items: [] });
+      if (!days.length) { bd.innerHTML = `<div class="mm-empty"><img src="${charSrc()}" alt=""><b>아직 남긴 추억이 없어요</b>휴가 · 외박 · 외출 날이 되면<br>홈 프로필 위에 카메라가 나타나요</div>`; return; }
       let h = '', mo = '';
+      if (V) { const k = kindOf(V), A = days.flatMap(d => d.items), us = [...new Set(A.map(x => who(x.user_id)).filter(Boolean))]; h += `<div class="mm-vh"><span class="mm-chip" style="--vc:${VKX[k].c}">${VKX[k].n}</span><b style="margin-top:8px">${E((V.title || VKX[k].n).trim())}</b><p>${md(V.start_date)}${V.end_date !== V.start_date ? ` ~ ${md(V.end_date)}` : ''}${us.length > 1 ? ' · ' + E(us.join(', ')) : ''}<br>${cntText(A)}</p></div>`; mo = null; }
       days.forEach(d => {
         const dt = pdL(d.day), key = `${dt.getFullYear()}-${dt.getMonth()}`, n = d.items.length, v = vacOn(d.day), K = chipOf(v);
-        if (key !== mo) { mo = key; h += `<div class="mm-mo">${dt.getFullYear() !== now.getFullYear() ? dt.getFullYear() + '년 ' : ''}${dt.getMonth() + 1}월</div>`; }
+        if (!V && key !== mo) { mo = key; h += `<div class="mm-mo">${dt.getFullYear() !== now.getFullYear() ? dt.getFullYear() + '년 ' : ''}${dt.getMonth() + 1}월</div>`; }
         const sh = pick4(d.items), names = [...new Set(d.items.map(x => who(x.user_id)).filter(Boolean))], wd = dt.getDay();
         const col = n ? `<div class="mm-col n${sh.length}">${sh.map(thumb).join('')}${n > 4 ? `<span class="mm-more">+${n - 4}</span>` : ''}${d.day === T && vt ? '<span class="mm-add">+ 추가</span>' : ''}</div>`
           : `<div class="mm-col n0"><span class="mm-ci">${IC.vid(24)}</span><span>오늘의 첫 ${v ? '추억' : '일상'} 남기기</span></div>`;
@@ -733,6 +828,7 @@
       bd.querySelectorAll('.mm-dots').forEach(b => b.onclick = e => { e.stopPropagation(); const x = L.find(y => y.id === b.closest('.mm-card').dataset.id); if (x) moreMenu(o, x, () => { paint(); refreshHome(); }); });
       io = playVisible(bd, B);
       if (toEnd) { const c = bd.querySelectorAll('.mm-card'); if (c.length) c[c.length - 1].scrollIntoView({ block: 'center' }); }
+      else if (opt.at) { const c = [...bd.querySelectorAll('.mm-card')].find(x => x.dataset.id === String(opt.at)); opt.at = null; if (c) c.scrollIntoView({ block: 'center' }); }
     }
     o._repaint = paint; const had = !!M.list; await paint(false); if (had) paint(true);
   };

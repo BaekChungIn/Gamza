@@ -789,10 +789,10 @@
       if (typeof sb === 'undefined' || typeof me === 'undefined' || !me || me.gender !== 'M' || typeof qRow !== 'function' || typeof milInfo !== 'function') return;
       const S = typeof S_ === 'function' ? S_() : null; if (!S || !S.enlist_date || S.id !== me.id) return;
       QA.ok = true;
-      let rows = []; try { const { data, error } = await sb.from('qna_answers').select('day,answer').eq('user_id', me.id).gte('day', 10001).lte('day', 15000); if (!error) rows = data || []; } catch (e) { }
-      try { if (typeof pendGet === 'function') pendGet().filter(x => x.user_id === me.id && x.day >= 10001 && x.day <= 15000).forEach(p => { rows = rows.filter(r => r.day !== p.day).concat([p]); }); } catch (e) { }
+      let rows = []; try { const { data, error } = await sb.from('qna_answers').select('day,answer').eq('user_id', me.id).gte('day', 10001).lte('day', 19999); if (!error) rows = data || []; } catch (e) { }
+      try { if (typeof pendGet === 'function') pendGet().filter(x => x.user_id === me.id && x.day >= 10001 && x.day <= 19999).forEach(p => { rows = rows.filter(r => r.day !== p.day).concat([p]); }); } catch (e) { }
       const I = milInfo(S), e0 = new Date(I.e.getFullYear(), I.e.getMonth(), I.e.getDate());
-      QA.list = rows.filter(r => String(r.answer || '').trim()).map(r => { const d = r.day - 10000; let R = {}; try { R = qRow(d, false) || {}; } catch (e) { } return { day: d, q: String(R.q || ''), per: R.per || '', sp: R.sp || '', a: String(r.answer).trim(), date: new Date(e0.getFullYear(), e0.getMonth(), e0.getDate() + d - 1) }; }).filter(x => x.q).sort((a, b) => b.day - a.day);
+      QA.list = rows.filter(r => String(r.answer || '').trim()).map(r => { const k = typeof qDec === 'function' ? qDec(r.day) : { d: r.day - 10000, p: -1 }, d = k.d; let R = {}, B = {}; try { B = qRow(d, false) || {}; R = k.p >= 0 ? qByKey(r.day, false) || {} : B; } catch (e) { } return { day: d, q: String(R.q || ''), per: R.per || B.per || '', sp: R.n || R.sp || '', a: String(r.answer).trim(), date: new Date(e0.getFullYear(), e0.getMonth(), e0.getDate() + d - 1) }; }).filter(x => x.q).sort((a, b) => b.day - a.day);
     } catch (e) { QA.list = []; }
   }
   function qaCur(D) {
