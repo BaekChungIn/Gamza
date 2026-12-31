@@ -189,7 +189,6 @@
     if (o.sh) { c.shadowColor = o.sh; c.shadowBlur = o.sb || 18; c.shadowOffsetY = o.sy || 2; }
     c.fillStyle = o.color || '#fff'; c.fillText(s, x, y); c.shadowColor = 'transparent'; c.shadowBlur = 0; c.shadowOffsetY = 0; return sz;
   }
-  function blurOf(im, w, h) { const t = mk(24, 24 * h / w); coverImg(t.getContext('2d'), im, 0, 0, t.width, t.height); return t; }
   const ease = t => t < 0 ? 0 : t > 1 ? 1 : 1 - Math.pow(1 - t, 3);
   async function fontsFor(s) { try { if (document.fonts && document.fonts.load) await Promise.race([Promise.all([600, 700, 800, 900].map(w => document.fonts.load(`${w} 40px Pretendard`, s + '0123456789:.·일차오늘의순간요'))), sleep(1500)]); } catch (e) { } }
 
@@ -618,7 +617,7 @@
   }
 
   /* ================= 사진 · 영상 저장 동의 (선택 · 처음 찍거나 고를 때 한 번) ================= */
-  const MD_VER = '2026-12-30';
+  const MD_VER = '2026-12-31';
   const metaOf = () => { try { return (session && session.user && session.user.user_metadata) || {}; } catch (e) { return {}; } };
   function mediaOK() { const m = ME(); return !!(m && (m.agree_media_at || metaOf().agree_media)); }
   async function setMedia(on) {
@@ -631,7 +630,7 @@
   function needMedia(cb, cam) {
     if (mediaOK()) return cb(); css(); const d = document.createElement('div'); d.className = 'mm-ask';
     d.innerHTML = `<div role="dialog" aria-modal="true"><h3>사진 · 영상 저장 동의<em>선택</em></h3><p class="sb">추억과 일상에 사진이나 움짤을 올리려면 동의가 필요해요.</p>
-      <dl><div><dt>저장</dt><dd>내가 찍거나 고른 사진 · 움짤, 한 줄 글, 찍은 시간</dd></div><div><dt>이유</dt><dd>추억으로 보관하고, 내가 고른 연인 · 친구에게 보여주기</dd></div><div><dt>기간</dt><dd>내가 지우거나 탈퇴할 때까지</dd></div></dl>
+      <dl><div><dt>저장</dt><dd>내가 찍거나 고른 사진 · 움짤, 한 줄 글, 찍은 시간</dd></div><div><dt>이유</dt><dd>추억으로 보관하고, 내가 고른 연인 · 친구에게 보여주기 (같이 만드는 하루 브이로그 포함)</dd></div><div><dt>기간</dt><dd>내가 지우거나 탈퇴할 때까지</dd></div></dl>
       <ul><li>소리는 녹음하지 않고, 사진에 들어 있는 위치 정보는 지우고 저장해요.</li><li>동의하지 않아도 돼요. 글 올리기와 다른 기능은 그대로 쓸 수 있어요.</li><li>설정 → 계정에서 언제든 동의를 철회할 수 있어요.</li><li><b>부대 안을 찍거나, 다른 사람을 허락 없이 찍어 올리면 안 돼요.</b></li>${cam ? `<li>다음에 카메라를 써도 되는지 묻는 창이 나오면 <b>허용</b>을 눌러주세요. 카메라는 찍을 때만 켜져요.</li>` : ''}</ul>
       <button class="ok">동의하고 계속</button><button class="no">나중에</button><div style="text-align:center;font-size:12.5px;margin-top:2px"><a href="privacy.html#media" target="_blank" rel="noopener">개인정보처리방침 보기</a></div></div>`;
     document.body.appendChild(d); requestAnimationFrame(() => requestAnimationFrame(() => d.classList.add('in')));
@@ -983,75 +982,8 @@
     } catch (e) { if (!stop) { msg.textContent = '만들지 못했어요'; alertX('만들지 못했어요', errHTML(e)); } }
   }
 
-  /* ================= 브이로그 ================= */
-  function slotsOf(L) {
-    const out = [], byH = {}; L.forEach((x, i) => { const h = new Date(x.taken_at).getHours(); (byH[h] = byH[h] || []).push(i); });
-    Object.keys(byH).map(Number).sort((a, b) => a - b).forEach(h => {
-      const f1 = {}, rest = []; byH[h].forEach(i => { const u = L[i].user_id; if (f1[u] == null) f1[u] = i; else rest.push(i); }); const f = Object.values(f1).sort((a, b) => a - b);
-      if (f.length >= 2) { out.push([f[0], f[1]]); f.slice(2).forEach(i => out.push([i])); } else out.push([f[0]]); rest.forEach(i => out.push([i]));
-    });
-    return out.slice(0, 30);
-  }
-  async function makeVlog(day, L) {
-    if (!canVideo()) return alertX('브이로그 만들기', '이 기기 브라우저에서는 영상 만들기를 지원하지 않아요.<br>대신 <b>네컷 만들기</b>로 남겨보세요.');
-    const o = ov('dk mm-mk'), v = vacOn(day), K = chipOf(v), dt = pdL(day), title = v ? vacLabel(v, day) : '오늘의 일상', C = TH(), WW = 720, HH = 1280;
-    o.innerHTML = `${head('브이로그', 1)}<div class="mm-bd" style="display:flex;flex-direction:column;justify-content:center"><div class="mm-stage"><canvas width="${WW}" height="${HH}"></canvas><video playsinline muted loop hidden></video></div><div class="mm-prog"><i></i></div><div class="mm-msg">불러오는 중…</div></div>${outBtns}`;
-    let stop = false; const cv = o.querySelector('canvas'), vid = o.querySelector('video'), bar = o.querySelector('.mm-prog i'), msg = o.querySelector('.mm-msg'), CF = {}, VD = {};
-    o.querySelector('.mm-bk').onclick = () => closeOv(o); o._onClose = () => { stop = true; Object.values(VD).forEach(shutVid); setTimeout(() => { Object.values(CF).forEach(drop); if (vid.src) URL.revokeObjectURL(vid.src); }, 500); };
-    await fontsFor(title + L.map(x => (x.caption || '') + (x.txt || '') + who(x.user_id)).join('')); const ims = await Promise.all(L.map(x => stillOf(x).catch(() => null))); if (stop) return;
-    let hero = null; try { hero = new Image(); hero.src = charSrc(day); await hero.decode(); } catch (e) { hero = null; }
-    const SL = slotsOf(L), IN = 1700, OUT = 2000, FD = 260; let TM = SL.map(s => s.some(i => L[i].clip) ? 3000 : s.some(i => !L[i].path) ? 2400 : 1700); const sum = TM.reduce((a, b) => a + b, 0); if (sum > 54000) TM = TM.map(x => x * 54000 / sum);
-    const S0 = []; let acc = IN; TM.forEach(d => { S0.push(acc); acc += d; }); const EN = acc, total = EN + OUT, bg = ims.find((x, i) => x && L[i].path) || null, bgB = bg ? blurOf(bg, WW, HH) : null, name = i => who(L[i].user_id), cnt = L.length;
-    const seg = t => { if (t < IN) return { s: -1, t, b: 0 }; if (t >= EN) return { s: -2, t: t - EN, b: EN }; let i = S0.length - 1; while (i > 0 && t < S0[i]) i--; return { s: i, t: t - S0[i], b: S0[i] }; };
-    /* 지금 칸에 필요한 움짤만 풀어 두고, 지난 칸은 첫 장만 남겼다가 비워요 */
-    async function ensure(t) {
-      const q = seg(t), cur = q.s >= 0 ? SL[q.s] : [], prev = q.t < FD ? (q.s > 0 ? SL[q.s - 1] : q.s === -2 && SL.length ? SL[SL.length - 1] : []) : [];
-      Object.keys(CF).map(Number).forEach(i => { if (cur.includes(i)) return; if (prev.includes(i)) { if (CF[i].length > 1) { drop(CF[i].slice(1)); CF[i] = CF[i].slice(0, 1); } } else { drop(CF[i]); delete CF[i]; } });
-      for (const i of cur) if (L[i].clip && !CF[i]) { const pw = WW, ph = cur.length === 2 ? HH / 2 - 3 : HH, s = Math.max(1, Math.max(pw / CW, ph / CH)); try { CF[i] = await clipFrames(await fileOf(L[i].clip), pw / s, ph / s, isHalf(L[i].clip)) || []; } catch (e) { CF[i] = []; } }
-    }
-    const prepRT = async () => { for (const [n, s] of SL.entries()) for (const i of s) if (L[i].clip && !VD[i]) try { VD[i] = await openVid(await loopOf(L[i].clip)); VD[i].loop = true; VD[i].playbackRate = Math.max(.5, Math.min(3, (VD[i].duration || 5) * 1000 / TM[n])); } catch (e) { } }; let rtS = -9;
-    function pane(c, i, x, y, w, h, p, big, rt) {
-      if (!L[i].path) { const fg = bgOf(L[i].bg).fg, n0 = name(i); paintText(c, L[i], x, y, w, h); c.save(); c.globalAlpha = .75; if (n0) txt(c, n0, x + 34, y + (y > 0 ? 58 : 96), { size: big ? 30 : 28, color: fg, max: w - 200 }); txt(c, hm(new Date(L[i].taken_at)), x + w / 2, y + h - (big ? 90 : 40), { size: big ? 46 : 38, align: 'center', color: fg }); c.restore(); return; }
-      c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip(); const f = CF[i], rv = rt && VD[i];
-      if (rv && rv.readyState >= 2) coverImg(c, rv, x, y, w, h); else if (f && f.length) coverImg(c, f[Math.round((p < .5 ? p * 2 : 2 - p * 2) * (f.length - 1))] || f[0], x, y, w, h); else coverImg(c, ims[i], x, y, w, h, 1.02 + .07 * p, .42);
-      const cy = y + h / 2, g = c.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, 'rgba(0,0,0,.38)'); g.addColorStop(.25, 'rgba(0,0,0,0)'); g.addColorStop(.6, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.42)'); c.fillStyle = g; c.fillRect(x, y, w, h);
-      const rg = c.createRadialGradient(x + w / 2, cy, 10, x + w / 2, cy, w * .62); rg.addColorStop(0, 'rgba(0,0,0,.22)'); rg.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = rg; c.fillRect(x, y, w, h);
-      const nm = name(i); if (nm) txt(c, nm, x + 34, y + (y > 0 ? 58 : 96), { size: big ? 30 : 28, sh: 'rgba(0,0,0,.4)', max: w - 200 });
-      const a = ease(p * 5); c.globalAlpha = a; txt(c, hm(new Date(L[i].taken_at)), x + w / 2, cy + (big ? 30 : 22) - (1 - a) * 18, { size: big ? 132 : 96, w: 900, align: 'center', sh: 'rgba(0,0,0,.45)', sb: 24 });
-      if (L[i].caption) txt(c, L[i].caption, x + w / 2, cy + (big ? 96 : 76) - (1 - a) * 18, { size: big ? 40 : 34, w: 700, align: 'center', sh: 'rgba(0,0,0,.5)', max: w - 90 }); c.globalAlpha = 1; c.restore();
-    }
-    function heroAt(c, bot, h, a) { if (!hero) return; const w = h * hero.naturalWidth / hero.naturalHeight; c.save(); c.globalAlpha = a; c.shadowColor = 'rgba(0,0,0,.4)'; c.shadowBlur = 30; c.shadowOffsetY = 12; c.drawImage(hero, WW / 2 - w / 2, bot - h, w, h); c.restore(); }
-    function intro(c, t) {
-      c.fillStyle = C.d; c.fillRect(0, 0, WW, HH); if (bgB) { c.save(); c.globalAlpha = .5; c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; c.drawImage(bgB, 0, 0, WW, HH); c.restore(); }
-      const g = c.createLinearGradient(0, 0, 0, HH); g.addColorStop(0, rgba(C.d, .82)); g.addColorStop(.5, rgba(C.d, .62)); g.addColorStop(1, rgba(C.d, .96)); c.fillStyle = g; c.fillRect(0, 0, WW, HH);
-      const a = ease(t / 600), dy = (1 - a) * 30; c.globalAlpha = a; c.font = `800 26px ${FF}`; const cw = c.measureText(K.n).width + 40; rr(c, WW / 2 - cw / 2, 196 + dy, cw, 50, 25); c.fillStyle = K.c; c.fill(); txt(c, K.n, WW / 2, 230 + dy, { size: 26, align: 'center' });
-      txt(c, `${pad(dt.getMonth() + 1)}.${pad(dt.getDate())}`, WW / 2, 400 + dy, { size: 164, w: 900, align: 'center', color: CREAM }); txt(c, `${KO[dt.getDay()]}요일`, WW / 2, 462 + dy, { size: 36, w: 700, align: 'center', color: rgba(CREAM, .7) });
-      txt(c, title, WW / 2, 560 + dy, { size: 54, w: 900, align: 'center', max: 620 }); txt(c, `오늘의 순간 ${cnt}개`, WW / 2, 612 + dy, { size: 28, w: 600, align: 'center', color: 'rgba(255,255,255,.66)' }); c.globalAlpha = 1;
-      heroAt(c, 1170 + (1 - ease((t - 150) / 650)) * 60, 490, ease((t - 150) / 500)); txt(c, 'ZZAMTIGER', WW / 2, HH - 48, { size: 20, align: 'center', color: 'rgba(255,255,255,.5)' });
-    }
-    function outro(c, t) {
-      c.fillStyle = C.d; c.fillRect(0, 0, WW, HH); const th = ims.filter(Boolean).slice(0, 9), n = th.length, cols = n > 4 ? 3 : n > 1 ? 2 : 1, cw = cols === 1 ? 400 : (WW - 120 - 12 * (cols - 1)) / cols, ch = cw * 1.25, rows = Math.ceil(n / cols), x0 = (WW - cw * cols - 12 * (cols - 1)) / 2, y0 = Math.max(110, 470 - (rows * ch + 12 * (rows - 1)) / 2);
-      th.forEach((im, i) => { const r = Math.floor(i / cols), inR = r === rows - 1 ? n - cols * (rows - 1) : cols, x = x0 + (i % cols) * (cw + 12) + (cols - inR) * (cw + 12) / 2, y = y0 + r * (ch + 12), a = ease((t - i * 50) / 400); c.save(); c.globalAlpha = a; rr(c, x, y, cw, ch, 20); c.clip(); coverImg(c, im, x, y, cw, ch, 1, .4); c.restore(); });
-      const a = ease((t - 200) / 600), yy = 1010; c.globalAlpha = a; txt(c, `순간 ${cnt}개로 남긴 하루`, WW / 2, yy, { size: 54, w: 900, align: 'center', color: CREAM, max: 640 }); txt(c, title, WW / 2, yy + 60, { size: 34, w: 700, align: 'center', color: 'rgba(255,255,255,.8)', max: 600 }); txt(c, `${dt.getFullYear()}.${pad(dt.getMonth() + 1)}.${pad(dt.getDate())}`, WW / 2, yy + 106, { size: 28, w: 600, align: 'center', color: C.t1 }); c.globalAlpha = 1;
-      txt(c, 'ZZAMTIGER · 짬타이거', WW / 2, HH - 64, { size: 22, align: 'center', color: 'rgba(255,255,255,.5)' });
-    }
-    function drawSeg(c, q, rt) {
-      if (q.s === -1) return intro(c, q.t); if (q.s === -2) return outro(c, q.t); const ids = SL[q.s], p = Math.min(1, q.t / TM[q.s]);
-      if (ids.length === 2) { pane(c, ids[0], 0, 0, WW, HH / 2 - 3, p, false, rt); pane(c, ids[1], 0, HH / 2 + 3, WW, HH / 2 - 3, p, false, rt); c.fillStyle = '#fff'; c.fillRect(0, HH / 2 - 3, WW, 6); } else pane(c, ids[0], 0, 0, WW, HH, p, true, rt);
-      txt(c, `${pad(dt.getMonth() + 1)}.${pad(dt.getDate())}`, WW - 34, 96, { size: 26, align: 'right', color: 'rgba(255,255,255,.85)', sh: 'rgba(0,0,0,.4)' });
-    }
-    function frame(c, t, rt) {
-      const q = seg(t); if (rt && q.s !== rtS) { if (SL[rtS]) SL[rtS].forEach(i => VD[i] && VD[i].pause()); rtS = q.s; if (SL[rtS]) SL[rtS].forEach(i => { if (VD[i]) { try { VD[i].currentTime = 0; } catch (e) { } VD[i].play().catch(() => { }); } }); }
-      drawSeg(c, q, rt); if (q.b > 0 && q.t < FD) { c.save(); const pq = seg(q.b - 1), al = 1 - q.t / FD, tmp = frame.t || (frame.t = mk(WW, HH)), tc = tmp.getContext('2d'); drawSeg(tc, pq, false); c.globalAlpha = al; c.drawImage(tmp, 0, 0); c.restore(); }
-      if (q.s >= 0) { const n = SL.length, g = 6, w = (WW - 48 - g * (n - 1)) / n; for (let i = 0; i < n; i++) { const p = Math.max(0, Math.min(1, (t - S0[i]) / TM[i])); rr(c, 24 + i * (w + g), 26, w, 5, 2.5); c.fillStyle = 'rgba(255,255,255,.32)'; c.fill(); if (p > 0) { rr(c, 24 + i * (w + g), 26, Math.max(5, w * p), 5, 2.5); c.fillStyle = '#fff'; c.fill(); } } }
-    }
-    msg.textContent = '영상 만드는 중… 화면을 켜 둔 채로 잠깐만 기다려 주세요';
-    try {
-      const b = await encode({ cv, w: WW, h: HH, fps: 30, n: Math.round(total / 1000 * 30), bitrate: 5e6, prepRT, cancel: () => stop, onp: p => { bar.style.width = `${p * 100}%`; }, draw: async (i, c, rt) => { const t = i * 1000 / 30; if (!rt) await ensure(t); frame(c, Math.min(t, total - 1), rt); } });
-      Object.keys(CF).forEach(i => { drop(CF[i]); delete CF[i]; }); if (frame.t) drop([frame.t]); if (!b || stop) return;
-      vid.src = URL.createObjectURL(b); vid.hidden = false; vid.muted = true; vid.play().catch(() => { }); msg.textContent = `완성! ${Math.round(total / 1000)}초 · 공유하기 → Instagram → 스토리에 올릴 수 있어요`; wireOut(o, new File([b], `zzamtiger_vlog_${day.replace(/-/g, '')}.${extOf(b)}`, { type: b.type }));
-    } catch (e) { if (!stop) { msg.textContent = '영상을 만들지 못했어요'; alertX('브이로그 만들기', `영상을 만들지 못했어요.<br>${E(e.message || e)}`); } }
-  }
+  /* 브이로그는 daily.js 의 하루 브이로그를 같이 써요 (인원수만큼 똑같은 크기, 여백 없이) */
+  const makeVlog = (day, L) => { if (DY() && DY().vlog) DY().vlog({ day, rows: L }); else alertX('하루 브이로그', '앱을 새로고침한 뒤 다시 눌러 주세요.'); };
 
   /* ================= 네컷 ================= */
   const FR = [{ n: '올리브', bg: '#4B5940', fg: '#F4EFDF', sub: 'rgba(244,239,223,.62)' }, { n: '크림', bg: '#F1EADB', fg: '#2E3526', sub: '#8C8772' }, { n: '블랙', bg: '#141712', fg: '#FFFFFF', sub: 'rgba(255,255,255,.55)' }, { n: '화이트', bg: '#FFFFFF', fg: '#191F28', sub: '#8B95A1' }, { n: '핑크', bg: '#F8D7E0', fg: '#5A2234', sub: '#B46A82' }];
@@ -1089,5 +1021,6 @@
     o.querySelector('.mm-bk').onclick = () => closeOv(o); o.querySelector('[data-x=ok]').onclick = () => { closeOv(o); cb(s.slice().sort((a, b) => a - b)); }; paint();
   }
   /* daily.js(일상 공유)가 같이 쓰는 도구 */
-  window.ZTM = { M, IC, svg, E, FF, TH, VKX, KO, pad, ymdL, pdL, hm, sleep, toast, alertX, errHTML, ME, PT, who, frOf, vacOn, onBase, charSrc, css, ov, closeOv, sheet, load, fileOf, bag, lazy, playVisible, txHTML, bgOf, postNow, openCam, openText, moreMenu, visText, visDef, mediaOK, setMedia, needMedia, refreshHome, cEach };
+  window.ZTM = { M, IC, svg, E, FF, TH, VKX, KO, pad, ymdL, pdL, hm, sleep, toast, alertX, errHTML, ME, PT, who, frOf, vacOn, onBase, charSrc, css, ov, closeOv, sheet, load, fileOf, bag, lazy, playVisible, txHTML, bgOf, postNow, openCam, openText, moreMenu, visText, visDef, mediaOK, setMedia, needMedia, refreshHome, cEach,
+    vacLabel, mk, drop, coverImg, paintBg, wrap, fontsFor, imgOf, freeBlobs, clipFrames, isHalf, loopOf, loopAt, openVid, shutVid, encode, extOf, canVideo, wireOut, FPS, CW, CH };
 })();
