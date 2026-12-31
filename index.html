@@ -1067,8 +1067,8 @@ input[type=date]::-webkit-date-and-time-value{text-align:left}
 <script src="mnd-data.js"></script>
 <script src="mnd.js"></script>
 <script src="story.js?v=5"></script>
-<script src="memory.js?v=4"></script>
-<script src="daily.js?v=4"></script>
+<script src="memory.js?v=5"></script>
+<script src="daily.js?v=5"></script>
 <script>
 /* ================= 설정: Supabase 프로젝트 값 입력 ================= */
 const SUPABASE_URL = 'https://fziblqwqtyhntmmvzhgv.supabase.co';
@@ -3350,12 +3350,16 @@ function renderGiftUI() {
 }
 /* ---------- 프로필 위 선물 상자 : 받은 조르기 → 누르면 목록 · 기억해두기 → PX굿맨 '사야 할 목록' ---------- */
 function giftCard() { if (!me) return null; const id = me.gender === 'M' ? 'soldier-card' : me.gender === 'F' ? 'gf-profile-card' : ''; return id ? document.querySelector('#' + id + ' .pcard') : null; }
-/* 프로필 위에 선물 상자나 휴가 카메라가 떠 있을 때만 자리를 조금 더 만들어요 */
-function homePad() { const th = q('tab-home'); if (th) th.style.paddingTop = q('gift-anchor') || q('mem-anchor') ? '30px' : ''; }
+/* 프로필 위에 선물 상자나 휴가 카메라가 떠 있을 때만, 프로필 바로 위에 그 자리를 만들어요 (출석체크 칸이 위에 있어도 서로 안 겹치게) */
+function homePad() {
+  const th = q('tab-home'), A = [q('gift-anchor'), q('mem-anchor')].filter(Boolean); if (!th) return;
+  const top = [...th.children].find(e => e.offsetHeight && !A.includes(e)); th.style.paddingTop = A.length && top && top.id === 'profile-container' ? '2px' : '';
+  A.forEach((a, i) => { a.style.height = i ? '0px' : '37px'; });
+}
 function giftBox() {
   if (!q('gift-css')) { const st = document.createElement('style'); st.id = 'gift-css'; st.textContent = `
 #gift-anchor{position:relative;height:0;margin:0!important;z-index:45;pointer-events:none}
-.gift-box{position:absolute;right:24px;width:34px;height:34px;border:0;background:none;padding:0;pointer-events:auto;transform-origin:50% 90%;animation:gbWig 2.4s ease-in-out infinite;filter:drop-shadow(0 4px 6px rgba(0,0,0,.18));transition:opacity .2s}
+.gift-box{position:absolute;right:24px;width:34px;height:34px;border:0;background:none;padding:0;pointer-events:auto;transform-origin:50% 90%;animation:gbWig 2.4s ease-in-out infinite;filter:drop-shadow(0 2px 3px rgba(0,0,0,.16));transition:opacity .2s}
 .gift-box.off{opacity:0;pointer-events:none}
 .gift-box svg{width:100%;height:100%;display:block}
 .gift-box i{position:absolute;top:-4px;right:-7px;min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:#F04452;color:#fff;font-size:10.5px;font-weight:800;line-height:16px;font-style:normal;border:2px solid #fff;text-align:center}
@@ -3371,16 +3375,16 @@ function giftBox() {
 .gb-ck{width:24px;height:24px;border-radius:8px;border:2px solid #D1D6DB;flex:none;display:flex;align-items:center;justify-content:center;background:#fff}.gb-ck.on{background:#4E5B3A;border-color:#4E5B3A}
 .gb-ck svg{width:14px;height:14px;stroke:#fff;stroke-width:3;fill:none;opacity:0}.gb-ck.on svg{opacity:1}
 .gb-row.done .nm{text-decoration:line-through;color:#B0B8C1}`; document.head.appendChild(st); }
-  /* 카드 크기는 그대로 · 카드 바로 위 배경에 상자를 띄우고 카드 모서리에 살짝 걸치게 */
+  /* 카드 크기는 그대로 · 카드 바로 위 배경에 상자를 띄워요 (카드와 겹치지 않게) */
   document.querySelectorAll('.pcard.zp-gift').forEach(c => c.classList.remove('zp-gift')); document.querySelectorAll('.pcard > .gift-box').forEach(b => b.remove());
   const card = giftCard(), u = unseenIn(), pc = q('profile-container'); let an = q('gift-anchor');
   if (!card || !u.length || !pc) { if (an) an.remove(); homePad(); if (pc && pc._mcPlace) pc._mcPlace(); return; }
-  /* 홈 화면은 스크롤 칸(main) 안에 있어서 그 위로 삐져나온 부분은 잘려요 → 상자가 있을 때만 카드 위에 자리를 조금 더 만들어요 (카드 크기는 그대로) */
+  /* 홈 화면은 스크롤 칸(main) 안에 있어서 그 위로 삐져나온 부분은 잘려요 → 상자가 있을 때만 카드 위에 자리를 만들어요 (카드 크기는 그대로) */
   if (!an) { an = document.createElement('div'); an.id = 'gift-anchor'; pc.parentNode.insertBefore(an, pc); } homePad();
   const pg = card.closest('.pg'), n = u.reduce((s, a) => s + (a.items || []).length, 0);
   let b = an.querySelector('.gift-box'); if (!b) { b = document.createElement('button'); b.className = 'gift-box'; b.setAttribute('aria-label', '받은 선물 조르기'); b.onclick = e => { e.stopPropagation(); giftPop(); }; an.appendChild(b); }
   if (b.dataset.n !== String(n)) { b.dataset.n = n; b.innerHTML = GIFT_SVG + `<i>${n}</i>`; }
-  const place = () => { const top = pc.getBoundingClientRect().top - an.getBoundingClientRect().top; b.style.top = (top - 21) + 'px';
+  const place = () => { const top = pc.getBoundingClientRect().top - an.getBoundingClientRect().top; b.style.top = (top - 35) + 'px';
     const r1 = pg && pg.getBoundingClientRect(), r0 = pc.getBoundingClientRect(), cr = q('zp-coin-row'), hb = cr ? cr.getBoundingClientRect().bottom : 0;
     /* 헤더(z-40) 위에 그려서 안 잘리게 · 스크롤해서 무궁화 칸 밑으로 들어가면 숨겨요 */
     const vis = pg && !pg.classList.contains('hidden') && Math.abs(r1.left - r0.left) < r0.width / 2 && b.getBoundingClientRect().top >= hb - 2; b.classList.toggle('off', !vis); if (pc._mcPlace) pc._mcPlace(); };

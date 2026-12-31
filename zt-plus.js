@@ -1221,7 +1221,9 @@ function zpWxFrame() {
   if (k === 'snow' && rc) {   // 프로필 카드 윗면에 쌓이는 눈 (카드 밖, 위쪽에만)
     g.fillStyle = '#fff'; g.shadowColor = 'rgba(120,140,170,.35)'; g.shadowBlur = 4; g.beginPath(); g.moveTo(rc.left + 14, rc.top);
     const n = Math.ceil(rc.width / 4);
-    for (let i = 0; i <= n; i++) { const c = zpAn.cap[i] || 0, x = rc.left + i * 4; if (x < rc.left + 14 || x > rc.right - 14) continue; g.lineTo(x, rc.top - c); }
+    /* 카메라 · 선물 상자가 서 있는 자리에는 눈을 안 쌓아요 (눈이 덮어서 잘린 것처럼 보였어요) */
+    const spot = ['mem-anchor', 'gift-anchor'].map(id => { const a = q(id), b = a && a.firstElementChild; if (!b || b.classList.contains('off')) return null; const l = a.getBoundingClientRect().left + b.offsetLeft; const e = l + b.offsetWidth + 1; return [l - 1, e > rc.right - 44 ? rc.right : e]; }).filter(Boolean);
+    for (let i = 0; i <= n; i++) { const x = rc.left + i * 4, c = spot.reduce((v, s) => v * Math.max(0, Math.min(1, Math.max(s[0] - x, x - s[1]) / 12)), zpAn.cap[i] || 0); if (x < rc.left + 14 || x > rc.right - 14) continue; g.lineTo(x, rc.top - c); }
     g.lineTo(rc.right - 14, rc.top); g.closePath(); g.fill(); g.shadowBlur = 0;
   }
 }

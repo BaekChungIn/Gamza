@@ -196,8 +196,8 @@
   /* ================= 글 : 빈 화면이나 배경에 글자만 ================= */
   const BGS = [
     { k: 'white', n: '흰 화면', fg: '#191F28', c: ['#FFFFFF'] }, { k: 'black', n: '검은 화면', fg: '#FFFFFF', c: ['#14171C'] }, { k: 'cream', n: '크림', fg: '#3A3626', c: ['#F6F0E0'] },
-    { k: 'olive', n: '올리브', fg: '#FFFFFF', c: ['#7C8C6B', '#465339'] }, { k: 'camo', n: '위장', fg: '#FFFFFF', c: ['#5C6A4B'], p: 'camo' }, { k: 'pink', n: '핑크', fg: '#6E2440', c: ['#FDE1E8', '#F6AFC3'] },
-    { k: 'heart', n: '하트', fg: '#D2456F', c: ['#FFF3F6'], p: 'heart' }, { k: 'sky', n: '하늘', fg: '#17406B', c: ['#A9D4FB', '#E9F5FF'] }, { k: 'sunset', n: '노을', fg: '#FFFFFF', c: ['#FFB27A', '#E8697F', '#6D4C93'] },
+    { k: 'olive', n: '올리브', fg: '#FFFFFF', c: ['#7C8C6B', '#465339'] }, { k: 'camo', n: '위장', fg: '#FFFFFF', c: ['#5C6A4B'], p: 'camo' }, { k: 'pink', n: '핑크', fg: '#6B3547', c: ['#F3D0D8'] },
+    { k: 'heart', n: '하트', fg: '#D2456F', c: ['#FFF3F6'], p: 'heart' }, { k: 'sky', n: '하늘', fg: '#2C4A62', c: ['#C8DDED'] }, { k: 'sunset', n: '노을', fg: '#FFFFFF', c: ['#FFB27A', '#E8697F', '#6D4C93'] },
     { k: 'night', n: '밤하늘', fg: '#FFFFFF', c: ['#111733', '#34406F'], p: 'star' }, { k: 'paper', n: '편지지', fg: '#4A4030', c: ['#FFFBF0'], p: 'line' }, { k: 'grid', n: '모눈', fg: '#2C3A4B', c: ['#FFFFFF'], p: 'grid' },
   ];
   const bgOf = k => BGS.find(x => x.k === k) || BGS[0], rnd = n => { let a = n; return () => { a = (a * 16807) % 2147483647; return (a - 1) / 2147483646; }; };
@@ -418,7 +418,7 @@
     const st = document.createElement('style'); st.id = 'mm-css'; st.textContent = `
 /* 프로필 위에 떠 있는 카메라 (선물 상자와 같은 자리 규칙) */
 #mem-anchor{position:relative;height:0;margin:0!important;z-index:45;pointer-events:none}
-.mem-cam{position:absolute;right:24px;width:37px;height:37px;border:0;background:none;padding:0;pointer-events:auto;transform-origin:50% 90%;animation:mmWig 3.4s ease-in-out .9s infinite;filter:drop-shadow(0 3px 5px rgba(0,0,0,.22));transition:opacity .2s,right .25s;-webkit-tap-highlight-color:transparent}
+.mem-cam{position:absolute;right:24px;width:34px;height:34px;border:0;background:none;padding:0;pointer-events:auto;transform-origin:50% 90%;animation:mmWig 3.4s ease-in-out .9s infinite;filter:drop-shadow(0 2px 3px rgba(0,0,0,.16));transition:opacity .2s,right .25s;-webkit-tap-highlight-color:transparent}
 .mem-cam::before{content:'';position:absolute;inset:-7px}.mem-cam.off{opacity:0;pointer-events:none}.mem-cam svg{width:100%;height:100%;display:block;overflow:visible}
 .mem-cam .pr{animation:mmPr 3.4s ease-in-out .9s infinite}.mem-cam .fl{transform-box:fill-box;transform-origin:50% 50%;opacity:0;animation:mmFl 3.4s ease-in-out .9s infinite}
 .mem-cam i{position:absolute;top:0;right:-12px;min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:#191F28;color:#fff;font:800 10.5px/16px ${FF};font-style:normal;border:2px solid #fff;text-align:center;box-sizing:content-box;margin:-2px}
@@ -672,8 +672,9 @@
     const h = CAM + (n ? `<i>${n}</i>` : ''); if (b._h !== h) { b._h = h; b.innerHTML = h; } b.setAttribute('aria-label', n ? `오늘의 추억 ${n}개 보기` : `${VKX[kindOf(v)].n} 추억 남기기`);
     const pg = own.closest('.pg'), place = pc._mcPlace = () => {
       if (!b.isConnected) return; const r0 = pc.getBoundingClientRect(), r1 = pg && pg.getBoundingClientRect(), cr = el('zp-coin-row'), hb = cr ? cr.getBoundingClientRect().bottom : 0, g = document.querySelector('#gift-anchor .gift-box');
-      b.style.top = (r0.top - an.getBoundingClientRect().top - 22) + 'px'; b.style.right = (g ? 74 : 24) + 'px';
-      b.classList.toggle('off', !(pg && !pg.classList.contains('hidden') && Math.abs(r1.left - r0.left) < r0.width / 2 && r0.top - 22 >= hb - 4));
+      b.style.top = (r0.top - an.getBoundingClientRect().top - 35) + 'px';   // 카메라 34px + 틈 : 프로필과 겹치지 않게
+      b.style.right = (g ? 74 : 24) + 'px';
+      b.classList.toggle('off', !(pg && !pg.classList.contains('hidden') && Math.abs(r1.left - r0.left) < r0.width / 2 && r0.top - 35 >= hb - 4));
     };
     place(); requestAnimationFrame(place); setTimeout(place, 350); try { if (!localStorage.getItem('zt_mem_tip')) { localStorage.setItem('zt_mem_tip', '1'); setTimeout(() => toast(`${VKX[kindOf(v)].n} 추억은 프로필 위 카메라로 남겨요`), 1500); } } catch (e) { }
     if (!pc._mcS) { pc._mcS = 1; const f = () => { if (pc._mcPlace) pc._mcPlace(); }; pc.addEventListener('scroll', f, { passive: true }); window.addEventListener('scroll', f, { passive: true }); window.addEventListener('resize', f, { passive: true }); }
