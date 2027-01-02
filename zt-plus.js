@@ -212,7 +212,7 @@ function zpToast(t) { const d = document.createElement('div'); d.className = 'zp
 .zp-th [class~="bg-white/10"]{background:var(--ztrk)!important}.zp-th [class~="bg-white/25"]{background:var(--zbar)!important;opacity:.85}
 .zp-pvs .pcard{text-align:left}
 .zp-embart.big{right:8px;bottom:4px;z-index:2}.zp-embart{position:absolute;right:14px;bottom:10px;z-index:2;pointer-events:none;display:block;filter:drop-shadow(0 2px 3px rgba(0,0,0,.3))}#gf-profile-card .zp-embart{bottom:12px}
-.zp-patches{position:absolute;top:16px;right:16px;display:flex;flex-direction:column;align-items:flex-end;gap:5px;z-index:3;pointer-events:none}.zp-prow{display:flex;align-items:center;gap:4px}.zp-vnav{display:flex;align-items:center;gap:14px;margin-top:14px}.zp-vnav>button{width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.16);color:#fff;font-size:22px;font-weight:800}.zp-vnav>div{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:150px}.zp-vnav b{font-size:15px}.zp-vnav span{display:flex;gap:5px}.zp-vnav i{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.35)}.zp-vnav i.on{background:#fff;width:16px;border-radius:3px}.zp-patches.h{flex-direction:row;align-items:center;top:12px;gap:4px;max-width:calc(100% - 32px);flex-wrap:nowrap}.zp-patches.h .zp-prow{display:contents}.pcard.zp-hrow>div:first-child{margin-top:20px}.pcard.zp-hrow.zp-hasp>div:first-child .flex-1{padding-right:0}
+.zp-patches{position:absolute;top:16px;right:16px;display:flex;flex-direction:column;align-items:flex-end;gap:5px;z-index:3;pointer-events:none}.zp-prow{display:flex;align-items:center;gap:4px}.zp-vnav{display:flex;align-items:center;gap:14px;margin-top:14px}.zp-vnav>button{width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.16);color:#fff;font-size:22px;font-weight:800}.zp-vnav>div{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:150px}.zp-vnav b{font-size:15px}.zp-vnav span{display:flex;gap:5px}.zp-vnav i{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.35)}.zp-vnav i.on{background:#fff;width:16px;border-radius:3px}.zp-patches.h{flex-direction:row;align-items:center;top:12px;gap:4px;max-width:calc(100% - 32px);flex-wrap:nowrap}.zp-patches.h .zp-prow{display:contents}.zp-patches.in{position:static;flex:none;align-self:center}.pcard.zp-hasp>div:first-child:has(.zp-patches.in) .flex-1{padding-right:0}.pcard.zp-hrow>div:first-child{margin-top:20px}.pcard.zp-hrow.zp-hasp>div:first-child .flex-1{padding-right:0}
 .pcard.zp-hasp>div:first-child .flex-1{padding-right:var(--pw,0)}
 .zp-patch svg{width:100%;height:100%;display:block}
 .zp-crown{position:absolute;width:0;height:0;z-index:4;pointer-events:none}.zp-pin{position:absolute;bottom:3px;display:block;transform:translateX(-50%);filter:drop-shadow(0 1px 2px rgba(0,0,0,.4));animation:zpPinIn .45s cubic-bezier(.2,1.5,.4,1) both}@keyframes zpPinIn{from{opacity:0;transform:translate(-50%,-8px) scale(.6)}to{opacity:1;transform:translateX(-50%)}}
@@ -392,11 +392,13 @@ const ZP_SPR = { c: { src: 'shop_patch3.webp', v: 9, W: 1700, H: 3247, m: {"gs_r
 /* 병과 골드 배지(bg_) · 부대 배지(ub_) : 프로필 사진 위에 달아요. 골드 배지는 패치 자리에도 달 수 있어요 */
 ZP_SPR.g = { src: 'shop_pins_gold.webp', v: 1, W: 1152, H: 768, m: {"bg_acct":[8,15,175,161],"bg_eng":[210,11,156,170],"bg_log":[411,9,138,173],"bg_sec":[582,20,180,151],"bg_armor":[778,10,171,171],"bg_ada":[968,9,176,173],"bg_ord":[16,199,159,178],"bg_qm":[198,205,180,166],"bg_inf":[394,201,172,174],"bg_trans":[582,209,180,158],"bg_med":[787,202,154,171],"bg_intel":[967,209,177,158],"bg_sig":[16,395,159,169],"bg_arty":[203,398,170,164],"bg_avn":[390,417,180,126],"bg_mp":[589,402,165,155],"bg_chem":[786,401,155,158],"bg_chapc":[993,398,125,163],"bg_chapp":[41,595,110,153],"bg_milpol":[204,585,167,173],"bg_pr":[407,582,145,180],"bg_wonb":[589,593,166,157],"bg_nurse":[782,582,164,179],"bg_jag":[968,582,176,180]} };
 ZP_SPR.u = { src: 'shop_pins_unit.webp', v: 5, W: 1728, H: 1860, m: {"ub_c1":[33,8,126,176],"ub_c2":[201,8,174,176],"ub_c3":[392,8,176,176],"ub_c5":[584,8,176,176],"ub_c6":[776,16,176,159],"ub_c7":[968,9,176,174],"ub_c8":[1160,11,176,170],"ub_a1":[1352,9,176,174],"ub_a2":[1544,20,176,152],"ub_a3":[15,200,162,176],"ub_s1":[200,200,176,176],"ub_s2":[392,200,176,176],"ub_s3":[584,200,176,176],"ub_s5":[776,200,176,176],"ub_ab1":[983,200,145,176],"ub_ab2":[1176,200,144,176],"ub_ab3":[1367,200,145,176],"ub_ab5":[1560,200,143,176],"ub_lc":[8,399,176,162],"ub_hq":[200,401,176,157],"ub_kma":[393,392,174,176],"ub_cdc":[602,392,139,176],"ub_cmd":[791,392,145,176],"ub_b101":[978,392,156,176],"ub_ab102":[1173,392,150,176],"ub_sarm":[1352,397,176,166],"ub_sinf":[1545,392,174,176],"ub_ssig":[15,584,161,176],"ub_sart":[219,584,137,176],"ub_seng":[407,584,146,176],"ub_schm":[599,584,145,176],"ub_ccap":[790,587,147,170],"ub_d1":[979,584,154,176],"ub_d2":[1171,584,154,176],"ub_d3":[1352,595,176,153],"ub_d5":[1545,584,173,176],"ub_d6":[16,776,159,176],"ub_d7":[201,776,174,176],"ub_d8":[415,776,130,176],"ub_d9":[584,776,176,176],"ub_d11":[790,776,147,176],"ub_d12":[984,776,143,176],"ub_d15":[1160,777,176,174],"ub_d17":[1373,776,133,176],"ub_d20":[1544,776,176,176],"ub_d21":[9,968,174,176],"ub_d22":[212,968,151,176],"ub_d23":[407,968,146,176],"ub_d25":[584,972,176,167],"ub_d26":[776,968,176,176],"ub_d27":[980,968,151,176],"ub_d28":[1160,968,176,176],"ub_d30":[1369,968,141,176],"ub_d31":[1555,968,153,176],"ub_d32":[26,1160,139,176],"ub_d35":[200,1164,176,167],"ub_d36":[392,1164,176,168],"ub_d37":[584,1161,176,174],"ub_d39":[777,1160,174,176],"ub_d50":[968,1160,176,176],"ub_d51":[1174,1160,148,176],"ub_d52":[1363,1160,153,176],"ub_d53":[1544,1166,176,163],"ub_d55":[25,1352,141,176],"ub_d56":[214,1352,147,176],"ub_d60":[407,1352,146,176],"ub_d61":[595,1352,154,176],"ub_d65":[776,1363,176,154],"ub_d66":[981,1356,149,168],"ub_d72":[1179,1352,137,176],"ub_d75":[1353,1352,173,176],"ub_d76":[1556,1352,152,176],"wp_k2tank":[8,1544,187,150],"wp_kf21":[251,1544,420,139],"wp_ltv":[681,1544,245,150],"wp_k511":[936,1544,272,150],"wp_k2rifle":[1218,1544,420,147],"wp_sub":[8,1702,283,150],"wp_lah":[304,1702,292,150],"wp_k5mask":[606,1702,142,150],"wp_p96k":[758,1702,68,150],"wp_k413":[836,1702,138,150]} };
+/* 새 무기 배지 (K911 · 군용 렉스턴) */
+ZP_SPR.w = { src: 'shop_pins_wp2.webp', v: 1, W: 717, H: 252, m: {"wp_k911":[8,8,369,236],"wp_rexton":[385,8,324,236]} };
 const ZP_PIN_N = { g: {"bg_acct":"경리","bg_eng":"공병","bg_log":"군수","bg_sec":"보안","bg_armor":"기갑","bg_ada":"방공","bg_ord":"병기","bg_qm":"병참","bg_inf":"보병","bg_trans":"수송","bg_med":"의무","bg_intel":"정보","bg_sig":"통신","bg_arty":"포병","bg_avn":"항공","bg_mp":"헌병","bg_chem":"화학","bg_chapc":"군종신부","bg_chapp":"군종목사","bg_milpol":"군사경찰","bg_pr":"정훈","bg_wonb":"원불교","bg_nurse":"간호","bg_jag":"법무"}, u: {"ub_c1":"1군단(광개토)","ub_c2":"2군단(쌍용)","ub_c3":"3군단(산악)","ub_c5":"5군단(승진)","ub_c6":"6군단(진군)","ub_c7":"7군단(북진)","ub_c8":"8군단(동해충용)","ub_a1":"1군사령부","ub_a2":"2군사령부","ub_a3":"3군사령부","ub_s1":"1군지사","ub_s2":"2군지사","ub_s3":"3군지사","ub_s5":"5군지사","ub_ab1":"1기갑여단","ub_ab2":"2기갑여단","ub_ab3":"3기갑여단","ub_ab5":"5기갑여단","ub_lc":"군수사령부 칠성대","ub_hq":"육군본부","ub_kma":"육군사관학교","ub_cdc":"수방사(방패)","ub_cmd":"수기사(맹호)","ub_b101":"101여단","ub_ab102":"102기갑여단(일출)","ub_sarm":"기갑학교","ub_sinf":"보병학교","ub_ssig":"통신학교","ub_sart":"포병학교","ub_seng":"공병학교","ub_schm":"화학학교","ub_ccap":"수도군단","ub_d1":"1사단(전진)","ub_d2":"2사단(노도)","ub_d3":"3사단(백골)","ub_d5":"5사단(열쇠)","ub_d6":"6사단(청성)","ub_d7":"7사단(칠성)","ub_d8":"8사단(오뚜기)","ub_d9":"9사단(백마)","ub_d11":"11사단(화랑)","ub_d12":"12사단(을지)","ub_d15":"15사단(승리)","ub_d17":"17사단(번개)","ub_d20":"20사단(결전)","ub_d21":"21사단(백두산)","ub_d22":"22사단(율곡)","ub_d23":"23사단(철벽)","ub_d25":"25사단(비룡)","ub_d26":"26사단(불무리)","ub_d27":"27사단(이기자)","ub_d28":"28사단(태풍)","ub_d30":"30사단(필승)","ub_d31":"31사단(충장)","ub_d32":"32사단(백룡)","ub_d35":"35사단(충경)","ub_d36":"36사단(백호)","ub_d37":"37사단(충용)","ub_d39":"39사단(파도)","ub_d50":"50사단(강철)","ub_d51":"51사단(전승)","ub_d52":"52사단(화살)","ub_d53":"53사단(진충)","ub_d55":"55사단(봉화)","ub_d56":"56사단(북한산)","ub_d60":"60사단(비호)","ub_d61":"61사단(상승)","ub_d65":"65사단(밀물)","ub_d66":"66사단(횃불)","ub_d72":"72사단(올림픽)","ub_d75":"75사단(철마)","ub_d76":"76사단(진격)"} };
 Object.keys(ZP_PIN_N.g).forEach(id => { ZP_ITEMS[id] = { n: ZP_PIN_N.g[id] + ' 배지', k: 'patch', aud: 'mil', pin: 'g', spr2: 1, cat: 'pin' }; });
 Object.keys(ZP_PIN_N.u).forEach(id => { ZP_ITEMS[id] = { n: ZP_PIN_N.u[id], k: 'patch', aud: 'mil', pin: 'u', spr2: 1, cat: 'unitpin' }; });
 /* 무기 배지 (골드) */
-[['wp_k2tank', 'K9 자주포'], ['wp_kf21', 'KF-21'], ['wp_ltv', '소형전술차량'], ['wp_k511', 'K511A1'], ['wp_k2rifle', 'K2 소총'], ['wp_sub', '장보고급 잠수함'], ['wp_lah', 'LAH-1 미르온'], ['wp_k5mask', 'K-5 방독면'], ['wp_p96k', 'P-96K'], ['wp_k413', 'K413 세열수류탄']].forEach(([id, n]) => { ZP_ITEMS[id] = { n, k: 'patch', aud: 'mil', pin: 'u', spr2: 1, cat: 'weapon' }; });
+[['wp_k2tank', 'K9 자주포'], ['wp_kf21', 'KF-21'], ['wp_ltv', '소형전술차량'], ['wp_k511', 'K511A1'], ['wp_k2rifle', 'K2 소총'], ['wp_sub', '장보고급 잠수함'], ['wp_lah', 'LAH-1 미르온'], ['wp_k5mask', 'K-5 방독면'], ['wp_p96k', 'P-96K'], ['wp_k413', 'K413 세열수류탄'], ['wp_k911', 'K911', 'w'], ['wp_rexton', '군용 렉스턴', 'w']].forEach(([id, n, pin]) => { ZP_ITEMS[id] = { n, k: 'patch', aud: 'mil', pin: pin || 'u', spr2: 1, cat: 'weapon' }; });
 /* 자수 장비 테마: 사진을 실 자수로 바꾼 그림 + 고를 수 있는 바탕색 */
 ZP_SPR.e = { src: 'shop_emb.webp', v: 3, W: 1300, H: 1444, m: {"em_k2tank":[6,6,368,180],"em_k9":[382,6,210,180],"em_k239":[600,6,183,180],"em_k511":[791,6,322,180],"em_ltv":[6,194,354,180],"em_lah":[368,194,359,180],"em_kf21":[735,194,420,121],"em_k2rifle":[6,382,420,121],"em_mask":[434,382,151,180],"ix_k2tank":[6,574,450,210],"ix_k9":[464,574,445,210],"ix_k239":[917,574,355,210],"ix_k511":[6,792,520,204],"ix_ltv":[534,792,423,210],"ix_lah":[6,1010,481,210],"ix_kf21":[495,1010,520,161],"ix_k2rifle":[6,1228,520,141],"ix_mask":[534,1228,178,210]} };
 const ZP_EMB = [['em_k2tank', 'K2 흑표'], ['em_k9', 'K9 자주포'], ['em_k239', 'K239 천무'], ['em_k511', 'K511A1'], ['em_ltv', '소형전술차량'], ['em_lah', 'LAH-1 미르온'], ['em_kf21', 'KF-21 보라매'], ['em_k2rifle', 'K2 소총'], ['em_mask', 'K-5 방독면']];
@@ -415,7 +417,7 @@ const ZP_EMB2 = [['ix_k2tank', 'K2 흑표'], ['ix_k9', 'K9 자주포'], ['ix_k23
 ZP_EMB2.forEach(([id, n]) => { ZP_ITEMS[id] = { n: n + ' 일러스트', k: 'theme', aud: 'mil', emb: 2, cat: 'emb' }; });
 /* 상점 그림(이미지) — 올라와 있으면 이미지로, 없으면 코드로 그린 그림으로 */
 zp.spr = {};
-['c', 'b', 't', 'g', 'u', 'e'].forEach(k => { const im = new Image(); im.onload = () => { zp.spr[k] = true; try { zpApplyEquip(); const el = zpShopEl(); if (el && el.querySelector('.zp-grid')) zpShopRender(el); } catch (e) { } }; im.src = ZP_SPR[k].src + '?v=' + (ZP_SPR[k].v || 2); });
+['c', 'b', 't', 'g', 'u', 'w', 'e'].forEach(k => { const im = new Image(); im.onload = () => { zp.spr[k] = true; try { zpApplyEquip(); if (window.memHome) window.memHome(); zpFrList(); const el = zpShopEl(); if (el && el.querySelector('.zp-grid')) zpShopRender(el); } catch (e) { } }; im.src = ZP_SPR[k].src + '?v=' + (ZP_SPR[k].v || 2); });
 function zpSpr(k, id, css) {
   const S = ZP_SPR[k], r = S.m[id]; if (!r || !zp.spr[k]) return '';
   const [x, y, w, h] = r;
@@ -435,7 +437,7 @@ const zpVar = (id, eq) => { const L = ZP_VAR[id]; if (!L) return null; const v =
 const zpKey = (id, eq) => { const V = zpVar(id, eq); if (!V) return id; if (ZP_ITEMS[id] && ZP_ITEMS[id].nt) return V[2]; const k = id + '@' + V[0]; return ZP_SPR.c.m[k] && zp.spr.c ? k : id; };
 const zpNtOf = (id, eq) => { eq = eq || {}; return (eq.nts && eq.nts[id]) || eq.nt || {}; };
 const zpIsLong = id => zpPAsp(id) > 2.2;
-const zpPAsp = (id, eq) => { const r = ZP_SPR.c.m[zpKey(id, eq)] || ZP_SPR.c.m[id] || ZP_SPR.b.m[id] || ZP_SPR.g.m[id] || ZP_SPR.u.m[id]; return r ? r[2] / r[3] : (ZP_ITEMS[id] && ZP_ITEMS[id].w || 34) / 40; };
+const zpPAsp = (id, eq) => { const r = ZP_SPR.c.m[zpKey(id, eq)] || ZP_SPR.c.m[id] || ZP_SPR.b.m[id] || ZP_SPR.g.m[id] || ZP_SPR.u.m[id] || ZP_SPR.w.m[id]; return r ? r[2] / r[3] : (ZP_ITEMS[id] && ZP_ITEMS[id].w || 34) / 40; };
 /* 이름표: 바탕은 그림, 이름은 실 느낌 글자로 위에 얹어요 */
 function zpNtArt(id, eq) {
   const g = id === 'gs_name', o = zpNtOf(id, eq), V = zpVar(id, eq), ko = [...String(o.ko || '').slice(0, 5)], en = String(o.en || '').toUpperCase().slice(0, 12);
@@ -446,7 +448,7 @@ function zpNtArt(id, eq) {
   const kfam = "'Apple SD Gothic Neo','Noto Sans KR','Noto Sans CJK KR',sans-serif", efam = "'Times New Roman','Noto Serif',serif";
   return `<span style="position:relative;display:block;width:100%;height:100%">${zpSpr('c', zpKey(id, eq), 'width:100%;height:100%')}<svg viewBox="0 0 432 120" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%;overflow:visible"><defs><pattern id="${pid}" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(${g ? 70 : 80})"><rect width="4" height="4" fill="${fg}"/><rect width="1.1" height="4" fill="${hi}" opacity=".5"/></pattern><filter id="${pid}f"><feDropShadow dx="0.7" dy="1" stdDeviation="0.7" flood-opacity=".5"/></filter></defs>${K.map((c, n) => T(xs[n].toFixed(1), ky, c, kf, kfam, 1)).join('')}${en ? T(216, 110, en, 36, efam, .7) : ''}</svg></span>`;
 }
-const zpPatchArt = (id, eq) => { eq = eq || (me && me.equip) || {}; if (ZP_ITEMS[id] && ZP_ITEMS[id].cp) return zpCpArt(eq); return (ZP_ITEMS[id] && ZP_ITEMS[id].nt && zp.spr.c) ? zpNtArt(id, eq) : zpSpr('c', zpKey(id, eq), 'width:100%;height:100%') || zpSpr('b', id, 'width:100%;height:100%') || zpSpr('g', id, 'width:100%;height:100%') || zpSpr('u', id, 'width:100%;height:100%') || (ZP_ITEMS[id] && ZP_ITEMS[id].spr2 ? '<span style="display:block;width:100%;height:100%"></span>' : zpPatchSVG(id)); };
+const zpPatchArt = (id, eq) => { eq = eq || (me && me.equip) || {}; if (ZP_ITEMS[id] && ZP_ITEMS[id].cp) return zpCpArt(eq); return (ZP_ITEMS[id] && ZP_ITEMS[id].nt && zp.spr.c) ? zpNtArt(id, eq) : zpSpr('c', zpKey(id, eq), 'width:100%;height:100%') || zpSpr('b', id, 'width:100%;height:100%') || zpSpr('g', id, 'width:100%;height:100%') || zpSpr('u', id, 'width:100%;height:100%') || zpSpr('w', id, 'width:100%;height:100%') || (ZP_ITEMS[id] && ZP_ITEMS[id].spr2 ? '<span style="display:block;width:100%;height:100%"></span>' : zpPatchSVG(id)); };
 /* ---------- 데이터 ---------- */
 async function zpLoadWallet() {
   try {
@@ -666,24 +668,24 @@ function zpStyleCard(card, thId, ptId, nt) {
   const all = (Array.isArray(ptId) ? ptId : ptId ? [ptId] : []).filter(x => ZP_ITEMS[x]), lng = all.filter(zpIsLong).slice(0, 3), sml = all.filter(x => !zpIsLong(x)).slice(0, 3), list = lng.concat(sml), sig = list.join(',');
   let box = card.querySelector('.zp-patches');
   if (!list.length) { if (box) box.remove(); card.classList.remove('zp-hasp', 'zp-hrow'); return; }
-  if (box && box.dataset.sig === sig + (zp.spr.b ? 'i' : '') + (zp.spr.c ? 'c' : '') + ntSig) return;
-  if (box) box.remove(); box = document.createElement('div'); box.className = 'zp-patches'; box.dataset.sig = sig + (zp.spr.b ? 'i' : '') + (zp.spr.c ? 'c' : '') + ntSig;
+  if (box && box.dataset.sig === sig + (zp.spr.b ? 'i' : '') + (zp.spr.c ? 'c' : '') + (zp.spr.u ? 'u' : '') + (zp.spr.w ? 'w' : '') + ntSig) return;
+  if (box) box.remove(); box = document.createElement('div'); box.className = 'zp-patches'; box.dataset.sig = sig + (zp.spr.b ? 'i' : '') + (zp.spr.c ? 'c' : '') + (zp.spr.u ? 'u' : '') + (zp.spr.w ? 'w' : '') + ntSig;
   /* 긴 패치(특급전사 · 특등사수)는 위에서부터 세로로, 방패 · 배지 패치는 그 아래 가로로 (각각 3개까지) */
   /* 긴 패치 3개 + 아래 줄까지 있으면 D-day 글자와 겹치지 않게 조금 작게 */
   const tight = lng.length >= 3 && sml.length > 0, ph = x => zpIsLong(x) ? (tight ? 21 : 25) : zpPAsp(x, nt) > 1.5 ? (tight ? 17 : 20) : (tight ? 23 : 27), pw = x => Math.round(ph(x) * zpPAsp(x, nt));
   const one = x => `<i class="zp-patch" title="${esc(ZP_ITEMS[x].n)}" style="height:${ph(x)}px;width:${pw(x)}px">${zpPatchArt(x, nt)}</i>`;
   box.innerHTML = lng.map(one).join('') + (sml.length ? `<div class="zp-prow">${sml.map(one).join('')}</div>` : '');
   const rowW = sml.reduce((t, x) => t + pw(x), 0) + Math.max(0, sml.length - 1) * 4;
-  if (card.closest('#gf-profile-card')) { box.classList.add('h'); card.classList.add('zp-hrow'); box.querySelectorAll('.zp-patch').forEach(e => { const w = parseFloat(e.style.width) / parseFloat(e.style.height); e.style.height = '20px'; e.style.width = Math.round(20 * w) + 'px'; }); } else card.classList.remove('zp-hrow');
+  if (card.closest('#gf-profile-card') || card.dataset.hr) { box.classList.add('h'); card.classList.add('zp-hrow'); box.querySelectorAll('.zp-patch').forEach(e => { const w = parseFloat(e.style.width) / parseFloat(e.style.height); e.style.height = '20px'; e.style.width = Math.round(20 * w) + 'px'; }); } else card.classList.remove('zp-hrow');
   card.classList.add('zp-hasp'); card.style.setProperty('--pw', (Math.max(rowW, ...lng.map(pw), 0) + 8) + 'px');
   card.appendChild(box);
 }
 /* 프로필 사진 위 배지: 사진 가운데 위 → 왼쪽 → 오른쪽 → 더 왼쪽 → 더 오른쪽 (5개까지 · 패치 크기의 절반) */
 const zpCrownOf = eq => (eq && Array.isArray(eq.crown) ? eq.crown : []).filter(x => ZP_ITEMS[x] && ZP_ITEMS[x].pin).slice(0, 5);
-const zpPinArt = id => zpSpr('g', id, 'width:100%;height:100%') || zpSpr('u', id, 'width:100%;height:100%');
+const zpPinArt = id => zpSpr('g', id, 'width:100%;height:100%') || zpSpr('u', id, 'width:100%;height:100%') || zpSpr('w', id, 'width:100%;height:100%');
 function zpCrown(card, ids) {
   ids = zpCrownOf({ crown: ids }); const row = card.querySelector(':scope > div:first-child'); let box = card.querySelector('.zp-crown');
-  const sig = ids.join(',') + (zp.spr.g ? 'g' : '') + (zp.spr.u ? 'u' : '');
+  const sig = ids.join(',') + (zp.spr.g ? 'g' : '') + (zp.spr.u ? 'u' : '') + (zp.spr.w ? 'w' : '');
   if (!ids.length || !row) { if (box) box.remove(); card.classList.remove('zp-hasc'); return; }
   card.classList.add('zp-hasc');
   // 프로필 사진 가운데 위. 사진이 없는 카드(상점 미리보기 등)는 첫 번째 칸(이름 쪽) 가운데 위
@@ -697,12 +699,29 @@ function zpCrown(card, ids) {
   /* 가운데 → 왼쪽 → 오른쪽 순서 · 넓은 배지(전차 · 전투기 등)도 겹치지 않게 실제 너비로 나란히 */
   const ws = ids.map(x => { const r = ZP_SPR[ZP_ITEMS[x].pin].m[x] || [0, 0, 1, 1]; return Math.round(H * r[2] / r[3]); }), cx = []; let L = 0, R = 0;
   ids.forEach((x, i) => { const w = ws[i]; if (i === 0) { cx[i] = 0; L = -w / 2; R = w / 2; } else if (pos[i] < 0) { cx[i] = L - 2 - w / 2; L -= w + 2; } else { cx[i] = R + 2 + w / 2; R += w + 2; } });
-  box.innerHTML = ids.map((x, i) => `<i class="zp-pin" title="${esc(ZP_ITEMS[x].n)}" style="left:${Math.round(cx[i])}px;height:${H}px;width:${ws[i]}px;z-index:${3 - Math.abs(pos[i])};animation-delay:${i * .06}s">${zpPinArt(x)}</i>`).join('');
+  const sh = Math.max(0, -48 - L);   // 왼쪽으로 넘치면 그만큼 오른쪽으로
+  box.innerHTML = ids.map((x, i) => `<i class="zp-pin" title="${esc(ZP_ITEMS[x].n)}" style="left:${Math.round(cx[i] + sh)}px;height:${H}px;width:${ws[i]}px;z-index:${3 - Math.abs(pos[i])};animation-delay:${i * .06}s">${zpPinArt(x)}</i>`).join('');
   row.style.position = 'relative'; row.appendChild(box);
   place(); requestAnimationFrame(place);
   if (window.ResizeObserver && av) { box._ro = new ResizeObserver(place); box._ro.observe(av); box._ro.observe(row); }
 }
 const zpPatches = eq => { eq = eq || {}; return Array.isArray(eq.patches) ? eq.patches.slice(0, 6) : eq.patch ? [eq.patch] : []; };
+/* ---------- 친구 프로필 : 친구가 꾸민 그대로 (서버 : friend_overview 의 equip) ---------- */
+/* 아는 아이템 · 정해진 모양의 값만 받아요 : 이상한 값이 섞여 있어도 내 화면은 안 깨지게 */
+function zpCleanEq(e) {
+  if (!e || typeof e !== 'object') return null; zpEnsureSt(); const has = id => typeof id === 'string' && Object.prototype.hasOwnProperty.call(ZP_ITEMS, id), L = (a, n) => (Array.isArray(a) ? a : []).filter(has).slice(0, n), ob = v => v && typeof v === 'object' && !Array.isArray(v) ? v : null, o = { patches: L(Array.isArray(e.patches) ? e.patches : [e.patch], 6), crown: L(e.crown, 5) };
+  if (has(e.theme)) o.theme = e.theme; if (ob(e.pv)) o.pv = e.pv; if (ob(e.nts)) o.nts = e.nts; if (ob(e.nt)) o.nt = e.nt; if (ob(e.cp)) o.cp = e.cp; return o;
+}
+const zpCpImg = u => typeof u === 'string' && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(u) ? u : '';
+function zpFrCard(card, P) {
+  if (!card || !P) return; const eq = P.equip || {}; try { zpStyleCard(card, eq.theme, zpPatches(eq), Object.assign({}, eq, { _br: P.branch })); } catch (e) { console.warn('friend look', e); }
+}
+/* 친구 목록 카드는 낮아서, 패치를 이름 오른쪽 칸에 넣어 막대와 안 겹치게 해요 */
+function zpFrList() {
+  if (typeof friends === 'undefined') return; document.querySelectorAll('#fr-cards [data-fu]').forEach(c => {
+    const P = friends.find(f => f.uid === c.dataset.fu); if (!P) return; zpFrCard(c, P); const b = c.querySelector('.zp-patches'), r = c.firstElementChild; if (b && !c.dataset.hr && r && b.parentNode !== r) { b.classList.add('in'); r.appendChild(b); }
+  });
+}
 /* 자세히 보기(복무 현황 · 기다림 현황) 카드에도 같은 테마 · 패치 */
 function zpHero(which) {
   if (!me || zpFan()) return; const h = q(which === 'gd' ? 'gd-hero' : 'sd-hero'); if (!h) return;
@@ -774,7 +793,7 @@ function zpPreview(id) {
     setTimeout(() => {
       const box = ov.querySelector('.zp-pvs'); if (!box) return; let card;
       /* 홈 탭이 가려져 있어도 내 프로필 카드를 그대로 복사해서 보여줘요 (사진 위 배지 위치까지 똑같이) */
-      if (src) { card = src.cloneNode(true); card.querySelectorAll('.zp-crown').forEach(e => e.remove()); card.querySelectorAll('[id]').forEach(e => e.removeAttribute('id')); card.querySelectorAll('button,input').forEach(e => { e.disabled = true; e.style.pointerEvents = 'none'; }); delete card.dataset.bg0; delete card.dataset.c0; card.style.background = src.dataset.bg0 !== undefined ? src.dataset.bg0 : src.style.background; card.style.color = src.dataset.c0 || ''; }
+      if (src) { card = src.cloneNode(true); card.querySelectorAll('.dy,.dy-tg,video').forEach(e => e.remove()); card.querySelectorAll('.zp-crown').forEach(e => e.remove()); card.querySelectorAll('[id]').forEach(e => e.removeAttribute('id')); card.querySelectorAll('button,input').forEach(e => { e.disabled = true; e.style.pointerEvents = 'none'; }); delete card.dataset.bg0; delete card.dataset.c0; card.style.background = src.dataset.bg0 !== undefined ? src.dataset.bg0 : src.style.background; card.style.color = src.dataset.c0 || ''; }
       else { card = document.createElement('div'); card.className = 'pcard'; card.style.background = 'linear-gradient(155deg,var(--mil-dark,#3B4630) 0%,var(--mil-dark2,#2C3424) 100%)'; card.innerHTML = `<div class="text-[11px] font-semibold" style="opacity:.7">대한민국 육군</div><div class="text-[25px] font-extrabold mt-1">${esc(me.nickname || '이름')}</div><div class="pbar mt-4"><div style="position:absolute;inset:0 40% 0 0;background:var(--mil-green,#6B7B5C)"></div><div class="relative px-3.5 h-full flex items-center text-[17px] font-black">60%</div></div>`; }
       card.style.height = 'auto'; card.style.minHeight = '200px'; box.appendChild(card);
       let eq = (me && me.equip) || {}; const inP = zpPatches(eq).includes(id), pl = zpPatches(eq).filter(x => x !== id), cr = zpCrownOf(eq).filter(x => x !== id);
@@ -859,7 +878,7 @@ async function zpPinToggle(id) {
 async function zpEquip(slot, id, quiet) {
   const { data, error } = await sb.rpc('shop_equip', { slot, item: id });
   if (error) return showAlert('오류', '잠시 후 다시 시도해주세요.');
-  me.equip = data || {}; zpApplyEquip(); if (!quiet) zpToast(slot === 'crown' ? '프로필 사진 위에 달았어요' : slot === 'patch' ? '프로필에 달았어요' : /_off$/.test(slot) ? '뗐어요' : id ? '착용했어요' : '해제했어요');
+  me.equip = data || {}; zpApplyEquip(); if (window.memHome) window.memHome(); if (!quiet) zpToast(slot === 'crown' ? '프로필 사진 위에 달았어요' : slot === 'patch' ? '프로필에 달았어요' : /_off$/.test(slot) ? '뗐어요' : id ? '착용했어요' : '해제했어요');
   if (!quiet) zpShopRender(zpShopEl());
 }
 
@@ -1611,10 +1630,10 @@ const zpCpOf = eq => Object.assign({ t: '나만의 패치', fg: 'pk', bg: 'black
 let zpCpN = 0;
 function zpCpArt(eq, o) {
   o = o || zpCpOf(eq); const F = CP_FG[o.fg] || CP_FG.pk, B = CP_BG[o.bg] || CP_BG.black, id = 'zpcp' + (++zpCpN);
-  const hasL = !!o.pl, hasR = !!o.pr, x0 = hasL ? 116 : 30, x1 = hasR ? 316 : 402, aw = x1 - x0, t = [...String(o.t || '')].slice(0, 12).join('');
+  const pl = zpCpImg(o.pl), pr = zpCpImg(o.pr), hasL = !!pl, hasR = !!pr, x0 = hasL ? 116 : 30, x1 = hasR ? 316 : 402, aw = x1 - x0, t = [...String(o.t || '')].slice(0, 12).join('');
   const n = Math.max(1, [...t].length), fs = Math.max(26, Math.min(64, aw / (n * 0.98))), fit = n * fs * 0.98 > aw;
   const ph = (src, x) => `<g><rect x="${x - 2}" y="14" width="92" height="92" rx="12" fill="#fff" opacity=".9"/><clipPath id="${id}c${x}"><rect x="${x}" y="16" width="88" height="88" rx="10"/></clipPath><image href="${src}" x="${x}" y="16" width="88" height="88" preserveAspectRatio="xMidYMid slice" clip-path="url(#${id}c${x})"/></g>`;
-  return `<span style="position:relative;display:block;width:100%;height:100%">${zpSpr('c', B[0], 'width:100%;height:100%')}<svg viewBox="0 0 432 120" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%;overflow:visible"><defs><pattern id="${id}" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(72)"><rect width="4" height="4" fill="${F[0]}"/><rect width="1.1" height="4" fill="${F[1]}" opacity=".55"/></pattern><filter id="${id}f"><feDropShadow dx="0.7" dy="1" stdDeviation="0.7" flood-opacity=".5"/></filter></defs>${hasL ? ph(o.pl, 22) : ''}${hasR ? ph(o.pr, 322) : ''}<text x="${(x0 + x1) / 2}" y="${60 + fs * 0.36}" text-anchor="middle" font-size="${fs.toFixed(1)}" font-weight="900" font-family="'Apple SD Gothic Neo','Noto Sans KR','Noto Sans CJK KR',sans-serif" fill="url(#${id})" stroke="${F[0]}" stroke-width="1" filter="url(#${id}f)"${fit ? ` textLength="${aw}" lengthAdjust="spacingAndGlyphs"` : ''}>${esc(t)}</text></svg></span>`;
+  return `<span style="position:relative;display:block;width:100%;height:100%">${zpSpr('c', B[0], 'width:100%;height:100%')}<svg viewBox="0 0 432 120" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%;overflow:visible"><defs><pattern id="${id}" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(72)"><rect width="4" height="4" fill="${F[0]}"/><rect width="1.1" height="4" fill="${F[1]}" opacity=".55"/></pattern><filter id="${id}f"><feDropShadow dx="0.7" dy="1" stdDeviation="0.7" flood-opacity=".5"/></filter></defs>${hasL ? ph(pl, 22) : ''}${hasR ? ph(pr, 322) : ''}<text x="${(x0 + x1) / 2}" y="${60 + fs * 0.36}" text-anchor="middle" font-size="${fs.toFixed(1)}" font-weight="900" font-family="'Apple SD Gothic Neo','Noto Sans KR','Noto Sans CJK KR',sans-serif" fill="url(#${id})" stroke="${F[0]}" stroke-width="1" filter="url(#${id}f)"${fit ? ` textLength="${aw}" lengthAdjust="spacingAndGlyphs"` : ''}>${esc(t)}</text></svg></span>`;
 }
 /* 사진을 정사각형으로 잘라 작게 (프로필에 저장돼서 친구 · 연인 화면에도 보여요) */
 function zpCpPhoto(file) {

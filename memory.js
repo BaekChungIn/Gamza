@@ -33,6 +33,7 @@
   const etext = e => `${(e && e.message) || ''} ${(e && e.code) || ''} ${(e && e.error) || ''} ${(e && e.statusCode) || ''}`;
   function needSQL(e) {
     const s = etext(e);
+    if (/to_groups|daily_group/i.test(s)) return ['그룹을 쓰려면', 'schema_plus46.sql'];
     if (/to_couple|to_friends|'txt' column|'bg' column|daily_|save_media_consent/i.test(s)) return ['일상 공유를 쓰려면', 'schema_plus45.sql'];
     if (/'clip' column|mime type|invalid_mime|maximum allowed size|payload too large|entity too large/i.test(s)) return ['움짤을 저장하려면', 'schema_plus45.sql'];
     if (/memories|schema cache|PGRST205|42P01|bucket not found|does not exist/i.test(s)) return ['추억을 저장하려면', 'schema_plus43.sql'];
@@ -88,7 +89,7 @@
       try {
         const m = ME(), p = PT(), ids = [m && m.id, p && p.id].filter(Boolean); if (!ids.length) return (M.list = []);
         const { data, error } = await sb.from('memories').select('*').in('user_id', ids).order('taken_at', { ascending: false }).limit(3000);
-        if (error) throw error; const was = M.list && M.list.length; M.list = (data || []).reverse(); M.at = performance.now(); if (M.list.length < 3000) sweep(ids, M.list); if (was !== M.list.length) touch(); return M.list;
+        if (error) throw error; const was = M.list && M.list.length; const all = (data || []).reverse(); M.list = all.filter(x => x.user_id === m.id || x.to_couple !== false); M.at = performance.now(); if (all.length < 3000) sweep(ids, all); if (was !== M.list.length) touch(); return M.list;
       } finally { M.loading = null; }
     })();
     return M.loading;
@@ -117,7 +118,7 @@
     if (Date.now() - swept < 3 * 60e3) return; swept = Date.now();
     setTimeout(async () => {
       try {
-        const D = DY(), ok = filesOf(M.list || rows), fr = D && D.ok ? new Set(D.from || []) : null, F = [];
+        const D = DY(), ok = filesOf(rows.concat(M.list || [])), fr = D && D.ok ? new Set((D.from || []).concat((D.groupsOn ? D.groupsOn() : []).flatMap(g => g.members.map(x => x.uid)))) : null, F = [];
         await cEach(p => { const o = p.split('/')[0]; if (owners.includes(o)) return !ok.has(bare(p)); if (!fr) return false; if (!fr.has(o)) return true; F.push(p); return false; }); if (!F.length) return;
         const { data, error } = await sb.from('memories').select('path,thumb,clip').in('user_id', [...new Set(F.map(p => p.split('/')[0]))]).in('day', [...new Set(F.map(p => p.split('/')[1]))]).limit(5000);
         if (!error && data) { const ok2 = filesOf(data), S = new Set(F); cEach(p => S.has(p) && !ok2.has(bare(p))); }
@@ -384,7 +385,7 @@
     const at = o.at, day = ymdL(at), id = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`, base = `${m.id}/${day}/${id}`, sto = sb.storage.from(BK), done = [];
     const up = async (p, b) => { const r = await sto.upload(p, b, { contentType: b.type, upsert: false, cacheControl: '31536000' }); if (r.error) throw r.error; done.push(p); cPut(p, b); return p; }, ext = b => /webp/.test(b.type) ? 'webp' : 'jpg';
     const v = vacOn(day), row = { day, taken_at: at.toISOString(), caption: String(o.caption || '').trim().slice(0, 40), vac_id: v && v.id != null ? String(v.id) : null, kind: v ? kindOf(v) : null };
-    if (DY() && DY().ok) { row.to_couple = !!(o.vis ? o.vis.c : true); row.to_friends = !!(o.vis && o.vis.f); }
+    if (DY() && DY().ok) { row.to_couple = !!(o.vis ? o.vis.c : true); row.to_friends = !!(o.vis && o.vis.f); if (DY().v >= 46) row.to_groups = (o.vis && o.vis.g) || []; }
     try {
       if (o.txt) { row.txt = String(o.txt).trim().slice(0, 200); row.bg = o.bg || 'white'; }
       else if (o.clip) { const c = await shrink(o.still, 640, .72, 6e4); row.clip = await up(`${base}_h.${extOf(o.clip)}`, o.clip); if (o.loop) cPut(row.clip + '.loop', o.loop); row.path = await up(`${base}.${ext(c.b)}`, c.b); row.w = c.w; row.h = c.h; }
@@ -399,7 +400,7 @@
     M.list = (M.list || []).filter(y => y.id !== x.id); M.at = performance.now(); if (DY() && DY().gone) DY().gone(x.id); touch();
   }
   async function visMem(x, vis) {   // 공개범위 바꾸기
-    const u = { to_couple: !!vis.c, to_friends: !!vis.f }, r = await sb.from('memories').update(u).eq('id', x.id); if (r.error) throw r.error; Object.assign(x, u);
+    const u = { to_couple: !!vis.c, to_friends: !!vis.f }; if (DY() && DY().v >= 46) u.to_groups = vis.g || []; const r = await sb.from('memories').update(u).eq('id', x.id); if (r.error) throw r.error; Object.assign(x, u);
     const y = (M.list || []).find(z => z.id === x.id); if (y) Object.assign(y, u); if (DY() && DY().changed) DY().changed(x.id, u);
   }
   /* 회원 탈퇴 · 동의 철회 : 내가 올린 사진 · 움짤 · 글을 파일까지 모두 지워요 */
@@ -558,6 +559,7 @@
 .mm-sheet button{display:flex;align-items:center;gap:12px;width:100%;height:54px;border:0;background:none;border-radius:16px;padding:0 12px;font-size:16px;font-weight:700;text-align:left}.mm-sheet button:active{background:#F5F6F8}.mm-ov .mm-sheet .d{color:#E5484D}
 .mm-vs{display:flex;align-items:center;gap:6px;height:50px;border-radius:16px;background:rgba(255,255,255,.1);padding:0 7px 0 16px;font-size:14.5px;font-weight:700}.mm-vs>span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mm-vs button{flex:none;display:inline-flex;align-items:center;gap:5px;height:36px;border:0;border-radius:12px;padding:0 12px 0 10px;font-size:13.5px;font-weight:800;background:rgba(255,255,255,.1);color:rgba(255,255,255,.55);transition:background .15s}.mm-vs button.on{background:var(--mil-green);color:#fff}
+.mm-vs .ch{display:contents}.mm-vs em{font-style:normal;max-width:7.5em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mm-vs.g,.mm-sheet .mm-vs.g{height:auto;flex-direction:column;align-items:stretch;gap:10px;padding:13px 0 11px}.mm-vs.g>span{flex:none;padding:0 16px}.mm-vs.g .ch{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:0 12px}.mm-vs.g .ch::-webkit-scrollbar{display:none}
 .mm-sheet .mm-vs{background:#F5F6F8;color:#191F28;height:56px;padding:0 9px 0 16px;font-size:15px}.mm-ov .mm-sheet .mm-vs button{width:auto;height:38px;gap:5px;padding:0 13px 0 11px;font-size:14px;font-weight:800;border-radius:12px;background:#fff;color:#8B95A1}.mm-ov .mm-sheet .mm-vs button.on{background:var(--mil-green);color:#fff}
 .mm-ta{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background-size:cover;background-position:center;container-type:size}
 .mm-txv .mm-pv::before{display:none}
@@ -593,6 +595,7 @@
     lock: (s = 16) => svg(s, 2.2, '<rect x="5" y="10.5" width="14" height="10" rx="2.6"/><path d="M8 10.5V7.8a4 4 0 0 1 8 0v2.7"/>'),
     eye: (s = 20) => svg(s, 2, '<path d="M2 12s3.6-6.6 10-6.6S22 12 22 12s-3.6 6.6-10 6.6S2 12 2 12z"/><circle cx="12" cy="12" r="2.9"/>'),
     cp: (s = 17) => `<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="currentColor" aria-hidden="true"><circle cx="7.1" cy="11.2" r="3"/><circle cx="16.9" cy="11.2" r="3"/><path d="M1.6 20.6v-.7a5.5 5.5 0 0 1 10.4-2.5 5.5 5.5 0 0 1 10.4 2.5v.7a.9.9 0 0 1-.9.9h-19a.9.9 0 0 1-.9-.9z"/><path d="M12 8.6C9.9 7.1 8.9 5.9 8.9 4.6a1.75 1.75 0 0 1 3.1-1.1 1.75 1.75 0 0 1 3.1 1.1c0 1.3-1 2.5-3.1 4z"/></svg>`,
+    gr: (s = 17) => `<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="currentColor" aria-hidden="true">${[[6.6, 0], [17.4, 0], [6.6, 11.6], [17.4, 11.6]].map(([x, y]) => `<circle cx="${x}" cy="${y + 4}" r="2.75"/><path d="M${x - 4.7} ${y + 10.9}v-.3a4.7 3.5 0 0 1 9.4 0v.3a.6.6 0 0 1-.6.6h-8.2a.6.6 0 0 1-.6-.6z"/>`).join('')}</svg>`,
     fr: (s = 17) => `<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="currentColor" aria-hidden="true"><circle cx="12" cy="7.7" r="3.7"/><path d="M5.4 19.7v-.5a6.6 6.6 0 0 1 13.2 0v.5a.9.9 0 0 1-.9.9H6.3a.9.9 0 0 1-.9-.9z"/><circle cx="4.5" cy="10.3" r="2.5"/><circle cx="19.5" cy="10.3" r="2.5"/><path d="M.4 18.1v-.3a4.1 4.1 0 0 1 4.9-4 8.3 8.3 0 0 0-1.7 5.1H1.2a.8.8 0 0 1-.8-.8z"/><path d="M23.6 18.1v-.3a4.1 4.1 0 0 0-4.9-4 8.3 8.3 0 0 1 1.7 5.1h2.4a.8.8 0 0 0 .8-.8z"/></svg>`,
   };
   const thumb = x => `<span class="th">${x.path ? `<img data-p="${E(x.thumb || x.path)}" alt="">` : txHTML(x)}</span>`;
@@ -617,7 +620,7 @@
   }
 
   /* ================= 사진 · 영상 저장 동의 (선택 · 처음 찍거나 고를 때 한 번) ================= */
-  const MD_VER = '2026-12-31';
+  const MD_VER = '2027-01-02';
   const metaOf = () => { try { return (session && session.user && session.user.user_metadata) || {}; } catch (e) { return {}; } };
   function mediaOK() { const m = ME(); return !!(m && (m.agree_media_at || metaOf().agree_media)); }
   async function setMedia(on) {
@@ -630,7 +633,7 @@
   function needMedia(cb, cam) {
     if (mediaOK()) return cb(); css(); const d = document.createElement('div'); d.className = 'mm-ask';
     d.innerHTML = `<div role="dialog" aria-modal="true"><h3>사진 · 영상 저장 동의<em>선택</em></h3><p class="sb">추억과 일상에 사진이나 움짤을 올리려면 동의가 필요해요.</p>
-      <dl><div><dt>저장</dt><dd>내가 찍거나 고른 사진 · 움짤, 한 줄 글, 찍은 시간</dd></div><div><dt>이유</dt><dd>추억으로 보관하고, 내가 고른 연인 · 친구에게 보여주기 (같이 만드는 하루 브이로그 포함)</dd></div><div><dt>기간</dt><dd>내가 지우거나 탈퇴할 때까지</dd></div></dl>
+      <dl><div><dt>저장</dt><dd>내가 찍거나 고른 사진 · 움짤, 한 줄 글, 찍은 시간</dd></div><div><dt>이유</dt><dd>추억으로 보관하고, 내가 고른 연인 · 친구 · 그룹에게 보여주기 (같이 만드는 하루 브이로그 포함)</dd></div><div><dt>기간</dt><dd>내가 지우거나 탈퇴할 때까지</dd></div></dl>
       <ul><li>소리는 녹음하지 않고, 사진에 들어 있는 위치 정보는 지우고 저장해요.</li><li>동의하지 않아도 돼요. 글 올리기와 다른 기능은 그대로 쓸 수 있어요.</li><li>설정 → 계정에서 언제든 동의를 철회할 수 있어요.</li><li><b>부대 안을 찍거나, 다른 사람을 허락 없이 찍어 올리면 안 돼요.</b></li>${cam ? `<li>다음에 카메라를 써도 되는지 묻는 창이 나오면 <b>허용</b>을 눌러주세요. 카메라는 찍을 때만 켜져요.</li>` : ''}</ul>
       <button class="ok">동의하고 계속</button><button class="no">나중에</button><div style="text-align:center;font-size:12.5px;margin-top:2px"><a href="privacy.html#media" target="_blank" rel="noopener">개인정보처리방침 보기</a></div></div>`;
     document.body.appendChild(d); requestAnimationFrame(() => requestAnimationFrame(() => d.classList.add('in')));
@@ -640,24 +643,28 @@
 
   /* ---------- 공개범위 : 연인 / 친구 / 나만 보기 ---------- */
   const canVis = () => !!(DY() && DY().ok);
-  const visDef = v => { const D = DY(); return canVis() ? { c: !!PT() && (!!v || D.set.couple), f: !!(D.set.friends && D.inc.length) } : { c: true, f: false }; };
-  const visText = v => { const n = canVis() ? DY().inc.length : 0; return v.c && v.f ? `연인과 친구 ${n}명이 봐요` : v.c ? '연인만 봐요' : v.f ? `친구 ${n}명이 봐요` : '나만 봐요'; };
-  const visBtns = () => { if (!canVis()) return ''; return `${PT() ? `<button type="button" data-k="c">${IC.cp(16)}연인</button>` : ''}${DY().nFriends() ? `<button type="button" data-k="f">${IC.fr(16)}친구</button>` : ''}`; };
-  const visHTML = () => { const b = visBtns(); return b ? `<div class="mm-vs" data-vis><span></span>${b}</div>` : ''; };
+  const GS = () => canVis() && DY().groupsOn ? DY().groupsOn() : [];   // 내가 들어간 그룹
+  const visDef = v => { const D = DY(); return canVis() ? { c: !!PT() && (!!v || D.set.couple), f: !!(D.set.friends && D.inc.length), g: D.gDef ? D.gDef(M.pg) : [] } : { c: true, f: false, g: [] }; };
+  const visText = v => {
+    const n = canVis() ? DY().inc.length : 0, G = GS().filter(g => (v.g || []).includes(g.id)); if (!G.length) return v.c && v.f ? `연인과 친구 ${n}명이 봐요` : v.c ? '연인만 봐요' : v.f ? `친구 ${n}명이 봐요` : '나만 봐요';
+    return [v.c && '연인', v.f && `친구 ${n}명`, G.length > 1 ? `그룹 ${G.length}개` : `‘${G[0].name}’ 그룹`].filter(Boolean).join(', ') + '에 보여요';
+  };
+  const visBtns = () => { if (!canVis()) return ''; return `${PT() ? `<button type="button" data-k="c">${IC.cp(16)}연인</button>` : ''}${DY().nFriends() ? `<button type="button" data-k="f">${IC.fr(16)}친구</button>` : ''}${GS().map(g => `<button type="button" data-k="g" data-g="${E(g.id)}">${IC.gr(16)}<em>${E(g.name)}</em></button>`).join('')}`; };
+  const visHTML = c => { const b = visBtns(); return b ? `<div class="mm-vs${c ? ' ' + c : ''}${GS().length ? ' g' : ''}" data-vis><span></span><div class="ch">${b}</div></div>` : ''; };
   function wireVis(o, vis) {
     const w = o.querySelector('[data-vis]'); if (!w) return; const D = DY(), t = w.querySelector('span'), B = w.querySelectorAll('[data-k]');
-    const paint = () => { B.forEach(b => b.classList.toggle('on', !!vis[b.dataset.k])); t.textContent = visText(vis); };
-    B.forEach(b => b.onclick = () => { const k = b.dataset.k; if (k === 'f' && !vis.f && !(D.set.friends && D.inc.length)) return D.pickFriends(ok => { if (ok) vis.f = true; paint(); }); vis[k] = !vis[k]; paint(); }); paint();
+    const paint = () => { B.forEach(b => { const y = b.dataset.g ? vis.g.includes(b.dataset.g) : !!vis[b.dataset.k]; b.classList.toggle('on', y); b.setAttribute('aria-pressed', String(y)); }); t.textContent = visText(vis); }; vis.g = vis.g || [];
+    B.forEach(b => b.onclick = () => { const k = b.dataset.k, id = b.dataset.g; if (id) { vis.g = vis.g.includes(id) ? vis.g.filter(x => x !== id) : vis.g.concat([id]); return paint(); } if (k === 'f' && !vis.f && !(D.set.friends && D.inc.length)) return D.pickFriends(ok => { if (ok) vis.f = true; paint(); }); vis[k] = !vis[k]; paint(); }); paint();
   }
   function visSheet(o, x, cb) {
-    const vis = { c: x.to_couple !== false && !!PT(), f: !!x.to_friends }, d = document.createElement('div'); d.className = 'mm-dim';
-    d.innerHTML = `<div class="mm-sheet" style="padding:10px 16px calc(16px + env(safe-area-inset-bottom))"><div style="font-size:18px;font-weight:900;padding:6px 4px 12px">공개범위</div><div class="mm-vs lt" data-vis><span></span>${visBtns()}</div><button class="mm-btn p" data-x="ok" style="margin-top:12px;justify-content:center">저장</button></div>`; o.appendChild(d); requestAnimationFrame(() => requestAnimationFrame(() => d.classList.add('in')));
+    const vis = { c: x.to_couple !== false && !!PT(), f: !!x.to_friends, g: GS().map(g => g.id).filter(id => (x.to_groups || []).includes(id)) }, d = document.createElement('div'); d.className = 'mm-dim';
+    d.innerHTML = `<div class="mm-sheet" style="padding:10px 16px calc(16px + env(safe-area-inset-bottom))"><div style="font-size:18px;font-weight:900;padding:6px 4px 12px">공개범위</div>${visHTML('lt')}<button class="mm-btn p" data-x="ok" style="margin-top:12px;justify-content:center">저장</button></div>`; o.appendChild(d); requestAnimationFrame(() => requestAnimationFrame(() => d.classList.add('in')));
     const shut = () => { d.classList.remove('in'); setTimeout(() => d.remove(), 260); }; d.onclick = e => { if (e.target === d) shut(); }; wireVis(d, vis);
     d.querySelector('[data-x=ok]').onclick = async () => { shut(); try { await visMem(x, vis); toast(visText(vis)); if (cb) cb(); } catch (e) { alertX('바꾸지 못했어요', errHTML(e)); } };
   }
-  const visIcon = x => !canVis() ? '' : `${x.to_couple !== false && PT() ? IC.cp(15) : ''}${x.to_friends ? IC.fr(15) : ''}${(x.to_couple === false || !PT()) && !x.to_friends ? IC.lock(14) : ''}`;
+  const inG = x => GS().some(g => (x.to_groups || []).includes(g.id)), visIcon = x => !canVis() ? '' : `${x.to_couple !== false && PT() ? IC.cp(15) : ''}${x.to_friends ? IC.fr(15) : ''}${inG(x) ? IC.gr(15) : ''}${(x.to_couple === false || !PT()) && !x.to_friends && !inG(x) ? IC.lock(14) : ''}`;
 
-  const postNow = cb => { const T = ymdL(new Date()); return onBase(T) ? openText(T, cb) : openCam(T, cb); };
+  const postNow = (cb, opt) => { const T = ymdL(new Date()); M.pg = (opt && opt.g) || null; return onBase(T) ? openText(T, cb) : openCam(T, cb); };
   const el = id => document.getElementById(id), md = d => { const t = pdL(d); return `${t.getMonth() + 1}월 ${t.getDate()}일`; };
 
   /* ================= 홈 : 휴가 · 외박 · 외출 날, 선물 상자처럼 프로필 위에 뜨는 카메라 ================= */
@@ -813,11 +820,11 @@
     const bd = o.querySelector('.mm-bd'), B = bag(); let io = null, il = null, sig = '';
     o.querySelector('.mm-bk').onclick = () => closeOv(o);
     o._onClose = () => { if (io) io.disconnect(); if (il) il.disconnect(); bd.querySelectorAll('video').forEach(x => { x.pause(); x.removeAttribute('src'); x.load(); }); setTimeout(B.free, 500); refreshHome(); if (opt.onBack) opt.onBack(); setTimeout(freeBlobs, 600); };
-    const added = () => paint(false, true), act = { cam: () => openCam(day, added), alb: () => pickFile(false, f => editor(f, day, { saved: added, retry: act.alb, rl: '다시 고르기' })), txt: () => openText(day, added) };
+    const added = () => paint(false, true), act = { cam: () => (M.pg = null, openCam(day, added)), alb: () => pickFile(false, f => editor((M.pg = null, f), day, { saved: added, retry: act.alb, rl: '다시 고르기' })), txt: () => (M.pg = null, openText(day, added)) };
     o.querySelectorAll('.mm-ft [data-c]').forEach(b => b.onclick = () => act[b.dataset.c]());
     async function paint(force, toEnd) {
       let L; try { L = (await load(force)).filter(x => x.day === day); } catch (e) { if (sig) return; bd.innerHTML = `<div class="mm-empty"><div class="mm-ci">${IC.pics(26)}</div><b>추억을 불러오지 못했어요</b>${errHTML(e)}</div>`; return; }
-      const s = 'v' + L.map(x => `${x.id}${x.to_couple}${x.to_friends}`).join(); if (s === sig) return; sig = s; if (io) io.disconnect(); if (il) il.disconnect();
+      const s = 'v' + L.map(x => `${x.id}${x.to_couple}${x.to_friends}${(x.to_groups || []).join('.')}`).join(); if (s === sig) return; sig = s; if (io) io.disconnect(); if (il) il.disconnect();
       const m = ME(), names = [...new Set(L.map(x => who(x.user_id)).filter(Boolean))], tt = L.map(x => hm(new Date(x.taken_at))), word = v ? '순간' : '일상';
       let h = `<div class="mm-hero"><img src="${charSrc(day)}" alt=""><span class="k">${K.n}</span><h2>${E(v ? vacLabel(v, day) : live ? '오늘의 일상' : '그날의 일상')}</h2><p>${L.length ? `${cntText(L)}<br>${tt[0]}${L.length > 1 ? ` ~ ${tt[tt.length - 1]}` : ''}${names.length > 1 ? '<br>' + E(names.join(', ')) : ''}` : live ? `아직 남긴 ${word}이 없어요` : `이날은 남긴 ${word}이 없어요`}</p></div>`;
       if (L.length) h += `<div class="mm-acts"><button class="mm-btn s" data-a="vlog">${IC.play()}브이로그 만들기</button><button class="mm-btn s" data-a="4cut">${IC.grid()}네컷 만들기</button></div>`;
